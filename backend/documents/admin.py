@@ -97,3 +97,58 @@ class ProcessingJobAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-created_at",)
+
+
+from .models import ProcessingDispatch
+
+
+@admin.register(ProcessingDispatch)
+class ProcessingDispatchAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "id",
+        "document",
+        "status",
+        "attempt_count",
+        "max_attempts",
+        "next_retry_at",
+        "submitted_at",
+        "created_at",
+    )
+
+    list_filter = (
+        "status",
+        "created_at",
+    )
+
+    search_fields = (
+        "document__title",
+        "celery_task_id",
+        "error_message",
+    )
+
+    readonly_fields = (
+        "document",
+        "status",
+        "celery_task_id",
+        "attempt_count",
+        "max_attempts",
+        "next_retry_at",
+        "last_attempt_at",
+        "submitted_at",
+        "consumed_at",
+        "error_message",
+        "created_at",
+        "updated_at",
+    )
+
+    ordering = ("-created_at",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

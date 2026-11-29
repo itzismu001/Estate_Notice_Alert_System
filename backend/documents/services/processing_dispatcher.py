@@ -2,11 +2,12 @@ import logging
 
 from django.db import transaction
 
-from documents.models import SourceDocument
-from documents.tasks import process_source_document_task
+from documents.services.dispatch_requests import (
+    create_processing_dispatch,
+)
 
-from documents.services.processing_retry import (
-    get_processing_retry_state,
+from documents.services.dispatch_submission import (
+    submit_processing_dispatch_detailed,
 )
 
 
@@ -14,40 +15,68 @@ logger = logging.getLogger(__name__)
 
 
 def dispatch_document_processing(document_id):
+    """
+    Persist a processing request and schedule submission
+    after the surrounding database transaction commits.
 
-    document = SourceDocument.objects.get(
-        pk=document_id
+    True means a persistent dispatch exists.
+    It does not guarantee successful Redis publication.
+    """
+
+    dispatch, created = create_processing_dispatch(
+        document_id
     )
 
-    if document.status != SourceDocument.Status.DOWNLOADED:
-        return False
+    if dispatch is None:
 
-    retry_state = get_processing_retry_state(document)
-
-    if not retry_state["allowed"]:
         logger.warning(
-            "Processing dispatch blocked for document %s: %s",
+            "Processing dispatch blocked for document %s",
             document_id,
-            retry_state["reason"],
         )
+
         return False
+
+    if not created:
+
+        logger.info(
+            "Existing dispatch %s reused for document %s",
+            dispatch.id,
+            document_id,
+        )
+
+        return True
+
+    dispatch_id = dispatch.id
 
     def submit_task():
 
         try:
-            process_source_document_task.delay(
-                document_id
+
+            submitted = submit_processing_dispatch_detailed(
+                dispatch_id
             )
 
-            logger.info(
-                "Processing task submitted for document %s",
-                document_id,
-            )
+            if submitted["publication_succeeded"]:
+
+                logger.info(
+                    "Dispatch %s publication returned successfully for document %s; status=%s",
+                    dispatch_id,
+                    document_id,
+                    submitted["current_status"],
+                )
+
+            else:
+
+                logger.warning(
+                    "Dispatch %s was not submitted immediately",
+                    dispatch_id,
+                )
 
         except Exception:
+
             logger.exception(
-                "Could not submit processing task for document %s",
-                document_id,
+                "Unexpected submission error for dispatch %s",
+                dispatch_id,
             )
 
     transaction.on_commit(submit_task)

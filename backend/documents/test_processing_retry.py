@@ -245,9 +245,8 @@ class ProcessingRetryTests(TestCase):
         )
 
         with patch(
-            "documents.services.processing_dispatcher."
-            "process_source_document_task.delay"
-        ) as mock_delay:
+            "documents.tasks.process_source_document_task.apply_async"
+        ) as mock_publish:
 
             with self.captureOnCommitCallbacks(
                 execute=True
@@ -257,7 +256,11 @@ class ProcessingRetryTests(TestCase):
                 )
 
             self.assertFalse(result)
-            mock_delay.assert_not_called()
+            mock_publish.assert_not_called()
+
+            self.assertFalse(
+                self.document.processing_dispatches.exists()
+            )
 
     def test_runner_cannot_bypass_retry_limit(self):
         self.create_job(

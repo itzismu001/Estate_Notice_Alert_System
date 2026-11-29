@@ -5,6 +5,12 @@ from django.db import transaction
 from django.utils import timezone
 
 from documents.models import SourceDocument, ProcessingJob
+from documents.services.dispatch_claim import (
+    validate_processing_dispatch,
+    consume_processing_dispatch,
+    has_active_processing_dispatch,
+)
+
 from documents.services.pipeline import process_pdf
 from documents.services.database_saver import save_document_pages
 
@@ -33,7 +39,11 @@ def resolve_document_path(document):
     return pdf_path
 
 
-def execute_document_processing(document_id, task_id=""):
+def execute_document_processing(
+    document_id,
+    task_id="",
+    dispatch_id=None,
+):
 
     with transaction.atomic():
 
@@ -42,6 +52,46 @@ def execute_document_processing(document_id, task_id=""):
             .select_for_update()
             .get(pk=document_id)
         )
+
+        dispatch = None
+
+        if dispatch_id is not None:
+
+            dispatch, rejection_reason = (
+                validate_processing_dispatch(
+                    document=document,
+                    dispatch_id=dispatch_id,
+                    task_id=task_id,
+                )
+            )
+
+            if rejection_reason:
+                return {
+                    "document_id": document.id,
+                    "status": document.status,
+                    "skipped": True,
+                    "reason": rejection_reason,
+                    "eligible_for_alert": False,
+                }
+
+            if document.status != SourceDocument.Status.DOWNLOADED:
+                return {
+                    "document_id": document.id,
+                    "status": document.status,
+                    "skipped": True,
+                    "reason": "document_not_downloaded",
+                    "eligible_for_alert": False,
+                }
+
+        elif has_active_processing_dispatch(document):
+
+            return {
+                "document_id": document.id,
+                "status": document.status,
+                "skipped": True,
+                "reason": "active_dispatch_requires_identity",
+                "eligible_for_alert": False,
+            }
 
         if document.status in (
             SourceDocument.Status.PROCESSING,
@@ -78,6 +128,9 @@ def execute_document_processing(document_id, task_id=""):
                 "max_retries": retry_state["max_retries"],
                 "eligible_for_alert": False,
             }
+
+        if dispatch is not None:
+            consume_processing_dispatch(dispatch)
 
         job = ProcessingJob.objects.create(
             document=document,

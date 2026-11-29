@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from django.test import TestCase, override_settings
+from django.test import TransactionTestCase, override_settings
 
 from sources.models import Source
 from collection.models import CollectionRun
@@ -20,7 +20,7 @@ from documents.services.processing_dispatcher import (
 from notices.models import NoticePage, NoticeExtractionEvidence
 
 
-class ProcessingIntegrationTests(TestCase):
+class ProcessingIntegrationTests(TransactionTestCase):
 
     def setUp(self):
 
@@ -160,30 +160,38 @@ class ProcessingIntegrationTests(TestCase):
         )
 
     @patch(
-        "documents.services.processing_dispatcher."
-        "process_source_document_task.delay"
+        "documents.tasks.process_source_document_task.apply_async"
     )
-    def test_dispatch_after_commit(self, mock_delay):
+    def test_dispatch_after_commit(self, mock_publish):
 
         document = self.register_fixture()
 
-        with self.captureOnCommitCallbacks(
-            execute=True
-        ):
-            result = dispatch_document_processing(
-                document.id
-            )
+        result = dispatch_document_processing(
+            document.id
+        )
 
         self.assertTrue(result)
 
-        mock_delay.assert_called_once_with(document.id)
+        dispatch = document.processing_dispatches.get()
+
+        mock_publish.assert_called_once_with(
+            args=[document.id],
+            kwargs={"dispatch_id": dispatch.id},
+            task_id=dispatch.celery_task_id,
+            retry=False,
+        )
+
+        self.assertEqual(dispatch.attempt_count, 1)
+
+        self.assertEqual(dispatch.status, "SUBMITTED")
+        self.assertIsNotNone(dispatch.submitted_at)
+
 
     @patch(
-        "documents.services.processing_dispatcher."
-        "process_source_document_task.delay"
+        "documents.tasks.process_source_document_task.apply_async"
     )
     def test_completed_document_is_not_dispatched(
-        self, mock_delay
+        self, mock_publish
     ):
 
         document = self.register_fixture()
@@ -196,26 +204,47 @@ class ProcessingIntegrationTests(TestCase):
         )
 
         self.assertFalse(result)
-        mock_delay.assert_not_called()
+        mock_publish.assert_not_called()
+
+        self.assertFalse(
+            document.processing_dispatches.exists()
+        )
 
     @patch(
-        "documents.services.processing_dispatcher."
-        "process_source_document_task.delay",
+        "documents.tasks.process_source_document_task.apply_async",
         side_effect=ConnectionError("Redis unavailable"),
     )
     def test_queue_failure_preserves_document(
-        self, mock_delay
+        self, mock_publish
     ):
 
         document = self.register_fixture()
 
-        with self.captureOnCommitCallbacks(
-            execute=True
-        ):
-            dispatch_document_processing(document.id)
+        dispatch_document_processing(document.id)
 
         document.refresh_from_db()
 
         self.assertEqual(document.status, "DOWNLOADED")
 
-        mock_delay.assert_called_once_with(document.id)
+        dispatch = document.processing_dispatches.get()
+
+        mock_publish.assert_called_once_with(
+            args=[document.id],
+            kwargs={"dispatch_id": dispatch.id},
+            task_id=dispatch.celery_task_id,
+            retry=False,
+        )
+
+        self.assertEqual(dispatch.attempt_count, 1)
+
+        self.assertEqual(dispatch.status, "RETRY_WAIT")
+        self.assertIsNotNone(dispatch.next_retry_at)
+        self.assertIn(
+            "Redis unavailable",
+            dispatch.error_message,
+        )
+
+        self.assertEqual(
+            document.processing_jobs.count(),
+            0,
+        )

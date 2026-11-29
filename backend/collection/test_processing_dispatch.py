@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from django.test import TestCase, override_settings
+from django.test import TransactionTestCase, override_settings
 
 from sources.models import Source
 from collection.models import CollectionRun
@@ -21,7 +21,7 @@ from collection.services.local_pdf_registrar import (
 from documents.models import SourceDocument
 
 
-class CollectionProcessingDispatchTests(TestCase):
+class CollectionProcessingDispatchTests(TransactionTestCase):
 
     def setUp(self):
 
@@ -60,14 +60,13 @@ class CollectionProcessingDispatchTests(TestCase):
         return path
 
     @patch(
-        "documents.services.processing_dispatcher."
-        "process_source_document_task.delay"
+        "documents.tasks.process_source_document_task.apply_async"
     )
     @patch(
         "collection.tasks.execute_collection_run"
     )
     def test_manual_collection_dispatch(
-        self, mock_collection, mock_delay
+        self, mock_collection, mock_publish
     ):
 
         run = CollectionRun.objects.create()
@@ -86,36 +85,40 @@ class CollectionProcessingDispatchTests(TestCase):
 
         mock_collection.return_value = run
 
-        with self.captureOnCommitCallbacks(
-            execute=True
-        ):
-            result = execute_collection_run_task.run(
-                run.id, []
-            )
+        result = execute_collection_run_task.run(
+            run.id, []
+        )
 
-        mock_delay.assert_called_once_with(document.id)
+        dispatch = document.processing_dispatches.get()
+
+        mock_publish.assert_called_once_with(
+            args=[document.id],
+            kwargs={"dispatch_id": dispatch.id},
+            task_id=dispatch.celery_task_id,
+            retry=False,
+        )
+
+        self.assertEqual(dispatch.attempt_count, 1)
+        self.assertEqual(dispatch.status, "SUBMITTED")
+        self.assertIsNotNone(dispatch.submitted_at)
 
         self.assertEqual(
             result["status"], "COMPLETED"
         )
 
     @patch(
-        "documents.services.processing_dispatcher."
-        "process_source_document_task.delay"
+        "documents.tasks.process_source_document_task.apply_async"
     )
     @patch(
         "collection.services.indupaper_fetcher.run"
     )
     def test_scheduled_collection_dispatch(
-        self, mock_fetch, mock_delay
+        self, mock_fetch, mock_publish
     ):
 
         mock_fetch.return_value = self.make_pdf()
 
-        with self.captureOnCommitCallbacks(
-            execute=True
-        ):
-            result = fetch_and_register_indupaper_daily.run()
+        result = fetch_and_register_indupaper_daily.run()
 
         document = SourceDocument.objects.get(
             pk=result["document_id"]
@@ -129,17 +132,27 @@ class CollectionProcessingDispatchTests(TestCase):
             document.status, "DOWNLOADED"
         )
 
-        mock_delay.assert_called_once_with(document.id)
+        dispatch = document.processing_dispatches.get()
+
+        mock_publish.assert_called_once_with(
+            args=[document.id],
+            kwargs={"dispatch_id": dispatch.id},
+            task_id=dispatch.celery_task_id,
+            retry=False,
+        )
+
+        self.assertEqual(dispatch.attempt_count, 1)
+        self.assertEqual(dispatch.status, "SUBMITTED")
+        self.assertIsNotNone(dispatch.submitted_at)
 
     @patch(
-        "documents.services.processing_dispatcher."
-        "process_source_document_task.delay"
+        "documents.tasks.process_source_document_task.apply_async"
     )
     @patch(
         "collection.services.indupaper_fetcher.run"
     )
     def test_completed_duplicate_not_dispatched(
-        self, mock_fetch, mock_delay
+        self, mock_fetch, mock_publish
     ):
 
         run = CollectionRun.objects.create()
@@ -156,10 +169,7 @@ class CollectionProcessingDispatchTests(TestCase):
 
         mock_fetch.return_value = self.make_pdf()
 
-        with self.captureOnCommitCallbacks(
-            execute=True
-        ):
-            result = fetch_and_register_indupaper_daily.run()
+        result = fetch_and_register_indupaper_daily.run()
 
         self.assertTrue(result["duplicate"])
 
@@ -167,4 +177,8 @@ class CollectionProcessingDispatchTests(TestCase):
             result["document_id"], document.id
         )
 
-        mock_delay.assert_not_called()
+        mock_publish.assert_not_called()
+
+        self.assertFalse(
+            document.processing_dispatches.exists()
+        )
