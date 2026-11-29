@@ -100,8 +100,11 @@ def recover_interrupted_processing(
     if dry_run:
         return result
 
+    recovered_at = timezone.now()
+
     job.status = ProcessingJob.Status.FAILED
-    job.completed_at = timezone.now()
+    job.completed_at = recovered_at
+    job.ownership_revoked_at = recovered_at
 
     job.error_message = (
         "Processing interrupted. Original worker confirmed "
@@ -115,6 +118,7 @@ def recover_interrupted_processing(
         update_fields=[
             "status",
             "completed_at",
+            "ownership_revoked_at",
             "error_message",
             "updated_at",
         ]
@@ -130,5 +134,8 @@ def recover_interrupted_processing(
     )
 
     result["recovered"] = True
+    result["ownership_revoked_at"] = (
+        job.ownership_revoked_at.isoformat()
+    )
 
     return result

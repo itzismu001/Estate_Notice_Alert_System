@@ -187,6 +187,30 @@ class ProcessingJob(models.Model):
         blank=True
     )
 
+    execution_token = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+    )
+
+    heartbeat_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+
+    worker_hostname = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    ownership_revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
     started_at = models.DateTimeField(
         blank=True,
         null=True

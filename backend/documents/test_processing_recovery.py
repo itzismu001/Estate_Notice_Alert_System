@@ -282,3 +282,113 @@ class ProcessingRecoveryTests(TestCase):
             self.job.status,
             ProcessingJob.Status.RUNNING,
         )
+
+    def test_recovery_revokes_execution_ownership(self):
+        from uuid import uuid4
+
+        self.job.execution_token = uuid4()
+        self.job.heartbeat_at = timezone.now()
+        self.job.worker_hostname = "original-worker"
+        self.job.save()
+
+        original_token = self.job.execution_token
+        original_heartbeat = self.job.heartbeat_at
+
+        result = recover_interrupted_processing(
+            self.document.id,
+            dry_run=False,
+            confirm_worker_stopped=True,
+        )
+
+        self.refresh_records()
+
+        self.assertTrue(result["recovered"])
+        self.assertIsNotNone(
+            self.job.ownership_revoked_at
+        )
+        self.assertEqual(
+            self.job.ownership_revoked_at,
+            self.job.completed_at,
+        )
+        self.assertEqual(
+            self.job.execution_token,
+            original_token,
+        )
+        self.assertEqual(
+            self.job.heartbeat_at,
+            original_heartbeat,
+        )
+        self.assertEqual(
+            self.job.worker_hostname,
+            "original-worker",
+        )
+        self.assertEqual(
+            result["ownership_revoked_at"],
+            self.job.ownership_revoked_at.isoformat(),
+        )
+
+    def test_dry_run_does_not_revoke_ownership(self):
+        from uuid import uuid4
+
+        self.job.execution_token = uuid4()
+        self.job.heartbeat_at = timezone.now()
+        self.job.save()
+
+        recover_interrupted_processing(
+            self.document.id,
+            dry_run=True,
+        )
+
+        self.refresh_records()
+
+        self.assertIsNone(
+            self.job.ownership_revoked_at
+        )
+        self.assertEqual(
+            self.job.status,
+            ProcessingJob.Status.RUNNING,
+        )
+
+    def test_legacy_job_recovery_records_revocation(self):
+        self.assertIsNone(self.job.execution_token)
+
+        recover_interrupted_processing(
+            self.document.id,
+            dry_run=False,
+            confirm_worker_stopped=True,
+        )
+
+        self.refresh_records()
+
+        self.assertIsNone(self.job.execution_token)
+        self.assertIsNotNone(
+            self.job.ownership_revoked_at
+        )
+        self.assertEqual(
+            self.job.status,
+            ProcessingJob.Status.FAILED,
+        )
+
+    def test_retry_exhaustion_revokes_ownership(self):
+        self.job.retry_count = self.job.max_retries
+        self.job.save()
+
+        recover_interrupted_processing(
+            self.document.id,
+            dry_run=False,
+            confirm_worker_stopped=True,
+        )
+
+        self.refresh_records()
+
+        self.assertIsNotNone(
+            self.job.ownership_revoked_at
+        )
+        self.assertEqual(
+            self.document.status,
+            SourceDocument.Status.FAILED,
+        )
+        self.assertEqual(
+            self.job.status,
+            ProcessingJob.Status.FAILED,
+        )
