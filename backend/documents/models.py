@@ -208,3 +208,112 @@ class ProcessingJob(models.Model):
 
     def __str__(self):
         return f"{self.job_type} - Document {self.document_id}"
+
+
+class ProcessingDispatch(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        SUBMITTING = "SUBMITTING", "Submitting"
+        SUBMITTED = "SUBMITTED", "Submitted"
+        RETRY_WAIT = "RETRY_WAIT", "Waiting for Retry"
+        CONSUMED = "CONSUMED", "Consumed"
+        EXHAUSTED = "EXHAUSTED", "Exhausted"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    document = models.ForeignKey(
+        SourceDocument,
+        on_delete=models.CASCADE,
+        related_name="processing_dispatches",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
+    celery_task_id = models.CharField(
+        max_length=255,
+        unique=True,
+    )
+
+    attempt_count = models.PositiveIntegerField(
+        default=0,
+    )
+
+    max_attempts = models.PositiveIntegerField(
+        default=5,
+    )
+
+    next_retry_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+
+    last_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    submitted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    consumed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    error_message = models.TextField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        db_table = "processing_dispatches"
+
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["document"],
+                condition=models.Q(
+                    status__in=[
+                        "PENDING",
+                        "SUBMITTING",
+                        "SUBMITTED",
+                        "RETRY_WAIT",
+                    ]
+                ),
+                name="unique_active_document_dispatch",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(max_attempts__gte=1),
+                name="dispatch_max_attempts_positive",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["status", "next_retry_at"],
+                name="dispatch_status_retry_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Dispatch {self.id} - "
+            f"Document {self.document_id} - "
+            f"{self.status}"
+        )
