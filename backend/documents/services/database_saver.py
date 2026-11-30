@@ -4,6 +4,10 @@ import re
 
 from django.db import transaction
 
+from notices.services.multilingual_entity_persistence import (
+    save_multilingual_notice_entities,
+)
+
 from notices.services.evidence_persistence import (
     save_extraction_evidence,
 )
@@ -665,7 +669,10 @@ def save_document_pages(
 
                     summary["evidence_skipped_existing"] += 1
 
-                entity_count = 0
+                entity_count = save_multilingual_notice_entities(
+                    notice,
+                    notice_result,
+                )
 
             else:
 
