@@ -1,4 +1,6 @@
+import socket
 from pathlib import Path
+from uuid import uuid4
 
 from django.conf import settings
 from django.db import transaction
@@ -9,6 +11,15 @@ from documents.services.dispatch_claim import (
     validate_processing_dispatch,
     consume_processing_dispatch,
     has_active_processing_dispatch,
+)
+
+from documents.services.execution_ownership import (
+    ExecutionOwnershipLost,
+    lock_execution_owner,
+)
+
+from documents.services.heartbeat_worker import (
+    ProcessingHeartbeatWorker,
 )
 
 from documents.services.pipeline import process_pdf
@@ -43,7 +54,17 @@ def execute_document_processing(
     document_id,
     task_id="",
     dispatch_id=None,
+    worker_hostname="",
+    enable_heartbeat=False,
 ):
+
+    if (
+        enable_heartbeat
+        and transaction.get_connection().in_atomic_block
+    ):
+        raise RuntimeError(
+            "Heartbeat requires a committed processing job."
+        )
 
     with transaction.atomic():
 
@@ -132,6 +153,9 @@ def execute_document_processing(
         if dispatch is not None:
             consume_processing_dispatch(dispatch)
 
+        execution_token = uuid4()
+        started_at = timezone.now()
+
         job = ProcessingJob.objects.create(
             document=document,
             job_type=ProcessingJob.JobType.NOTICE_DETECTION,
@@ -139,20 +163,43 @@ def execute_document_processing(
             celery_task_id=task_id or "",
             retry_count=retry_state["retry_count"],
             max_retries=retry_state["max_retries"],
-            started_at=timezone.now(),
+            execution_token=execution_token,
+            heartbeat_at=(
+                started_at if enable_heartbeat else None
+            ),
+            worker_hostname=(
+                worker_hostname or socket.gethostname()
+            )[:255],
+            started_at=started_at,
         )
 
         document.status = SourceDocument.Status.PROCESSING
         document.save(update_fields=["status", "updated_at"])
 
     try:
-        pdf_path = resolve_document_path(document)
+        if enable_heartbeat:
 
-        result = process_pdf(
-            pdf_path,
-            multilingual=True,
-            validate_secondary=True,
-        )
+            with ProcessingHeartbeatWorker(
+                document_id=document_id,
+                job_id=job.id,
+                execution_token=execution_token,
+            ):
+                pdf_path = resolve_document_path(document)
+
+                result = process_pdf(
+                    pdf_path,
+                    multilingual=True,
+                    validate_secondary=True,
+                )
+
+        else:
+            pdf_path = resolve_document_path(document)
+
+            result = process_pdf(
+                pdf_path,
+                multilingual=True,
+                validate_secondary=True,
+            )
 
         total_pages = result["total_pages"]
         completed_pages = result["completed_pages"]
@@ -164,6 +211,12 @@ def execute_document_processing(
         )
 
         with transaction.atomic():
+
+            document, job = lock_execution_owner(
+                document_id=document_id,
+                job_id=job.id,
+                execution_token=execution_token,
+            )
 
             summary = save_document_pages(document, result)
 
@@ -214,18 +267,45 @@ def execute_document_processing(
             "eligible_for_alert": False,
         }
 
+    except ExecutionOwnershipLost:
+
+        return {
+            "document_id": document_id,
+            "job_id": job.id,
+            "skipped": True,
+            "reason": "execution_ownership_lost",
+            "eligible_for_alert": False,
+        }
+
     except Exception as error:
 
-        with transaction.atomic():
+        try:
+            with transaction.atomic():
 
-            document.status = SourceDocument.Status.FAILED
-            document.save(
-                update_fields=["status", "updated_at"]
-            )
+                document, job = lock_execution_owner(
+                    document_id=document_id,
+                    job_id=job.id,
+                    execution_token=execution_token,
+                )
 
-            job.status = ProcessingJob.Status.FAILED
-            job.error_message = str(error)
-            job.completed_at = timezone.now()
-            job.save()
+                document.status = SourceDocument.Status.FAILED
+                document.save(
+                    update_fields=["status", "updated_at"]
+                )
+
+                job.status = ProcessingJob.Status.FAILED
+                job.error_message = str(error)
+                job.completed_at = timezone.now()
+                job.save()
+
+        except ExecutionOwnershipLost:
+
+            return {
+                "document_id": document_id,
+                "job_id": job.id,
+                "skipped": True,
+                "reason": "execution_ownership_lost",
+                "eligible_for_alert": False,
+            }
 
         raise

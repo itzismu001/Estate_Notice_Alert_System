@@ -281,10 +281,20 @@ def run(
 
     save_folder.mkdir(parents=True, exist_ok=True)
 
-    save_path = save_folder / "hindustan_times_delhi.pdf"
+    # Each collection execution owns independent
+    # staging files to prevent concurrent overwrites.
+    from uuid import uuid4
+
+    execution_id = uuid4().hex
+
+    save_path = (
+        save_folder
+        / f"hindustan_times_delhi_{execution_id}.pdf"
+    )
 
     temporary_path = (
-        save_folder / "hindustan_times_delhi.pdf.part"
+        save_folder
+        / f"hindustan_times_delhi_{execution_id}.pdf.part"
     )
 
     print("\n======================================")

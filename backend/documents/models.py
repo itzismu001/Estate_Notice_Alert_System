@@ -64,6 +64,14 @@ class SourceDocument(models.Model):
         db_table = "source_documents"
         ordering = ["-created_at"]
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=["file_hash"],
+                condition=~models.Q(file_hash=""),
+                name="unique_nonempty_document_hash",
+            ),
+        ]
+
     def __str__(self):
         return self.title
 
@@ -185,6 +193,30 @@ class ProcessingJob(models.Model):
     celery_task_id = models.CharField(
         max_length=255,
         blank=True
+    )
+
+    execution_token = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+    )
+
+    heartbeat_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+
+    worker_hostname = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    ownership_revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
     )
 
     started_at = models.DateTimeField(

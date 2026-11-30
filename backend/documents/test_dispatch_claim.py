@@ -479,4 +479,13 @@ class DispatchClaimTests(TestCase):
             document_id=self.document.id,
             task_id=self.dispatch.celery_task_id,
             dispatch_id=self.dispatch.id,
+            worker_hostname=runner.call_args.kwargs[
+                "worker_hostname"
+            ],
+            enable_heartbeat=True,
+        )
+
+        self.assertIsInstance(
+            runner.call_args.kwargs["worker_hostname"],
+            str,
         )

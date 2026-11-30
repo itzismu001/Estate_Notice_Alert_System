@@ -5,7 +5,12 @@ from collection.models import CollectionRun
 from collection.services.pdf_downloader import download_and_register_pdf
 
 
-def execute_collection_run(collection_run, pdf_list):
+def execute_collection_run(
+    collection_run,
+    pdf_list,
+    *,
+    auto_dispatch=False,
+):
     """
     Process a list of newspaper PDFs for one collection run.
 
@@ -32,6 +37,7 @@ def execute_collection_run(collection_run, pdf_list):
                 pdf_url=pdf["pdf_url"],
                 title=pdf["title"],
                 publication_date=pdf.get("publication_date"),
+                auto_dispatch=auto_dispatch,
             )
 
             successful += 1

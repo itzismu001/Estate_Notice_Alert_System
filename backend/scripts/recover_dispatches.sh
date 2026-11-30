@@ -19,7 +19,26 @@ esac
 
 echo "Recovery started: $(date -Is)"
 
-"$PYTHON" manage.py recover_interrupted_dispatches "$MODE"
-"$PYTHON" manage.py recover_dispatches "$MODE"
+FAILED=0
 
-echo "Recovery finished: $(date -Is)"
+run_recovery() {
+    local command="$1"
+
+    echo "Running recovery stage: $command"
+
+    if "$PYTHON" manage.py "$command" "$MODE"; then
+        echo "Recovery stage completed: $command"
+    else
+        local status=$?
+        echo "Recovery stage failed: $command (exit=$status)" >&2
+        FAILED=1
+    fi
+}
+
+run_recovery recover_abandoned_jobs
+run_recovery recover_interrupted_dispatches
+run_recovery recover_dispatches
+
+echo "Recovery finished: $(date -Is) | exit=$FAILED"
+
+exit "$FAILED"
