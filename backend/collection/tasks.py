@@ -1,8 +1,6 @@
 from datetime import date
 from celery import shared_task
 
-from documents.services.processing_dispatcher import dispatch_document_processing
-
 from collection.models import CollectionRun
 from collection.services.collection_runner import execute_collection_run
 from sources.models import Source
@@ -42,11 +40,9 @@ def execute_collection_run_task(self, collection_run_id, pdf_list):
 
     result = execute_collection_run(
         collection_run,
-        prepared_pdf_list
+        prepared_pdf_list,
+        auto_dispatch=True,
     )
-
-    for record in result.run_documents.all():
-        dispatch_document_processing(record.document_id)
 
     return {
         "collection_run_id": result.id,
@@ -93,9 +89,8 @@ def fetch_and_register_indupaper_daily():
             title=f"Hindustan Times Delhi - {today}",
             publication_date=today,
             source_url=URL,
+            auto_dispatch=True,
         )
-
-        dispatch_document_processing(document.id)
 
         # Mark collection as successful
         collection_run.status = CollectionRun.Status.COMPLETED
@@ -131,7 +126,7 @@ def fetch_and_register_indupaper_daily():
         raise
 
     finally:
-        # Remove the staging PDF if it still exists.
-        # The registrar moves it when a new document is registered.
+        # Remove this execution's staging PDF.
+        # The registrar preserves an independent canonical copy.
         if local_pdf_path is not None:
             local_pdf_path.unlink(missing_ok=True)

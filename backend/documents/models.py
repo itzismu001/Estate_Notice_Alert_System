@@ -64,6 +64,14 @@ class SourceDocument(models.Model):
         db_table = "source_documents"
         ordering = ["-created_at"]
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=["file_hash"],
+                condition=~models.Q(file_hash=""),
+                name="unique_nonempty_document_hash",
+            ),
+        ]
+
     def __str__(self):
         return self.title
 
