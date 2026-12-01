@@ -99,6 +99,24 @@ def match_entity_value(
     if not stored:
         return False
 
+    if match_type == "EXACT" and field_type in {
+        "PROPERTY_NUMBER",
+        "SURVEY_NUMBER",
+        "SUBDIVISION_NUMBER",
+        "PLOT_NUMBER",
+        "TP_NUMBER",
+    }:
+
+        from notices.services.identifier_normalizer import (
+            match_field_identifier,
+        )
+
+        return match_field_identifier(
+            field_type=field_type,
+            stored_value=stored_value,
+            search_value=search_value,
+        )
+
     if match_type == "EXACT":
         return stored == query
 
