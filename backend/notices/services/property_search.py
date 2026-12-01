@@ -2,6 +2,11 @@ from dataclasses import dataclass
 
 from django.db.models import Prefetch
 
+from notices.services.search_candidate_filter import (
+    find_candidate_notice_ids,
+)
+
+
 from notices.models import Notice, NoticeEntity
 
 from notices.services.search_normalizer import (
@@ -258,10 +263,33 @@ def search_notices(
         for criterion in criteria
     }
 
+    candidate_ids = find_candidate_notice_ids(
+        criteria,
+        match_mode=match_mode,
+        notice_type=notice_type,
+    )
+
+    if not candidate_ids:
+        return []
+
     queryset = Notice.objects.filter(
         status=Notice.Status.APPROVED,
-        entities__entity_type__in=field_types,
-    ).distinct()
+    )
+
+    if len(candidate_ids) <= 5000:
+
+        queryset = queryset.filter(
+            pk__in=candidate_ids
+        )
+
+    else:
+
+        # Avoid excessively large SQL IN clauses.
+        # Final Python matching remains authoritative.
+
+        queryset = queryset.filter(
+            entities__entity_type__in=field_types
+        ).distinct()
 
     if notice_type:
         queryset = queryset.filter(
