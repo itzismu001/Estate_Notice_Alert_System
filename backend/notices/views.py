@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from .models import Notice, ReviewHistory
 from .serializers import NoticeSerializer
 from .search_api import execute_property_search
+from .correction_api import execute_entity_correction
 
 from .inspection_api import (
     retrieve_notice_entities,
@@ -28,6 +29,20 @@ class NoticeViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NoticeSerializer
 
     permission_classes = [IsAdminUser]
+
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="correct-entity",
+    )
+    def correct_entity(self, request, pk=None):
+
+        notice = self.get_object()
+
+        return execute_entity_correction(
+            request,
+            notice.id,
+        )
 
     @action(detail=True, methods=["get"])
     def entities(self, request, pk=None):
