@@ -9,6 +9,7 @@ from rest_framework.response import Response
 
 from .models import Notice, ReviewHistory
 from .serializers import NoticeSerializer
+from .search_api import execute_property_search
 
 
 class NoticeViewSet(viewsets.ReadOnlyModelViewSet):
@@ -24,6 +25,15 @@ class NoticeViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = NoticeSerializer
 
     permission_classes = [IsAdminUser]
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="search",
+    )
+    def search(self, request):
+
+        return execute_property_search(request)
 
     @transaction.atomic
     def update_notice_status(self, request, notice, new_status, action_type):
