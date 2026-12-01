@@ -2,6 +2,10 @@
 
 from notices.models import Notice, NoticeEntity
 
+from notices.services.party_address_persistence import (
+    build_party_address_entities,
+)
+
 from notices.services.evidence_persistence import (
     validate_evidence_payload,
 )
@@ -341,6 +345,16 @@ def build_multilingual_entities(result):
                             f"{value} {label}",
                             evidence,
                         )
+
+    # Map conservative party and address candidates.
+
+    for candidate in build_party_address_entities(result):
+
+        add_entity(
+            candidate["entity_type"],
+            candidate["value"],
+            candidate["source_text"],
+        )
 
     return entities
 
