@@ -1,87 +1,151 @@
 from datetime import date
+
 from celery import shared_task
 
-from collection.models import CollectionRun
-from collection.services.collection_runner import execute_collection_run
-from sources.models import Source
 from django.utils import timezone
 
+from collection.models import CollectionRun
 
-@shared_task(bind=True, name="collection.execute_collection_run")
-def execute_collection_run_task(self, collection_run_id, pdf_list):
-    """
-    Execute a newspaper collection run in the background.
+from collection.services.collection_runner import (
+    execute_claimed_collection_run,
+)
 
-    Celery receives JSON-compatible data.
-    Database objects are retrieved inside the task.
-    """
+from collection.services.collection_lifecycle import (
+    claim_collection_run,
+    finalize_collection_run,
+)
 
-    collection_run = CollectionRun.objects.get(
-        id=collection_run_id
+from sources.models import Source
+
+
+def collection_result(collection_run):
+    return {
+        "collection_run_id": collection_run.id,
+        "status": collection_run.status,
+        "total_documents": collection_run.total_documents,
+        "successful_documents": (
+            collection_run.successful_documents
+        ),
+        "failed_documents": (
+            collection_run.failed_documents
+        ),
+    }
+
+
+@shared_task(
+    bind=True,
+    name="collection.execute_collection_run",
+)
+def execute_collection_run_task(
+    self,
+    collection_run_id,
+    pdf_list,
+):
+    collection_run, claimed = claim_collection_run(
+        collection_run_id
     )
+
+    if not claimed:
+        return {
+            **collection_result(collection_run),
+            "skipped": True,
+            "reason": "collection_run_not_pending",
+        }
 
     prepared_pdf_list = []
 
-    for pdf in pdf_list:
-        source = Source.objects.get(
-            id=pdf["source_id"]
+    try:
+
+        for pdf in pdf_list:
+
+            source = Source.objects.get(
+                id=pdf["source_id"],
+                is_active=True,
+            )
+
+            publication_date = (
+                date.fromisoformat(
+                    pdf["publication_date"]
+                )
+                if pdf.get("publication_date")
+                else None
+            )
+
+            prepared_pdf_list.append({
+                "source": source,
+                "pdf_url": pdf["pdf_url"],
+                "title": pdf["title"],
+                "publication_date": publication_date,
+            })
+
+    except Exception as error:
+
+        finalize_collection_run(
+            collection_run.id,
+            successful=0,
+            failed=max(len(pdf_list), 1),
+            error_message=(
+                f"Collection preparation failed: {error}"
+            ),
         )
 
-        prepared_pdf_list.append({
-            "source": source,
-            "pdf_url": pdf["pdf_url"],
-            "title": pdf["title"],
-            "publication_date": (
-    date.fromisoformat(pdf["publication_date"])
-    if pdf.get("publication_date")
-    else None
-),
-        })
+        raise
 
-    result = execute_collection_run(
+    result = execute_claimed_collection_run(
         collection_run,
         prepared_pdf_list,
         auto_dispatch=True,
     )
 
-    return {
-        "collection_run_id": result.id,
-        "status": result.status,
-        "total_documents": result.total_documents,
-        "successful_documents": result.successful_documents,
-        "failed_documents": result.failed_documents,
-    }
+    return collection_result(result)
 
-@shared_task(name="collection.fetch_and_register_indupaper_daily")
+
+@shared_task(
+    name="collection.fetch_and_register_indupaper_daily"
+)
 def fetch_and_register_indupaper_daily():
 
-    from collection.services.indupaper_fetcher import run
-    from collection.services.indupaper_fetcher import URL
-    from collection.services.local_pdf_registrar import register_local_pdf
+    from collection.services.indupaper_fetcher import (
+        run,
+        URL,
+    )
+
+    from collection.services.local_pdf_registrar import (
+        register_local_pdf,
+    )
 
     today = timezone.localdate()
 
     collection_run = CollectionRun.objects.create(
-        status=CollectionRun.Status.RUNNING
+        status=CollectionRun.Status.PENDING
     )
+
+    collection_run, claimed = claim_collection_run(
+        collection_run.id
+    )
+
+    if not claimed:
+        return {
+            **collection_result(collection_run),
+            "skipped": True,
+            "reason": "collection_run_not_pending",
+        }
 
     local_pdf_path = None
 
     try:
-        # Find the active Hindustan Times source
+
         source = Source.objects.get(
             name="Hindustan Times Delhi",
             is_active=True,
         )
 
-        # Fetch today's newspaper PDF
         local_pdf_path = run(
             newspaper="Hindustan Times Delhi",
             edition_date=today,
             today=today,
         )
 
-        # Register the downloaded PDF in Django
         document, duplicate = register_local_pdf(
             source=source,
             collection_run=collection_run,
@@ -92,41 +156,30 @@ def fetch_and_register_indupaper_daily():
             auto_dispatch=True,
         )
 
-        # Mark collection as successful
-        collection_run.status = CollectionRun.Status.COMPLETED
-        collection_run.total_documents = 1
-        collection_run.successful_documents = 1
-        collection_run.failed_documents = 0
-        collection_run.finished_at = timezone.now()
-        collection_run.error_message = ""
-
-        collection_run.save()
-
-        return {
-            "collection_run_id": collection_run.id,
-            "status": collection_run.status,
-            "document_id": document.id,
-            "duplicate": duplicate,
-            "total_documents": 1,
-            "successful_documents": 1,
-            "failed_documents": 0,
-        }
-
     except Exception as error:
 
-        collection_run.status = CollectionRun.Status.FAILED
-        collection_run.total_documents = 1
-        collection_run.successful_documents = 0
-        collection_run.failed_documents = 1
-        collection_run.finished_at = timezone.now()
-        collection_run.error_message = str(error)
-
-        collection_run.save()
+        finalize_collection_run(
+            collection_run.id,
+            successful=0,
+            failed=1,
+            error_message=str(error),
+        )
 
         raise
 
     finally:
-        # Remove this execution's staging PDF.
-        # The registrar preserves an independent canonical copy.
+
         if local_pdf_path is not None:
             local_pdf_path.unlink(missing_ok=True)
+
+    collection_run = finalize_collection_run(
+        collection_run.id,
+        successful=1,
+        failed=0,
+    )
+
+    return {
+        **collection_result(collection_run),
+        "document_id": document.id,
+        "duplicate": duplicate,
+    }
