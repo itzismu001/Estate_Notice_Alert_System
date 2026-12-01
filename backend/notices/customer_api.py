@@ -1,3 +1,12 @@
+from rest_framework.authentication import SessionAuthentication
+
+from notices.customer_permissions import IsActiveCustomer
+
+from notices.api_throttles import (
+    CustomerSearchThrottle,
+    CustomerDetailThrottle,
+)
+
 """Authenticated customer notice endpoints."""
 
 from django.core.paginator import Paginator, EmptyPage
@@ -29,7 +38,11 @@ from notices.services.property_search import (
 
 class CustomerNoticeSearchView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsActiveCustomer]
+    throttle_classes = [CustomerSearchThrottle]
+
+
 
     def post(self, request):
 
@@ -132,7 +145,11 @@ class CustomerNoticeSearchView(APIView):
 
 class CustomerNoticeDetailView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsActiveCustomer]
+    throttle_classes = [CustomerDetailThrottle]
+
+
 
     def get(self, request, notice_id):
 

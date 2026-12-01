@@ -1,3 +1,11 @@
+from notices.customer_permissions import IsActiveCustomer
+
+from notices.api_throttles import (
+    CustomerLoginThrottle,
+    CustomerRegistrationThrottle,
+    CustomerCSRFThrottle,
+)
+
 from django.contrib.auth import (
     authenticate,
     login,
@@ -29,6 +37,9 @@ from notices.auth_serializers import (
 
 class CustomerCSRFView(APIView):
 
+    throttle_classes = [CustomerCSRFThrottle]
+
+
     authentication_classes = []
     permission_classes = [AllowAny]
 
@@ -44,6 +55,9 @@ class CustomerCSRFView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class CustomerRegistrationView(APIView):
+
+    throttle_classes = [CustomerRegistrationThrottle]
+
 
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -83,6 +97,9 @@ class CustomerRegistrationView(APIView):
 
 @method_decorator(csrf_protect, name="dispatch")
 class CustomerLoginView(APIView):
+
+    throttle_classes = [CustomerLoginThrottle]
+
 
     authentication_classes = []
     permission_classes = [AllowAny]
@@ -144,8 +161,10 @@ class CustomerLogoutView(APIView):
 
 class CustomerProfileView(APIView):
 
+    permission_classes = [IsActiveCustomer]
+
+
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsAuthenticated]
 
     def get(self, request):
 
