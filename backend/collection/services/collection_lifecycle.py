@@ -24,15 +24,25 @@ def claim_collection_run(collection_run_id):
     )
 
     if collection_run.status != CollectionRun.Status.PENDING:
+
         return collection_run, False
 
-    collection_run.status = CollectionRun.Status.RUNNING
+    collection_run.status = (
+        CollectionRun.Status.RUNNING
+    )
+
+    collection_run.execution_started_at = (
+        timezone.now()
+    )
+
     collection_run.finished_at = None
+
     collection_run.error_message = ""
 
     collection_run.save(
         update_fields=[
             "status",
+            "execution_started_at",
             "finished_at",
             "error_message",
         ]
@@ -43,31 +53,38 @@ def claim_collection_run(collection_run_id):
 
 def determine_collection_status(successful, failed):
     """
-    Determine the final status from collection statistics.
+    Validate collection counts and determine
+    the final collection status.
     """
 
     if (
         type(successful) is not int
         or type(failed) is not int
     ):
+
         raise CollectionLifecycleError(
             "Collection counts must be integers."
         )
 
     if successful < 0 or failed < 0:
+
         raise CollectionLifecycleError(
             "Collection counts cannot be negative."
         )
 
     if successful + failed == 0:
+
         raise CollectionLifecycleError(
-            "A collection run cannot finish without results."
+            "A collection run cannot finish "
+            "without results."
         )
 
     if failed == 0:
+
         return CollectionRun.Status.COMPLETED
 
     if successful == 0:
+
         return CollectionRun.Status.FAILED
 
     return CollectionRun.Status.PARTIAL
@@ -93,8 +110,10 @@ def finalize_collection_run(
     )
 
     if collection_run.status != CollectionRun.Status.RUNNING:
+
         raise CollectionLifecycleError(
-            "Only a running collection run can be finalized."
+            "Only a running collection run "
+            "can be finalized."
         )
 
     final_status = determine_collection_status(
@@ -103,13 +122,23 @@ def finalize_collection_run(
     )
 
     collection_run.status = final_status
-    collection_run.total_documents = successful + failed
-    collection_run.successful_documents = successful
+
+    collection_run.total_documents = (
+        successful + failed
+    )
+
+    collection_run.successful_documents = (
+        successful
+    )
+
     collection_run.failed_documents = failed
+
     collection_run.finished_at = timezone.now()
 
     collection_run.error_message = (
-        "" if failed == 0 else str(error_message)
+        ""
+        if failed == 0
+        else str(error_message)
     )
 
     collection_run.save(
