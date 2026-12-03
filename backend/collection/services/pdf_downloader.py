@@ -22,6 +22,7 @@ def download_and_register_pdf(
     publication_date=None,
     timeout=30,
     auto_dispatch=False,
+    execution_token=None,
 ):
     """
     Download a PDF into independent temporary storage
@@ -117,6 +118,7 @@ def download_and_register_pdf(
             publication_date=publication_date,
             source_url=pdf_url,
             auto_dispatch=auto_dispatch,
+            execution_token=execution_token,
         )
 
     finally:

@@ -1,3 +1,7 @@
+from collection.services.collection_execution_ownership import (
+    CollectionExecutionOwnershipLost,
+)
+
 from django.test import TestCase
 
 from collection.models import CollectionRun
@@ -16,11 +20,19 @@ class CollectionLifecycleTests(TestCase):
         self.run = CollectionRun.objects.create()
 
     def claim(self):
-        return claim_collection_run(self.run.id)
+        run, claimed = claim_collection_run(self.run.id)
+
+        if claimed:
+            self.execution_token = run.execution_token
+
+        return run, claimed
 
     def finalize(self, successful=1, failed=0):
         return finalize_collection_run(
             self.run.id,
+            execution_token=getattr(
+                self, "execution_token", None
+            ),
             successful=successful,
             failed=failed,
             error_message="Test collection error",
@@ -106,7 +118,7 @@ class CollectionLifecycleTests(TestCase):
         self.assertIsNotNone(run.finished_at)
 
     def test_pending_run_cannot_be_finalized(self):
-        with self.assertRaises(CollectionLifecycleError):
+        with self.assertRaises(CollectionExecutionOwnershipLost):
             self.finalize()
 
         self.run.refresh_from_db()
@@ -122,7 +134,7 @@ class CollectionLifecycleTests(TestCase):
             failed=0,
         )
 
-        with self.assertRaises(CollectionLifecycleError):
+        with self.assertRaises(CollectionExecutionOwnershipLost):
             self.finalize(
                 successful=0,
                 failed=5,

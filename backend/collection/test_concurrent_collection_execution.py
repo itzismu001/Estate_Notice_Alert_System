@@ -1,3 +1,7 @@
+from collection.services.collection_execution_ownership import (
+    CollectionExecutionOwnershipLost,
+)
+
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from unittest.mock import patch
@@ -222,9 +226,10 @@ class ConcurrentCollectionExecutionTests(
 
     def test_concurrent_finalization_only_once(self):
 
-        claim_collection_run(
+        owned_run, claimed = claim_collection_run(
             self.collection_run.id
         )
+        assert claimed
 
         def operation(index):
 
@@ -232,6 +237,7 @@ class ConcurrentCollectionExecutionTests(
 
                 result = finalize_collection_run(
                     self.collection_run.id,
+                    execution_token=owned_run.execution_token,
                     successful=index + 1,
                     failed=0,
                 )
@@ -241,7 +247,7 @@ class ConcurrentCollectionExecutionTests(
                     result.successful_documents,
                 )
 
-            except CollectionLifecycleError:
+            except CollectionExecutionOwnershipLost:
 
                 return False, None
 
@@ -280,12 +286,14 @@ class ConcurrentCollectionExecutionTests(
 
     def test_completed_run_rejects_all_workers(self):
 
-        claim_collection_run(
+        owned_run, claimed = claim_collection_run(
             self.collection_run.id
         )
+        assert claimed
 
         original = finalize_collection_run(
             self.collection_run.id,
+            execution_token=owned_run.execution_token,
             successful=1,
             failed=0,
         )

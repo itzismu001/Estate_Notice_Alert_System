@@ -11,7 +11,7 @@ from collection.models import CollectionRun
 
 from collection.tasks import (
     execute_collection_run_task,
-    fetch_and_register_indupaper_daily,
+    execute_scheduled_collection_task,
 )
 
 from collection.services.local_pdf_registrar import (
@@ -50,6 +50,25 @@ class CollectionProcessingDispatchTests(TransactionTestCase):
         ).resolve()
 
         self.assertTrue(self.fixture.is_file())
+
+    def execute_scheduled_request(self):
+
+        from django.utils import timezone
+
+        from collection.services.collection_requests import (
+            create_scheduled_collection_request,
+        )
+
+        collection_run = (
+            create_scheduled_collection_request(
+                source_id=self.source.id,
+                publication_date=timezone.localdate(),
+            )
+        )
+
+        return execute_scheduled_collection_task.run(
+            collection_run.id
+        )
 
     def make_pdf(self):
 
@@ -145,7 +164,7 @@ class CollectionProcessingDispatchTests(TransactionTestCase):
 
         mock_fetch.return_value = self.make_pdf()
 
-        result = fetch_and_register_indupaper_daily.run()
+        result = self.execute_scheduled_request()
 
         document = SourceDocument.objects.get(
             pk=result["document_id"]
@@ -196,7 +215,7 @@ class CollectionProcessingDispatchTests(TransactionTestCase):
 
         mock_fetch.return_value = self.make_pdf()
 
-        result = fetch_and_register_indupaper_daily.run()
+        result = self.execute_scheduled_request()
 
         self.assertTrue(result["duplicate"])
 
@@ -227,7 +246,7 @@ class CollectionProcessingDispatchTests(TransactionTestCase):
             "Simulated Redis unavailable"
         )
 
-        result = fetch_and_register_indupaper_daily.run()
+        result = self.execute_scheduled_request()
 
         document = SourceDocument.objects.get(
             pk=result["document_id"]
@@ -271,7 +290,7 @@ class CollectionProcessingDispatchTests(TransactionTestCase):
             RuntimeError,
             "Simulated persistent dispatch failure",
         ):
-            fetch_and_register_indupaper_daily.run()
+            self.execute_scheduled_request()
 
         run = CollectionRun.objects.get()
 

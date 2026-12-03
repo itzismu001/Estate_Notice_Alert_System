@@ -8,6 +8,10 @@ from django.db import transaction
 from django.utils import timezone
 
 from collection.models import CollectionRunDocument
+
+from collection.services.registration_ownership import (
+    lock_registration_owner,
+)
 from documents.models import SourceDocument
 
 
@@ -157,6 +161,7 @@ def register_pdf_file(
     publication_date=None,
     source_url="",
     auto_dispatch=False,
+    execution_token=None,
 ):
     """
     Register PDF content using database-enforced
@@ -202,6 +207,11 @@ def register_pdf_file(
         )
 
         with transaction.atomic():
+
+            collection_run = lock_registration_owner(
+                collection_run_id=collection_run.pk,
+                execution_token=execution_token,
+            )
 
             document, created = (
                 SourceDocument.objects.get_or_create(

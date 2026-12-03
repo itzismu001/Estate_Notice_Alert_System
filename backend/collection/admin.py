@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import CollectionRun, CollectionRunDocument
 
 
@@ -7,28 +8,63 @@ class CollectionRunAdmin(admin.ModelAdmin):
 
     list_display = (
         "id",
-        "started_at",
-        "finished_at",
+        "request_type",
         "status",
+        "started_at",
+        "execution_started_at",
+        "heartbeat_enabled",
+        "heartbeat_at",
+        "worker_hostname",
+        "finished_at",
         "total_documents",
         "successful_documents",
         "failed_documents",
     )
 
     list_filter = (
+        "request_type",
         "status",
         "started_at",
     )
 
-    search_fields = (
+    search_fields = ("error_message",)
+
+    readonly_fields = (
+        "id",
+        "request_type",
+        "request_schema_version",
+        "started_at",
+        "execution_started_at",
+        "heartbeat_enabled",
+        "heartbeat_at",
+        "worker_hostname",
+        "celery_task_id",
+        "ownership_revoked_at",
+        "finished_at",
+        "status",
+        "total_documents",
+        "successful_documents",
+        "failed_documents",
         "error_message",
     )
 
-    readonly_fields = (
-        "started_at",
+    exclude = (
+        "request_payload",
+        "execution_token",
     )
 
     ordering = ("-started_at",)
+
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(CollectionRunDocument)
@@ -41,16 +77,26 @@ class CollectionRunDocumentAdmin(admin.ModelAdmin):
         "added_at",
     )
 
-    list_filter = (
-        "added_at",
-    )
+    list_filter = ("added_at",)
 
-    search_fields = (
-        "document__title",
-    )
+    search_fields = ("document__title",)
 
     readonly_fields = (
+        "id",
+        "collection_run",
+        "document",
         "added_at",
     )
 
     ordering = ("-added_at",)
+
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

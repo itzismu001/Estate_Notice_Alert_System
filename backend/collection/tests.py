@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from django.test import TestCase, override_settings
 from django.contrib.auth.models import User
-from rest_framework.test import APIClient
+from rest_framework.test import APIClient, APITransactionTestCase
 from sources.models import Source
 from collection.models import CollectionRun, CollectionRunDocument
 from documents.models import SourceDocument
@@ -218,7 +218,8 @@ class CollectionRunnerTests(TestCase):
         self.assertEqual(result.failed_documents, 2)
         self.assertIsNotNone(result.finished_at)
 # Create your tests here.
-class CollectionRunAPITests(TestCase):
+
+class CollectionRunAPITests(APITransactionTestCase):
 
     def setUp(self):
 
@@ -274,21 +275,37 @@ class CollectionRunAPITests(TestCase):
             CollectionRun.Status.PENDING,
         )
 
-        self.assertEqual(CollectionRun.objects.count(), 1)
-
-        mock_delay.assert_called_once_with(
-            response.data["id"],
-            [
-                {
-                    "source_id": self.source.id,
-                    "pdf_url": "https://example.com/newspaper.pdf",
-                    "title": "Test Newspaper",
-                    "publication_date": "2026-11-27",
-                }
-            ],
+        self.assertEqual(
+            response.data["request_type"],
+            "MANUAL",
         )
 
-    def test_inactive_or_invalid_source_is_rejected(self):
+        self.assertTrue(
+            response.data["has_persistent_request"]
+        )
+
+        self.assertEqual(CollectionRun.objects.count(), 1)
+
+        collection_run = CollectionRun.objects.get()
+
+        self.assertEqual(
+            collection_run.request_payload["pdf_list"],
+            self.payload["pdf_list"],
+        )
+
+        self.assertEqual(
+            collection_run.request_schema_version,
+            1,
+        )
+
+        mock_delay.assert_called_once_with(
+            collection_run.id
+        )
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_inactive_or_invalid_source_is_rejected(
+        self, mock_delay
+    ):
 
         self.client.force_authenticate(user=self.admin)
 
@@ -309,9 +326,25 @@ class CollectionRunAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+        self.source.is_active = False
+        self.source.save(update_fields=["is_active"])
+
+        response = self.client.post(
+            self.url,
+            self.payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 400)
         self.assertEqual(CollectionRun.objects.count(), 0)
 
-    def test_normal_user_cannot_create_collection_run(self):
+        mock_delay.assert_not_called()
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_normal_user_cannot_create_collection_run(
+        self, mock_delay
+    ):
 
         self.client.force_authenticate(user=self.normal_user)
 
@@ -324,11 +357,15 @@ class CollectionRunAPITests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertEqual(CollectionRun.objects.count(), 0)
 
+        mock_delay.assert_not_called()
+
     @patch(
         "collection.views.execute_collection_run_task.delay",
         side_effect=Exception("Redis unavailable"),
     )
-    def test_celery_queue_failure_marks_run_failed(self, mock_delay):
+    def test_celery_queue_failure_preserves_pending(
+        self, mock_delay
+    ):
 
         self.client.force_authenticate(user=self.admin)
 
@@ -344,10 +381,255 @@ class CollectionRunAPITests(TestCase):
 
         self.assertEqual(
             collection_run.status,
-            CollectionRun.Status.FAILED,
+            CollectionRun.Status.PENDING,
+        )
+
+        self.assertEqual(
+            response.data["publication_outcome"],
+            "UNKNOWN",
+        )
+
+        self.assertIsNone(collection_run.finished_at)
+
+        self.assertIn(
+            "publication outcome unknown",
+            collection_run.error_message,
         )
 
         self.assertIn(
+            "Broker submission could not be confirmed",
+            collection_run.error_message,
+        )
+
+        self.assertNotIn(
             "Redis unavailable",
             collection_run.error_message,
         )
+
+        self.assertEqual(
+            collection_run.request_payload["pdf_list"],
+            self.payload["pdf_list"],
+        )
+
+        mock_delay.assert_called_once_with(
+            collection_run.id
+        )
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_request_is_committed_before_publication(
+        self, mock_delay
+    ):
+
+        from django.db import connection
+        from concurrent.futures import ThreadPoolExecutor
+        from django.db import connections
+
+        def verify_publication(collection_run_id):
+
+            self.assertFalse(connection.in_atomic_block)
+
+            def read_from_separate_connection():
+
+                connections.close_all()
+
+                try:
+                    run = CollectionRun.objects.get(
+                        pk=collection_run_id
+                    )
+                    return run.request_payload
+
+                finally:
+                    connections.close_all()
+
+            with ThreadPoolExecutor(max_workers=1) as executor:
+
+                future = executor.submit(
+                    read_from_separate_connection
+                )
+
+                payload = future.result(timeout=15)
+
+            self.assertEqual(
+                payload["pdf_list"],
+                self.payload["pdf_list"],
+            )
+
+        mock_delay.side_effect = verify_publication
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            self.url,
+            self.payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 202)
+
+        mock_delay.assert_called_once()
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_late_publication_failure_preserves_running(
+        self, mock_delay
+    ):
+
+        from collection.services.collection_lifecycle import (
+            claim_collection_run,
+        )
+
+        def claim_then_fail(collection_run_id):
+
+            run, claimed = claim_collection_run(
+                collection_run_id
+            )
+
+            self.assertTrue(claimed)
+
+            raise RuntimeError("Late publication failure")
+
+        mock_delay.side_effect = claim_then_fail
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            self.url,
+            self.payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 202)
+
+        collection_run = CollectionRun.objects.get()
+
+        self.assertEqual(
+            collection_run.status,
+            CollectionRun.Status.RUNNING,
+        )
+
+        self.assertEqual(collection_run.error_message, "")
+
+        self.assertEqual(
+            response.data["publication_outcome"],
+            "UNKNOWN",
+        )
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_late_publication_failure_preserves_completed(
+        self, mock_delay
+    ):
+
+        from collection.services.collection_lifecycle import (
+            claim_collection_run,
+            finalize_collection_run,
+        )
+
+        def complete_then_fail(collection_run_id):
+
+            run, claimed = claim_collection_run(
+                collection_run_id
+            )
+
+            self.assertTrue(claimed)
+
+            finalize_collection_run(
+                collection_run_id,
+                execution_token=run.execution_token,
+                successful=1,
+                failed=0,
+            )
+
+            raise RuntimeError("Late publication failure")
+
+        mock_delay.side_effect = complete_then_fail
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            self.url,
+            self.payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 202)
+
+        collection_run = CollectionRun.objects.get()
+
+        self.assertEqual(
+            collection_run.status,
+            CollectionRun.Status.COMPLETED,
+        )
+
+        self.assertEqual(
+            collection_run.successful_documents,
+            1,
+        )
+
+        self.assertIsNotNone(
+            collection_run.finished_at
+        )
+
+        self.assertEqual(
+            collection_run.error_message,
+            "",
+        )
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_raw_payload_is_not_exposed(self, mock_delay):
+
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.post(
+            self.url,
+            self.payload,
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, 202)
+
+        self.assertNotIn(
+            "request_payload",
+            response.data,
+        )
+
+        detail_response = self.client.get(
+            f"{self.url}{response.data['id']}/"
+        )
+
+        self.assertEqual(
+            detail_response.status_code,
+            200,
+        )
+
+        self.assertNotIn(
+            "request_payload",
+            detail_response.data,
+        )
+
+    @patch("collection.views.execute_collection_run_task.delay")
+    def test_atomic_context_rejected_before_creation(
+        self, mock_delay
+    ):
+
+        from django.db import transaction
+
+        self.client.force_authenticate(user=self.admin)
+
+        with transaction.atomic():
+
+            response = self.client.post(
+                self.url,
+                self.payload,
+                format="json",
+            )
+
+            self.assertEqual(
+                response.status_code,
+                503,
+            )
+
+            self.assertEqual(
+                CollectionRun.objects.count(),
+                0,
+            )
+
+        mock_delay.assert_not_called()

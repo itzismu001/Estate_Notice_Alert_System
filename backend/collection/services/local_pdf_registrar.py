@@ -12,6 +12,7 @@ def register_local_pdf(
     publication_date=None,
     source_url="",
     auto_dispatch=False,
+    execution_token=None,
 ):
     """
     Register an already-downloaded PDF.
@@ -28,4 +29,5 @@ def register_local_pdf(
         publication_date=publication_date,
         source_url=source_url,
         auto_dispatch=auto_dispatch,
+        execution_token=execution_token,
     )
