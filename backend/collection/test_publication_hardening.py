@@ -131,10 +131,12 @@ class PublicationHardeningTests(TransactionTestCase):
 
         run = self.create_request()
 
-        claim_collection_run(run.id)
+        owned_run, claimed = claim_collection_run(run.id)
+        assert claimed
 
         finalize_collection_run(
             run.id,
+            execution_token=owned_run.execution_token,
             successful=1,
             failed=0,
         )

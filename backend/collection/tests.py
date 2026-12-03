@@ -533,6 +533,7 @@ class CollectionRunAPITests(APITransactionTestCase):
 
             finalize_collection_run(
                 collection_run_id,
+                execution_token=run.execution_token,
                 successful=1,
                 failed=0,
             )

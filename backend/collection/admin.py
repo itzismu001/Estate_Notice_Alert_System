@@ -12,6 +12,9 @@ class CollectionRunAdmin(admin.ModelAdmin):
         "status",
         "started_at",
         "execution_started_at",
+        "heartbeat_enabled",
+        "heartbeat_at",
+        "worker_hostname",
         "finished_at",
         "total_documents",
         "successful_documents",
@@ -32,6 +35,11 @@ class CollectionRunAdmin(admin.ModelAdmin):
         "request_schema_version",
         "started_at",
         "execution_started_at",
+        "heartbeat_enabled",
+        "heartbeat_at",
+        "worker_hostname",
+        "celery_task_id",
+        "ownership_revoked_at",
         "finished_at",
         "status",
         "total_documents",
@@ -40,7 +48,10 @@ class CollectionRunAdmin(admin.ModelAdmin):
         "error_message",
     )
 
-    exclude = ("request_payload",)
+    exclude = (
+        "request_payload",
+        "execution_token",
+    )
 
     ordering = ("-started_at",)
 

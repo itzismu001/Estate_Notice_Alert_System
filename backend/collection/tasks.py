@@ -4,9 +4,20 @@ from datetime import date
 
 from celery import shared_task
 
+from django.db import connection, transaction
 from django.utils import timezone
 
+from collection.services.collection_heartbeat_worker import (
+    CollectionHeartbeatWorker,
+)
+
 from collection.models import CollectionRun
+
+from collection.services.collection_execution_ownership import (
+    CollectionExecutionOwnershipLost,
+    lock_collection_execution_owner,
+)
+
 
 from collection.services.collection_runner import (
     execute_claimed_collection_run,
@@ -99,8 +110,20 @@ def execute_collection_run_task(
             "reason": "incorrect_collection_task",
         }
 
+    heartbeat_enabled = (
+        not connection.in_atomic_block
+        and connection.get_autocommit()
+    )
+
     collection_run, claimed = claim_collection_run(
-        collection_run_id
+        collection_run_id,
+        worker_hostname=getattr(
+            self.request, "hostname", ""
+        ) or "",
+        celery_task_id=getattr(
+            self.request, "id", ""
+        ) or "",
+        heartbeat_enabled=heartbeat_enabled,
     )
 
     if not claimed:
@@ -110,6 +133,33 @@ def execute_collection_run_task(
             "skipped": True,
             "reason": "collection_run_not_pending",
         }
+
+    execution_token = collection_run.execution_token
+
+    if not heartbeat_enabled:
+        # Synchronous callers inside an existing transaction
+        # cannot expose their uncommitted claim to a separate
+        # heartbeat database connection.
+        return _execute_manual_collection(
+            collection_run,
+            pdf_list,
+        )
+
+    with CollectionHeartbeatWorker(
+        collection_run_id=collection_run.id,
+        execution_token=execution_token,
+    ):
+        return _execute_manual_collection(
+            collection_run,
+            pdf_list,
+        )
+
+
+def _execute_manual_collection(
+    collection_run,
+    pdf_list,
+):
+    execution_token = collection_run.execution_token
 
     prepared_pdf_list = []
 
@@ -161,6 +211,9 @@ def execute_collection_run_task(
                 "publication_date": publication_date,
             })
 
+    except CollectionExecutionOwnershipLost:
+        raise
+
     except Exception as error:
 
         failed_count = (
@@ -171,6 +224,7 @@ def execute_collection_run_task(
 
         finalize_collection_run(
             collection_run.id,
+            execution_token=execution_token,
             successful=0,
             failed=failed_count,
             error_message=(
@@ -278,19 +332,6 @@ def execute_scheduled_collection_task(
     using its stored database payload.
     """
 
-    from collection.services.collection_payload_loader import (
-        load_scheduled_collection_payload,
-    )
-
-    from collection.services.indupaper_fetcher import (
-        run,
-        URL,
-    )
-
-    from collection.services.local_pdf_registrar import (
-        register_local_pdf,
-    )
-
     collection_run = CollectionRun.objects.get(
         pk=collection_run_id
     )
@@ -305,8 +346,20 @@ def execute_scheduled_collection_task(
             "reason": "incorrect_collection_task",
         }
 
+    heartbeat_enabled = (
+        not connection.in_atomic_block
+        and connection.get_autocommit()
+    )
+
     collection_run, claimed = claim_collection_run(
-        collection_run_id
+        collection_run_id,
+        worker_hostname=getattr(
+            self.request, "hostname", ""
+        ) or "",
+        celery_task_id=getattr(
+            self.request, "id", ""
+        ) or "",
+        heartbeat_enabled=heartbeat_enabled,
     )
 
     if not claimed:
@@ -315,6 +368,39 @@ def execute_scheduled_collection_task(
             "skipped": True,
             "reason": "collection_run_not_pending",
         }
+
+    execution_token = collection_run.execution_token
+
+    if not heartbeat_enabled:
+        return _execute_scheduled_collection(
+            collection_run
+        )
+
+    with CollectionHeartbeatWorker(
+        collection_run_id=collection_run.id,
+        execution_token=execution_token,
+    ):
+        return _execute_scheduled_collection(
+            collection_run
+        )
+
+
+def _execute_scheduled_collection(collection_run):
+
+    from collection.services.collection_payload_loader import (
+        load_scheduled_collection_payload,
+    )
+
+    from collection.services.indupaper_fetcher import (
+        run,
+        URL,
+    )
+
+    from collection.services.local_pdf_registrar import (
+        register_local_pdf,
+    )
+
+    execution_token = collection_run.execution_token
 
     local_pdf_path = None
 
@@ -348,6 +434,12 @@ def execute_scheduled_collection_task(
             is_active=True,
         )
 
+        with transaction.atomic():
+            lock_collection_execution_owner(
+                collection_run_id=collection_run.id,
+                execution_token=execution_token,
+            )
+
         local_pdf_path = run(
             newspaper=source.name,
             edition_date=publication_date,
@@ -362,12 +454,17 @@ def execute_scheduled_collection_task(
             publication_date=publication_date,
             source_url=URL,
             auto_dispatch=True,
+            execution_token=execution_token,
         )
+
+    except CollectionExecutionOwnershipLost:
+        raise
 
     except Exception as error:
 
         finalize_collection_run(
             collection_run.id,
+            execution_token=execution_token,
             successful=0,
             failed=1,
             error_message=str(error),
@@ -393,6 +490,7 @@ def execute_scheduled_collection_task(
 
     collection_run = finalize_collection_run(
         collection_run.id,
+        execution_token=execution_token,
         successful=1,
         failed=0,
     )

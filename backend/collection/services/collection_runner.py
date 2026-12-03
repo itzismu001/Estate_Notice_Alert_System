@@ -1,3 +1,10 @@
+from django.db import transaction
+
+from collection.services.collection_execution_ownership import (
+    CollectionExecutionOwnershipLost,
+    lock_collection_execution_owner,
+)
+
 from collection.models import CollectionRun
 
 from collection.services.pdf_downloader import (
@@ -55,9 +62,12 @@ def execute_claimed_collection_run(
             "Collection run has not been claimed."
         )
 
+    execution_token = collection_run.execution_token
+
     if not pdf_list:
         return finalize_collection_run(
             collection_run.id,
+            execution_token=execution_token,
             successful=0,
             failed=1,
             error_message="No PDF entries supplied.",
@@ -69,6 +79,12 @@ def execute_claimed_collection_run(
 
     for pdf in pdf_list:
 
+        with transaction.atomic():
+            lock_collection_execution_owner(
+                collection_run_id=collection_run.id,
+                execution_token=execution_token,
+            )
+
         try:
             download_and_register_pdf(
                 source=pdf["source"],
@@ -79,9 +95,13 @@ def execute_claimed_collection_run(
                     "publication_date"
                 ),
                 auto_dispatch=auto_dispatch,
+                execution_token=execution_token,
             )
 
             successful += 1
+
+        except CollectionExecutionOwnershipLost:
+            raise
 
         except Exception as error:
 
@@ -93,6 +113,7 @@ def execute_claimed_collection_run(
 
     return finalize_collection_run(
         collection_run.id,
+        execution_token=execution_token,
         successful=successful,
         failed=failed,
         error_message="\n".join(errors),

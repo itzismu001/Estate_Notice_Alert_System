@@ -37,6 +37,40 @@ class CollectionRun(models.Model):
         blank=True,
     )
 
+    execution_token = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+    )
+
+    heartbeat_enabled = models.BooleanField(
+        default=False,
+    )
+
+    heartbeat_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+
+    worker_hostname = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    celery_task_id = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    ownership_revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
     started_at = models.DateTimeField(
         auto_now_add=True,
     )

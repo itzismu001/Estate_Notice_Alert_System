@@ -278,12 +278,14 @@ class PersistentCollectionExecutionTests(TestCase):
         self,
     ):
 
-        claim_collection_run(
+        owned_run, claimed = claim_collection_run(
             self.run.id
         )
+        assert claimed
 
         original = finalize_collection_run(
             self.run.id,
+            execution_token=owned_run.execution_token,
             successful=1,
             failed=0,
         )
@@ -316,12 +318,14 @@ class PersistentCollectionExecutionTests(TestCase):
         self,
     ):
 
-        claim_collection_run(
+        owned_run, claimed = claim_collection_run(
             self.run.id
         )
+        assert claimed
 
         finalize_collection_run(
             self.run.id,
+            execution_token=owned_run.execution_token,
             successful=0,
             failed=1,
             error_message="Download failed",

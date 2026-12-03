@@ -132,12 +132,14 @@ class CollectionPublicationRaceTests(TransactionTestCase):
 
         run_id = self.run.id
 
-        claim_collection_run(run_id)
+        owned_run, claimed = claim_collection_run(run_id)
+        assert claimed
 
         def complete():
 
             return finalize_collection_run(
                 run_id,
+                execution_token=owned_run.execution_token,
                 successful=1,
                 failed=0,
             ).status
