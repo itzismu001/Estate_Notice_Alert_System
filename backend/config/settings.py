@@ -150,11 +150,21 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+
+# Real WhatsApp delivery is opt-in and remains disabled unless explicitly enabled.
+WHATSAPP_DELIVERY_ENABLED = os.getenv("WHATSAPP_DELIVERY_ENABLED", "false").lower() == "true"
+WHATSAPP_ACCESS_TOKEN = os.getenv("WHATSAPP_ACCESS_TOKEN", "")
+WHATSAPP_PHONE_NUMBER_ID = os.getenv("WHATSAPP_PHONE_NUMBER_ID", "")
+WHATSAPP_TEMPLATE_NAME = os.getenv("WHATSAPP_TEMPLATE_NAME", "")
+WHATSAPP_TEMPLATE_LANGUAGE = os.getenv("WHATSAPP_TEMPLATE_LANGUAGE", "en")
+WHATSAPP_API_VERSION = os.getenv("WHATSAPP_API_VERSION", "v27.0")
+WHATSAPP_APP_SECRET = os.getenv("WHATSAPP_APP_SECRET", "")
+WHATSAPP_WEBHOOK_VERIFY_TOKEN = os.getenv("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "")
 from celery.schedules import crontab
 
 CELERY_BEAT_SCHEDULE = {
-    "fetch-hindustan-times-delhi-daily": {
-        "task": "collection.fetch_and_register_indupaper_daily",
-        "schedule": crontab(hour=6, minute=0),
+    "run-configured-collection-sources": {
+        "task": "collection.run_configured_scheduled_collections",
+        "schedule": crontab(minute="*"),
     },
 }

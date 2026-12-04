@@ -63,6 +63,12 @@ class NoticeViewSet(viewsets.ReadOnlyModelViewSet):
             comments=comments,
         )
 
+        if new_status == Notice.Status.APPROVED:
+            from searches.services import match_approved_notice
+            from notifications.services import queue_approved_notice_notifications
+            match_approved_notice(notice.id)
+            queue_approved_notice_notifications(notice.id)
+
         return Response(
             {
                 "message": f"Notice successfully {new_status.lower()}.",

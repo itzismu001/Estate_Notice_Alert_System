@@ -179,10 +179,11 @@ class Command(BaseCommand):
                     "error": type(error).__name__,
                 })
 
-                logger.exception(
+                logger.error(
                     "Submitted dispatch recovery failed "
-                    "for dispatch %s",
+                    "for dispatch %s (%s)",
                     dispatch.id,
+                    type(error).__name__,
                 )
 
         self.stdout.write(

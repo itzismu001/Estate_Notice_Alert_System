@@ -1,4 +1,7 @@
 from django.db import models
+from django.core.exceptions import ValidationError
+from datetime import time
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 class CollectionRun(models.Model):
@@ -31,6 +34,16 @@ class CollectionRun(models.Model):
             default=0,
         )
     )
+
+    scheduled_source = models.ForeignKey(
+        "ScheduledCollectionSource",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="collection_runs",
+    )
+
+    scheduled_local_date = models.DateField(null=True, blank=True)
 
     execution_started_at = models.DateTimeField(
         null=True,
@@ -109,6 +122,11 @@ class CollectionRun(models.Model):
         ordering = ["-started_at"]
 
         constraints = [
+            models.UniqueConstraint(
+                fields=["scheduled_source", "scheduled_local_date"],
+                condition=models.Q(scheduled_source__isnull=False, scheduled_local_date__isnull=False),
+                name="unique_scheduled_source_local_date",
+            ),
             models.CheckConstraint(
                 condition=(
                     models.Q(
@@ -307,5 +325,158 @@ class CollectionExecutionAttempt(models.Model):
         return (
             f"Collection {self.collection_run_id} - "
             f"Attempt {self.retry_count + 1} - "
+            f"{self.status}"
+        )
+
+
+class ScheduledCollectionSource(models.Model):
+    class Provider(models.TextChoices):
+        INDUPAPER = "INDUPAPER", "Indupaper"
+
+    source = models.OneToOneField(
+        "sources.Source", on_delete=models.PROTECT, related_name="collection_schedule"
+    )
+    provider = models.CharField(max_length=30, choices=Provider.choices, default=Provider.INDUPAPER)
+    collection_time = models.TimeField(default=time(6, 0))
+    timezone = models.CharField(max_length=64, default="Asia/Kolkata")
+    is_enabled = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "scheduled_collection_sources"
+        ordering = ["source__name"]
+
+    def clean(self):
+        if self.source_id:
+            if self.source.source_type != "NEWSPAPER":
+                raise ValidationError({"source": "Scheduled collection requires a newspaper source."})
+            if self.provider != self.Provider.INDUPAPER or self.source.name != "Hindustan Times Delhi":
+                raise ValidationError({"provider": "The configured collector currently supports Indupaper for Hindustan Times Delhi only."})
+        try:
+            ZoneInfo(self.timezone)
+        except (ZoneInfoNotFoundError, TypeError):
+            raise ValidationError({"timezone": "Enter a valid IANA timezone."})
+
+    def __str__(self):
+        return f"{self.source.name} at {self.collection_time} ({self.timezone})"
+
+
+
+class CollectionDispatch(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        SUBMITTING = "SUBMITTING", "Submitting"
+        SUBMITTED = "SUBMITTED", "Submitted"
+        RETRY_WAIT = "RETRY_WAIT", "Waiting for Retry"
+        CONSUMED = "CONSUMED", "Consumed"
+        EXHAUSTED = "EXHAUSTED", "Exhausted"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    collection_run = models.ForeignKey(
+        CollectionRun,
+        on_delete=models.CASCADE,
+        related_name="dispatches",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
+    celery_task_id = models.CharField(
+        max_length=255,
+        unique=True,
+    )
+
+    execution_retry_count = models.PositiveIntegerField(
+        default=0,
+    )
+
+    attempt_count = models.PositiveIntegerField(
+        default=0,
+    )
+
+    max_attempts = models.PositiveIntegerField(
+        default=5,
+    )
+
+    next_retry_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+
+    last_attempt_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    submitted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    consumed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    error_message = models.TextField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        db_table = "collection_dispatches"
+
+        ordering = ["-created_at", "-id"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["collection_run"],
+                condition=models.Q(
+                    status__in=[
+                        "PENDING",
+                        "SUBMITTING",
+                        "SUBMITTED",
+                        "RETRY_WAIT",
+                    ]
+                ),
+                name="unique_active_collection_dispatch",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(max_attempts__gte=1),
+                name="coll_dispatch_max_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    attempt_count__lte=models.F("max_attempts")
+                ),
+                name="coll_dispatch_attempt_limit",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["status", "next_retry_at"],
+                name="coll_dispatch_retry_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Dispatch {self.id} - "
+            f"Collection {self.collection_run_id} - "
             f"{self.status}"
         )

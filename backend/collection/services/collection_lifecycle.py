@@ -29,6 +29,8 @@ def claim_collection_run(
     worker_hostname="",
     celery_task_id="",
     heartbeat_enabled=False,
+    dispatch_task_id=None,
+    require_dispatch=False,
 ):
     """
     Atomically claim a pending collection run.
@@ -42,6 +44,9 @@ def claim_collection_run(
             "Heartbeat monitoring flag must be boolean."
         )
 
+    if type(require_dispatch) is not bool:
+        raise CollectionLifecycleError("Dispatch requirement must be boolean.")
+
     collection_run = (
         CollectionRun.objects
         .select_for_update()
@@ -52,6 +57,29 @@ def claim_collection_run(
 
         return collection_run, False
 
+    dispatch = None
+    if require_dispatch or collection_run.dispatches.exists():
+        from collection.models import CollectionDispatch
+        from collection.services.collection_dispatch_requests import (
+            has_valid_task_identity,
+        )
+        if not has_valid_task_identity(dispatch_task_id):
+            return collection_run, False
+        dispatch = (
+            CollectionDispatch.objects.select_for_update()
+            .filter(
+                collection_run=collection_run,
+                celery_task_id=dispatch_task_id,
+                status__in=[
+                    CollectionDispatch.Status.SUBMITTED,
+                    CollectionDispatch.Status.SUBMITTING,
+                ],
+            )
+            .first()
+        )
+        if dispatch is None:
+            return collection_run, False
+
     retry_state = get_collection_retry_state(
         collection_run
     )
@@ -59,9 +87,10 @@ def claim_collection_run(
     if not retry_state["allowed"]:
         return collection_run, False
 
-    # Replacement execution requires persistent
-    # task identity protection.
-    if retry_state["retry_count"] != 0:
+    if dispatch is not None and dispatch.execution_retry_count != retry_state["retry_count"]:
+        return collection_run, False
+
+    if retry_state["retry_count"] != 0 and dispatch is None:
         return collection_run, False
 
     if (
@@ -128,6 +157,11 @@ def claim_collection_run(
         heartbeat_at=collection_run.heartbeat_at,
         started_at=collection_run.execution_started_at,
     )
+
+    if dispatch is not None:
+        dispatch.status = CollectionDispatch.Status.CONSUMED
+        dispatch.consumed_at = now
+        dispatch.save(update_fields=["status", "consumed_at", "updated_at"])
 
     return collection_run, True
 

@@ -124,9 +124,10 @@ class Command(BaseCommand):
                     "error": type(error).__name__,
                 })
 
-                logger.exception(
-                    "Interrupted recovery failed for dispatch %s",
+                logger.error(
+                    "Interrupted recovery failed for dispatch %s (%s)",
                     dispatch.id,
+                    type(error).__name__,
                 )
 
         self.stdout.write(

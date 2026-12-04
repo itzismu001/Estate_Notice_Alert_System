@@ -36,8 +36,11 @@ run_recovery() {
 }
 
 run_recovery recover_abandoned_jobs
+run_recovery recover_abandoned_collections
 run_recovery recover_interrupted_dispatches
 run_recovery recover_dispatches
+run_recovery recover_collection_dispatches
+run_recovery recover_notification_deliveries
 
 echo "Recovery finished: $(date -Is) | exit=$FAILED"
 
