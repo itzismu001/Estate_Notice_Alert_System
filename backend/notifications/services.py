@@ -5,6 +5,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from notices.models import Notice
+from notices.services.notification_match_policy import evaluate_saved_search_match
 from notifications.models import NotificationLog, WhatsAppSubscription
 from notifications.provider import NotificationProviderError, get_whatsapp_provider
 
@@ -23,13 +24,27 @@ def queue_approved_notice_notifications(notice_id):
     if notice is None:
         return []
     from searches.models import SavedSearchMatch
-    user_ids = SavedSearchMatch.objects.filter(
-        notice=notice, saved_search__is_active=True,
-    ).values_list("saved_search__user_id", flat=True).distinct()
+
+    eligible_user_ids = set()
+    matches = SavedSearchMatch.objects.filter(
+        notice=notice,
+        is_current=True,
+        saved_search__is_active=True,
+        saved_search__user__is_active=True,
+    ).select_for_update().select_related(
+        "saved_search",
+        "saved_search__user",
+    ).prefetch_related("saved_search__criteria")
+    for match in matches:
+        policy = evaluate_saved_search_match(match)
+        if policy["eligible_for_alert"]:
+            eligible_user_ids.add(match.saved_search.user_id)
+
     subscriptions = WhatsAppSubscription.objects.filter(
-        user_id__in=user_ids, is_active=True, is_opted_in=True,
+        user_id__in=eligible_user_ids, is_active=True, is_opted_in=True,
         is_verified=True, opted_out_at__isnull=True,
-    )
+        user__is_active=True,
+    ).select_for_update()
     records = []
     for subscription in subscriptions:
         record, _ = NotificationLog.objects.get_or_create(
@@ -48,24 +63,58 @@ def queue_approved_notice_notifications(notice_id):
     return records
 
 
-def _eligibility_error(record):
+def _eligibility_error(record, *, eligible_match):
     if record.notice.status != Notice.Status.APPROVED:
         return "Notice is no longer approved."
     sub = record.subscription
+    if not sub.user.is_active:
+        return "Customer account is inactive."
     if not (sub.is_active and sub.is_opted_in and sub.is_verified and sub.opted_out_at is None):
         return "WhatsApp subscription is not eligible for delivery."
+    if not eligible_match:
+        return "No current verified canonical property match is eligible for alert delivery."
     return ""
 
 
 def deliver_notification(notification_id, *, provider=None):
-    """Persist claim and outcome around a provider call; provider acceptance is not exactly-once delivery."""
+    """Recheck match verification and consent immediately before provider submission."""
+    reference = NotificationLog.objects.values(
+        "notice_id",
+        "subscription_id",
+        "subscription__user_id",
+    ).get(pk=notification_id)
+
     with transaction.atomic():
-        record = NotificationLog.objects.select_for_update().select_related("subscription", "notice").get(pk=notification_id)
+        notice = Notice.objects.select_for_update().get(pk=reference["notice_id"])
+        from searches.models import SavedSearchMatch
+        eligible_matches = SavedSearchMatch.objects.filter(
+            notice=notice,
+            is_current=True,
+            saved_search__user_id=reference["subscription__user_id"],
+            saved_search__is_active=True,
+            saved_search__user__is_active=True,
+        ).select_for_update().select_related(
+            "saved_search",
+        ).prefetch_related("saved_search__criteria")
+        eligible_match = any(
+            evaluate_saved_search_match(match)["eligible_for_alert"]
+            for match in eligible_matches
+        )
+        subscription = WhatsAppSubscription.objects.select_for_update().select_related(
+            "user",
+        ).get(pk=reference["subscription_id"])
+        record = NotificationLog.objects.select_for_update().select_related(
+            "subscription__user",
+            "notice",
+        ).get(pk=notification_id)
         if record.status in (NotificationLog.Status.SUBMITTING, NotificationLog.Status.SENT, NotificationLog.Status.DELIVERED, NotificationLog.Status.FAILED):
             return record, False
         if record.next_retry_at and record.next_retry_at > timezone.now():
             return record, False
-        eligibility_error = _eligibility_error(record)
+        eligibility_error = _eligibility_error(
+            record,
+            eligible_match=eligible_match,
+        )
         if eligibility_error:
             record.status = NotificationLog.Status.FAILED
             record.error_message = eligibility_error

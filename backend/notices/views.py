@@ -1,6 +1,4 @@
 
-from django.utils import timezone
-from django.db import transaction
 
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -9,6 +7,13 @@ from rest_framework.response import Response
 
 from .models import Notice, ReviewHistory
 from .serializers import NoticeSerializer
+from .search_api import execute_property_search
+from .correction_api import execute_entity_correction
+
+from .inspection_api import (
+    retrieve_notice_entities,
+    retrieve_notice_evidence,
+)
 
 
 class NoticeViewSet(viewsets.ReadOnlyModelViewSet):
@@ -25,43 +30,97 @@ class NoticeViewSet(viewsets.ReadOnlyModelViewSet):
 
     permission_classes = [IsAdminUser]
 
-    @transaction.atomic
-    def update_notice_status(self, request, notice, new_status, action_type):
+    @action(
+        detail=True,
+        methods=["patch"],
+        url_path="correct-entity",
+    )
+    def correct_entity(self, request, pk=None):
 
-        if notice.status != Notice.Status.NEEDS_REVIEW:
+        notice = self.get_object()
+
+        return execute_entity_correction(
+            request,
+            notice.id,
+        )
+
+    @action(detail=True, methods=["get"])
+    def entities(self, request, pk=None):
+
+        notice = self.get_object()
+
+        return retrieve_notice_entities(notice)
+
+    @action(detail=True, methods=["get"])
+    def evidence(self, request, pk=None):
+
+        notice = self.get_object()
+
+        return retrieve_notice_evidence(notice)
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="search",
+    )
+    def search(self, request):
+
+        return execute_property_search(request)
+
+    def update_notice_status(
+        self,
+        request,
+        notice,
+        new_status,
+        action_type,
+    ):
+
+        from .services.review_service import (
+            review_notice,
+            NoticeReviewConflict,
+        )
+
+        try:
+
+            notice = review_notice(
+                notice_id=notice.id,
+                reviewer=request.user,
+                new_status=new_status,
+                comments=request.data.get("comments", ""),
+            )
+
+        except NoticeReviewConflict as exc:
+
+            notice.refresh_from_db()
+
             return Response(
                 {
-                    "error": "Only notices awaiting review can be reviewed.",
+                    "error": str(exc),
                     "current_status": notice.status,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        comments = request.data.get("comments", "")
+        except ValueError as exc:
 
-        previous_status = notice.status
+            return Response(
+                {"error": str(exc)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        notice.status = new_status
-        notice.reviewed_by = request.user
-        notice.reviewed_at = timezone.now()
+        except PermissionError as exc:
 
-        notice.save(
-            update_fields=[
-                "status",
-                "reviewed_by",
-                "reviewed_at",
-                "updated_at",
-            ]
-        )
+            return Response(
+                {"error": str(exc)},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
-        ReviewHistory.objects.create(
-            notice=notice,
-            reviewed_by=request.user,
-            action=action_type,
-            previous_status=previous_status,
-            new_status=new_status,
-            comments=comments,
-        )
+        except Notice.DoesNotExist:
+
+            return Response(
+                {"error": "Notice not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
 
         if new_status == Notice.Status.APPROVED:
             from searches.services import match_approved_notice

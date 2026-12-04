@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from notices.models import Notice
+from notices.models import Notice, NoticeEntity
 from notifications.models import NotificationLog, WhatsAppSubscription
 from notifications.provider import MockWhatsAppProvider, NotificationProviderError
 from notifications.services import deliver_notification, queue_approved_notice_notifications
@@ -28,8 +28,50 @@ class NotificationDeliveryTests(TestCase):
         SavedSearchCriteria.objects.create(saved_search=self.search, field_type=SavedSearchCriteria.FieldType.OWNER, search_value="Owner")
         SavedSearchMatch.objects.create(saved_search=self.search, notice=self.notice)
 
+    def add_verified_canonical_match(self):
+        search = SavedSearch.objects.create(
+            user=self.user,
+            name="Verified delivery match",
+            match_mode=SavedSearch.MatchMode.ALL,
+        )
+        SavedSearchCriteria.objects.bulk_create([
+            SavedSearchCriteria(
+                saved_search=search,
+                field_type=SavedSearchCriteria.FieldType.SURVEY_NUMBER,
+                match_type=SavedSearchCriteria.MatchType.EXACT,
+                search_value="123/4",
+            ),
+            SavedSearchCriteria(
+                saved_search=search,
+                field_type=SavedSearchCriteria.FieldType.LOCATION,
+                match_type=SavedSearchCriteria.MatchType.EXACT,
+                search_value="Ramanagara",
+            ),
+        ])
+        NoticeEntity.objects.bulk_create([
+            NoticeEntity(
+                notice=self.notice,
+                entity_type=NoticeEntity.EntityType.SURVEY_NUMBER,
+                value="123/4",
+            ),
+            NoticeEntity(
+                notice=self.notice,
+                entity_type=NoticeEntity.EntityType.LOCATION,
+                value="Ramanagara",
+            ),
+        ])
+        from searches.services import match_approved_notice
+
+        match_approved_notice(self.notice.pk)
+        match = SavedSearchMatch.objects.get(saved_search=search, notice=self.notice)
+        match.verification_status = SavedSearchMatch.VerificationStatus.VERIFIED
+        match.verification_evidence = match.matched_criteria
+        match.save(update_fields=["verification_status", "verification_evidence"])
+        return match
+
     @override_settings(WHATSAPP_USE_MOCK_PROVIDER=True)
     def test_mock_provider_delivery_is_persisted_and_deduplicated(self):
+        self.add_verified_canonical_match()
         record, _ = NotificationLog.objects.get_or_create(subscription=self.subscription, notice=self.notice)
         sent, accepted = deliver_notification(record.id, provider=MockWhatsAppProvider())
         self.assertTrue(accepted)
@@ -40,6 +82,7 @@ class NotificationDeliveryTests(TestCase):
         self.assertEqual(repeated.attempt_count, 1)
 
     def test_failed_delivery_uses_bounded_backoff(self):
+        self.add_verified_canonical_match()
         class FailingProvider:
             def send(self, **kwargs):
                 raise NotificationProviderError("Safe provider failure")
@@ -52,6 +95,7 @@ class NotificationDeliveryTests(TestCase):
         self.assertLessEqual((failed.next_retry_at - timezone.now()).total_seconds(), 30)
 
     def test_retry_exhaustion_is_terminal(self):
+        self.add_verified_canonical_match()
         class FailingProvider:
             def send(self, **kwargs):
                 raise NotificationProviderError("Safe provider failure")
@@ -71,11 +115,53 @@ class NotificationDeliveryTests(TestCase):
         self.assertEqual(result.status, NotificationLog.Status.FAILED)
         send.assert_not_called()
 
-    def test_only_users_with_matches_get_notification_records(self):
+    def test_incomplete_match_evidence_does_not_queue_notifications(self):
         other_subscription = WhatsAppSubscription.objects.create(user=self.other, phone_number="+919876543211", is_opted_in=True, is_verified=True)
         records = queue_approved_notice_notifications(self.notice.id)
-        self.assertEqual({item.subscription_id for item in records}, {self.subscription.id})
+        self.assertEqual(records, [])
+        self.assertFalse(NotificationLog.objects.filter(subscription=self.subscription).exists())
         self.assertFalse(NotificationLog.objects.filter(subscription=other_subscription).exists())
+
+    def test_canonical_exact_match_waits_for_property_identity_verification(self):
+        search = SavedSearch.objects.create(
+            user=self.user,
+            name="Verified identity required",
+            match_mode=SavedSearch.MatchMode.ALL,
+        )
+        SavedSearchCriteria.objects.bulk_create([
+            SavedSearchCriteria(
+                saved_search=search,
+                field_type=SavedSearchCriteria.FieldType.SURVEY_NUMBER,
+                match_type=SavedSearchCriteria.MatchType.EXACT,
+                search_value="123/4",
+            ),
+            SavedSearchCriteria(
+                saved_search=search,
+                field_type=SavedSearchCriteria.FieldType.LOCATION,
+                match_type=SavedSearchCriteria.MatchType.EXACT,
+                search_value="Ramanagara",
+            ),
+        ])
+        NoticeEntity.objects.bulk_create([
+            NoticeEntity(
+                notice=self.notice,
+                entity_type=NoticeEntity.EntityType.SURVEY_NUMBER,
+                value="123/4",
+            ),
+            NoticeEntity(
+                notice=self.notice,
+                entity_type=NoticeEntity.EntityType.LOCATION,
+                value="Ramanagara",
+            ),
+        ])
+
+        from searches.services import match_approved_notice
+
+        match_approved_notice(self.notice.id)
+        records = queue_approved_notice_notifications(self.notice.id)
+
+        self.assertEqual(records, [])
+        self.assertFalse(NotificationLog.objects.filter(subscription=self.subscription).exists())
 
     def test_subscription_api_requires_consent_and_is_owner_scoped(self):
         client = APIClient()

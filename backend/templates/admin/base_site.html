@@ -1,0 +1,101 @@
+{% extends "admin/base.html" %}
+
+{% block title %}
+{{ title }} | Estate Notice
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+:root {
+    --primary: #1e40af;
+    --secondary: #0f172a;
+    --accent: #ffffff;
+    --header-color: #ffffff;
+    --header-branding-color: #ffffff;
+    --header-bg: #0f172a;
+    --breadcrumbs-bg: #1e293b;
+    --link-fg: #2563eb;
+    --button-bg: #2563eb;
+    --button-hover-bg: #1d4ed8;
+    --default-button-bg: #1e40af;
+    --default-button-hover-bg: #1e3a8a;
+}
+
+body {
+    font-family: Inter, Arial, sans-serif;
+}
+
+#header {
+    padding: 20px 32px;
+}
+
+#site-name {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+#site-name a {
+    color: #ffffff;
+}
+
+#content {
+    padding: 28px;
+}
+
+.module {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.module h2,
+.module caption {
+    padding: 14px;
+    font-weight: 600;
+    background: #1e293b;
+}
+
+td, th {
+    padding: 12px;
+}
+
+.button,
+input[type=submit],
+input[type=button] {
+    border-radius: 7px;
+}
+
+div.breadcrumbs {
+    padding: 14px 32px;
+}
+
+#branding .subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 5px;
+}
+</style>
+{% endblock %}
+
+{% block branding %}
+<div id="site-name">
+    <a href="{% url 'admin:index' %}">
+        Estate Notice Administration
+    </a>
+    <div class="subtitle">
+        Property Intelligence & Legal Notice Management
+    </div>
+</div>
+{% endblock %}
+
+{% block nav-global %}
+<a href="{% url 'newspaper-workspace' %}"
+   style="background:#2563eb;
+          color:white;
+          padding:10px 18px;
+          border-radius:7px;
+          text-decoration:none;
+          font-weight:600;">
+    Newspaper Processing Workspace
+</a>
+{% endblock %}

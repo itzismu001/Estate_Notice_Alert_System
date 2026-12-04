@@ -60,4 +60,5 @@ class SavedSearchMatchViewSet(viewsets.ReadOnlyModelViewSet):
             saved_search__user=self.request.user,
             saved_search__is_active=True,
             notice__status="APPROVED",
+            is_current=True,
         ).select_related("notice", "saved_search").prefetch_related("notice__entities")

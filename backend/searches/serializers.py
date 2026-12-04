@@ -43,5 +43,12 @@ class SavedSearchMatchSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SavedSearchMatch
-        fields = ["id", "saved_search", "notice", "matched_criteria", "matched_at"]
+        fields = [
+            "id",
+            "saved_search",
+            "notice",
+            "matched_criteria",
+            "matched_at",
+            "verification_status",
+        ]
         read_only_fields = fields

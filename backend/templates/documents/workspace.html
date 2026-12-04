@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Estate Notice | Processing Workspace</title>
+
+<style>
+* { box-sizing: border-box; }
+
+:root {
+    --navy: #0f172a;
+    --blue: #2563eb;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --background: #f8fafc;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--navy);
+    font-family: Inter, Arial, sans-serif;
+}
+
+header {
+    background: var(--navy);
+    color: white;
+    padding: 22px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+header h2 { margin: 0 0 6px; }
+
+header small { color: #94a3b8; }
+
+header a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+main {
+    max-width: 1450px;
+    margin: auto;
+    padding: 32px;
+}
+
+h1 { margin: 0 0 8px; }
+
+.subtitle {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 28px 0;
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.stat-label {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.stat-number {
+    font-size: 32px;
+    font-weight: 700;
+    margin-top: 12px;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 350px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    margin: 18px 0 8px;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: white;
+    font: inherit;
+}
+
+.upload-area {
+    padding: 24px 12px;
+    border: 2px dashed #93c5fd;
+    border-radius: 10px;
+    background: #eff6ff;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.upload-area p {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+button, .button {
+    display: inline-block;
+    border: 0;
+    border-radius: 7px;
+    background: var(--blue);
+    color: white;
+    padding: 12px 18px;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.full { width: 100%; }
+
+.document {
+    display: block;
+    padding: 15px;
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--navy);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.document:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.document small {
+    display: block;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+.status {
+    display: inline-block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.COMPLETED, .APPROVED {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.PROCESSING, .NEEDS_REVIEW, .DOWNLOADED {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.FAILED, .REJECTED {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.gallery {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+    margin-top: 24px;
+}
+
+.notice {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: white;
+}
+
+.image-area {
+    height: 260px;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    cursor: zoom-in;
+}
+
+.image-area img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.notice-info {
+    padding: 15px;
+    overflow-wrap: anywhere;
+}
+
+.notice-info h4 { margin: 0 0 10px; }
+
+.notice-info small { color: var(--muted); }
+
+.notice-info button {
+    width: 100%;
+    margin-top: 14px;
+    font-size: 13px;
+}
+
+.empty {
+    text-align: center;
+    padding: 65px 20px;
+    color: var(--muted);
+}
+
+.message {
+    padding: 15px;
+    background: #eff6ff;
+    border-radius: 8px;
+    margin: 15px 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+dialog {
+    border: 0;
+    border-radius: 14px;
+    padding: 0;
+    width: min(1150px, 94vw);
+    max-height: 90vh;
+    box-shadow: 0 20px 60px #0003;
+}
+
+dialog::backdrop {
+    background: #0f172ab0;
+}
+
+.dialog-header {
+    background: var(--navy);
+    color: white;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.dialog-header h3 { margin: 0; }
+
+.dialog-content {
+    display: grid;
+    grid-template-columns: 42% 58%;
+}
+
+.preview {
+    background: #f1f5f9;
+    padding: 20px;
+}
+
+.preview img {
+    width: 100%;
+    height: auto;
+}
+
+.details {
+    padding: 24px;
+    overflow-wrap: anywhere;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+td, th {
+    text-align: left;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+
+th { background: #f1f5f9; }
+
+.extracted-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+    font-size: 14px;
+    background: #f8fafc;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+@media(max-width: 900px) {
+    .workspace, .dialog-content {
+        grid-template-columns: 1fr;
+    }
+
+    .stats { gap: 10px; }
+
+    main { padding: 16px; }
+
+    .card { padding: 16px; }
+
+    header { padding: 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <h2>Estate Notice</h2>
+        <small>
+            Property Intelligence & Legal Notice Management
+        </small>
+    </div>
+
+    <a href="/admin/">Administration</a>
+</header>
+
+<main>
+
+    <h1>Newspaper Processing Workspace</h1>
+
+    <p class="subtitle">
+        Upload newspapers, detect legal notices,
+        inspect cropped images and review extracted
+        property information.
+    </p>
+
+    <section class="stats">
+
+        <div class="card">
+            <div class="stat-label">
+                Registered newspapers
+            </div>
+            <div class="stat-number">
+                {{ total_documents }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="stat-label">
+                Selected newspaper notice regions
+            </div>
+            <div class="stat-number">
+                {{ total_notices }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="stat-label">
+                Registered crop paths
+            </div>
+            <div class="stat-number">
+                {{ total_crops }}
+            </div>
+        </div>
+
+    </section>
+
+    <section class="workspace">
+
+        <aside>
+
+            <div class="card">
+
+                <h3>Upload Newspaper</h3>
+
+                <form id="upload-form">
+
+                    {% csrf_token %}
+
+                    <label>Newspaper source</label>
+
+                    <select name="source" required>
+                        <option value="">
+                            Select newspaper
+                        </option>
+
+                        {% for source in sources %}
+                        <option value="{{ source.id }}">
+                            {{ source.name }}
+                            ({{ source.language }})
+                        </option>
+                        {% endfor %}
+                    </select>
+
+                    <label>Document title</label>
+
+                    <input
+                        name="title"
+                        maxlength="500"
+                        placeholder="Enter newspaper title"
+                        required
+                    >
+
+                    <label>Publication date</label>
+
+                    <input
+                        type="date"
+                        name="publication_date"
+                        value="{{ today|date:'Y-m-d' }}"
+                        required
+                    >
+
+                    <div class="upload-area">
+
+                        <strong>Select newspaper PDF</strong>
+
+                        <p>Maximum file size: 100 MB</p>
+
+                        <input
+                            type="file"
+                            name="file"
+                            accept=".pdf,application/pdf"
+                            required
+                        >
+
+                    </div>
+
+                    <button
+                        class="full"
+                        id="upload-button"
+                        type="submit"
+                    >
+                        Upload & Process
+                    </button>
+
+                    <div id="upload-message"
+                         role="status"
+                         hidden></div>
+
+                </form>
+
+            </div>
+
+            <div class="card" style="margin-top:20px">
+
+                <h3>Recent Newspapers</h3>
+
+                {% for document in documents %}
+
+                <a class="document"
+                   href="?document={{ document.id }}">
+
+                    <strong>{{ document.title }}</strong>
+
+                    <small>
+                        {{ document.source.name }}
+                        · {{ document.publication_date }}
+                    </small>
+
+                    <span class="status {{ document.status }}">
+                        {{ document.status }}
+                    </span>
+
+                </a>
+
+                {% empty %}
+
+                <p class="subtitle">
+                    No newspapers registered.
+                </p>
+
+                {% endfor %}
+
+            </div>
+
+        </aside>
+
+        <section class="card">
+
+            {% if selected_document %}
+
+            <h2>{{ selected_document.title }}</h2>
+
+            <p class="subtitle">
+                {{ selected_document.source.name }}
+                · {{ selected_document.publication_date }}
+            </p>
+
+            <span class="status {{ selected_document.status }}">
+                {{ selected_document.status }}
+            </span>
+
+            <a href="?document={{ selected_document.id }}"
+               class="button"
+               style="margin-left:10px;font-size:12px">
+                Refresh Status
+            </a>
+
+            {% if selected_document.status == "PROCESSING" or selected_document.status == "DOWNLOADED" %}
+
+            <div class="message">
+                Newspaper processing is pending or running.
+                This page refreshes automatically while waiting.
+            </div>
+
+            {% endif %}
+
+            {% if selected_document.status == "FAILED" %}
+
+            <div class="message error">
+                Newspaper processing failed.
+                Check the processing job and worker logs.
+            </div>
+
+            {% endif %}
+
+            <h3>Detected Legal Notices</h3>
+
+            <p class="subtitle">
+                Select a notice image to inspect its
+                extracted text and structured information.
+            </p>
+
+            <div class="gallery">
+
+                {% for page in notice_pages %}
+
+                <article class="notice">
+
+                    <div class="image-area"
+                         onclick="openNotice('{{ page.id }}')">
+
+                        {% if page.crop_image_path %}
+
+                        <img
+                            loading="lazy"
+                            src="{% url 'notice-crop' page.id %}"
+                            alt="Cropped notice {{ page.notice_id }}"
+                            onerror="this.replaceWith(document.createTextNode('Image unavailable'))"
+                        >
+
+                        {% else %}
+
+                        <span>Crop unavailable</span>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="notice-info">
+
+                        <h4>
+                            Notice #{{ page.notice_id }}
+                        </h4>
+
+                        <small>
+                            {{ page.notice.notice_type|default:"Legal notice" }}
+                            · Page {{ page.document_page.page_number }}
+                        </small>
+
+                        <br>
+
+                        <span class="status {{ page.notice.status }}">
+                            {{ page.notice.status }}
+                        </span>
+
+                        <button
+                            onclick="openNotice('{{ page.id }}')"
+                        >
+                            Inspect Notice
+                        </button>
+
+                    </div>
+
+                </article>
+
+                {% empty %}
+
+                <p class="empty">
+                    No detected notices available yet.
+                </p>
+
+                {% endfor %}
+
+            </div>
+
+            {% else %}
+
+            <div class="empty">
+
+                <h2>Newspaper Inspection</h2>
+
+                <p>
+                    Upload a newspaper or select an existing
+                    document to display detected notices.
+                </p>
+
+            </div>
+
+            {% endif %}
+
+        </section>
+
+    </section>
+
+</main>
+
+{% for page in notice_pages %}
+
+<dialog id="notice-{{ page.id }}">
+
+    <div class="dialog-header">
+
+        <h3>Notice #{{ page.notice_id }} — Inspection</h3>
+
+        <button
+            onclick="this.closest('dialog').close()"
+        >
+            Close
+        </button>
+
+    </div>
+
+    <div class="dialog-content">
+
+        <div class="preview">
+
+            <h3>Original Newspaper Crop</h3>
+
+            {% if page.crop_image_path %}
+
+            <img
+                loading="lazy"
+                src="{% url 'notice-crop' page.id %}"
+                alt="Original notice crop"
+            >
+
+            {% else %}
+
+            <p>Cropped image unavailable.</p>
+
+            {% endif %}
+
+            <p class="subtitle">
+                Newspaper page:
+                {{ page.document_page.page_number }}
+            </p>
+
+        </div>
+
+        <div class="details">
+
+            <h3>Notice Information</h3>
+
+            <table>
+
+                <tr>
+                    <td>Notice ID</td>
+                    <td>{{ page.notice_id }}</td>
+                </tr>
+
+                <tr>
+                    <td>Notice type</td>
+                    <td>{{ page.notice.notice_type }}</td>
+                </tr>
+
+                <tr>
+                    <td>Review status</td>
+                    <td>{{ page.notice.status }}</td>
+                </tr>
+
+                <tr>
+                    <td>Confidence</td>
+                    <td>{{ page.notice.confidence }}</td>
+                </tr>
+
+            </table>
+
+            <h3>Structured Property Details</h3>
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Field</th>
+                        <th>Extracted value</th>
+                        <th>Confidence</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for entity in page.notice.entities.all %}
+
+                    <tr>
+                        <td>{{ entity.get_entity_type_display }}</td>
+                        <td>{{ entity.value }}</td>
+                        <td>{{ entity.confidence }}</td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="3">
+                            No structured fields extracted.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+            <h3>Extracted Notice Text</h3>
+
+            <div class="extracted-text">{{ page.extracted_text }}</div>
+
+            <p class="subtitle">
+                Automatically extracted information requires
+                verification against the original notice.
+            </p>
+
+            <a
+                class="button"
+                href="/admin/notices/notice/{{ page.notice_id }}/change/"
+            >
+                Open Administrator Record
+            </a>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+{% endfor %}
+
+<script>
+
+function openNotice(id) {
+    const dialog = document.getElementById(
+        "notice-" + id
+    );
+
+    if (dialog) {
+        dialog.showModal();
+    }
+}
+
+const form = document.getElementById("upload-form");
+const button = document.getElementById("upload-button");
+const message = document.getElementById("upload-message");
+
+let uploading = false;
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    uploading = true;
+    button.disabled = true;
+    button.textContent = "Uploading newspaper...";
+
+    message.hidden = false;
+    message.className = "message";
+    message.textContent = "Registering newspaper PDF.";
+
+    try {
+
+        const response = await fetch(
+            "{% url 'newspaper-upload' %}",
+            {
+                method: "POST",
+                credentials: "same-origin",
+                body: new FormData(form),
+                headers: {
+                    "X-CSRFToken": form.querySelector(
+                        "[name=csrfmiddlewaretoken]"
+                    ).value
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail || JSON.stringify(data)
+            );
+        }
+
+        window.location.href =
+            "?document=" + encodeURIComponent(
+                data.document_id
+            );
+
+    } catch(error) {
+
+        message.className = "message error";
+        message.textContent = error.message;
+
+    } finally {
+
+        uploading = false;
+        button.disabled = false;
+        button.textContent = "Upload & Process";
+
+    }
+
+});
+
+{% if selected_document.status == "PROCESSING" or selected_document.status == "DOWNLOADED" %}
+
+setInterval(function() {
+
+    if (
+        !uploading &&
+        !document.querySelector("dialog[open]") &&
+        !form.matches(":focus-within") &&
+        !form.querySelector("[name=file]").files.length &&
+        !form.querySelector("[name=title]").value
+    ) {
+        window.location.reload();
+    }
+
+}, 10000);
+
+{% endif %}
+
+</script>
+
+</body>
+</html>

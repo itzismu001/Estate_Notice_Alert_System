@@ -4,6 +4,10 @@ import re
 
 from django.db import transaction
 
+from notices.services.multilingual_entity_persistence import (
+    save_multilingual_notice_entities,
+)
+
 from notices.services.evidence_persistence import (
     save_extraction_evidence,
 )
@@ -644,6 +648,18 @@ def save_document_pages(
 
             summary["notices_created"] += 1
 
+            # Generate the original newspaper crop
+            # only after successful database commit.
+            from notices.services.crop_integration import (
+                generate_saved_notice_crop,
+            )
+
+            transaction.on_commit(
+                lambda page_id=notice_page.pk:
+                    generate_saved_notice_crop(page_id)
+            )
+
+
             if multilingual:
 
                 evidence, evidence_created = (
@@ -665,7 +681,10 @@ def save_document_pages(
 
                     summary["evidence_skipped_existing"] += 1
 
-                entity_count = 0
+                entity_count = save_multilingual_notice_entities(
+                    notice,
+                    notice_result,
+                )
 
             else:
 

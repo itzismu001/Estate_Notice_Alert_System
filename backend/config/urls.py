@@ -12,4 +12,12 @@ urlpatterns = [
     path("api/v1/", include("notices.urls")),
     path("api/v1/", include("searches.urls")),
     path("api/v1/", include("notifications.urls")),
+    path("api/v1/", include("notices.customer_urls")),
+    path("api/v1/", include("notices.auth_urls")),
 ]
+
+
+# Estate Notice administration branding
+admin.site.site_header = "Estate Notice Administration"
+admin.site.site_title = "Estate Notice | Admin"
+admin.site.index_title = "Property Intelligence Management"
