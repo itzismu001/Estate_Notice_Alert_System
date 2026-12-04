@@ -1,3 +1,6 @@
+from django.urls import path
+from .crop_api import NoticeCropView
+
 from rest_framework.routers import DefaultRouter
 
 from .views import NoticeViewSet
@@ -11,4 +14,10 @@ router.register(
     basename="notices"
 )
 
-urlpatterns = router.urls
+urlpatterns = [
+    path(
+        "notice-pages/<int:page_id>/crop/",
+        NoticeCropView.as_view(),
+        name="notice-crop",
+    ),
+] + router.urls
