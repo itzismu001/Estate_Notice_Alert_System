@@ -176,3 +176,136 @@ class CollectionRunDocument(models.Model):
             f"Run {self.collection_run_id} - "
             f"Document {self.document_id}"
         )
+
+
+class CollectionExecutionAttempt(models.Model):
+
+    class Status(models.TextChoices):
+        RUNNING = "RUNNING", "Running"
+        COMPLETED = "COMPLETED", "Completed"
+        FAILED = "FAILED", "Failed"
+        PARTIAL = "PARTIAL", "Partially Completed"
+        ABANDONED = "ABANDONED", "Abandoned"
+
+    collection_run = models.ForeignKey(
+        CollectionRun,
+        on_delete=models.CASCADE,
+        related_name="execution_attempts",
+    )
+
+    retry_count = models.PositiveIntegerField(
+        default=0,
+    )
+
+    max_retries = models.PositiveIntegerField(
+        default=3,
+    )
+
+    execution_token = models.UUIDField(
+        unique=True,
+        editable=False,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.RUNNING,
+        db_index=True,
+    )
+
+    worker_hostname = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    celery_task_id = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+    )
+
+    heartbeat_enabled = models.BooleanField(
+        default=False,
+    )
+
+    heartbeat_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    started_at = models.DateTimeField()
+
+    finished_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    ownership_revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    error_message = models.TextField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+
+        db_table = "collection_execution_attempts"
+
+        ordering = [
+            "collection_run_id",
+            "retry_count",
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "collection_run",
+                    "retry_count",
+                ],
+                name="unique_collection_retry_number",
+            ),
+            models.UniqueConstraint(
+                fields=["collection_run"],
+                condition=models.Q(
+                    status="RUNNING",
+                ),
+                name="unique_running_collection_attempt",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    retry_count__lte=models.F(
+                        "max_retries"
+                    )
+                ),
+                name="collection_retry_within_limit",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=[
+                    "status",
+                    "heartbeat_at",
+                ],
+                name="coll_attempt_heartbeat_idx",
+            ),
+        ]
+
+    def __str__(self):
+
+        return (
+            f"Collection {self.collection_run_id} - "
+            f"Attempt {self.retry_count + 1} - "
+            f"{self.status}"
+        )

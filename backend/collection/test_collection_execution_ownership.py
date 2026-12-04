@@ -1,3 +1,5 @@
+from collection.test_execution_attempt_helpers import simulate_replacement_attempt
+
 from uuid import uuid4
 
 from django.db import transaction
@@ -144,10 +146,9 @@ class CollectionExecutionOwnershipTests(TestCase):
 
         new_token = uuid4()
 
-        CollectionRun.objects.filter(
-            pk=self.run.id
-        ).update(
-            execution_token=new_token
+        simulate_replacement_attempt(
+            self.run.id,
+            new_token,
         )
 
         with self.assertRaises(

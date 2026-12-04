@@ -1,3 +1,5 @@
+from collection.test_execution_attempt_helpers import simulate_replacement_attempt
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -193,11 +195,9 @@ class RegistrationOwnershipTests(TestCase):
 
         replacement_token = uuid4()
 
-        CollectionRun.objects.filter(
-            pk=self.run.id
-        ).update(
-            execution_token=replacement_token,
-            ownership_revoked_at=None,
+        simulate_replacement_attempt(
+            self.run.id,
+            replacement_token,
         )
 
         self.assert_rejected()
