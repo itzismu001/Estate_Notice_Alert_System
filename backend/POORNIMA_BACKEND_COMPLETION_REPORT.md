@@ -2,7 +2,7 @@
 
 **Branch:** `feature/collection-automation-improvements`
 **Validation date:** 2026-12-04
-**GitHub status:** commit and push pending final review
+**GitHub status:** committed locally; push blocked by unavailable GitHub HTTPS credentials
 
 ## 1. Completed work
 
@@ -17,6 +17,8 @@
 ## 2. Pending work and blockers
 
 No code or mandatory test gate remains pending. Production onboarding still requires an operator to configure an approved WhatsApp template and credentials, establish a customer phone verification process, apply migrations in a deployment environment, and configure Celery/Beat. Do not enable live WhatsApp delivery until those steps are complete.
+
+The implementation is committed locally as `b317dbd`. Push to the requested branch was attempted and rejected because this environment could not prompt for GitHub HTTPS credentials. No push occurred; authenticate GitHub and push the branch to complete delivery.
 
 The repository has no canonical Ismail property matcher on this branch. Saved search matching therefore uses existing `NoticeEntity` values and simple exact/substring criteria. If Ismail's branch contains a canonical matcher, integrating that interface remains a coordination dependency; no branch was merged.
 
@@ -97,8 +99,8 @@ All Django test commands used temporary settings pointing to the disposable Post
 
 ## 11. Git and deployment status
 
-- Commit hash: pending.
-- Push to `origin feature/collection-automation-improvements`: pending final test result, diff review, and commit.
+- Commit hash: `b317dbd` (`Complete collection automation and notification backend`).
+- Push to `origin feature/collection-automation-improvements`: not completed; HTTPS authentication was unavailable in this environment.
 - No force push, merge to `main`, frontend modification, or change to an Ismail branch was made.
 - Deployment readiness: implementation and disposable-environment validation are complete. Production deployment still requires operator-managed migrations, Celery/Beat configuration, WhatsApp setup, and staging verification. Unattended production recovery and real WhatsApp delivery remain disabled.
 
