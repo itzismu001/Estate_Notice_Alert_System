@@ -72,12 +72,13 @@ class CollectionHeartbeatWorker:
 
                         break
 
-                except DatabaseError:
+                except DatabaseError as error:
 
-                    logger.exception(
+                    logger.error(
                         "Collection heartbeat database "
-                        "failure for run %s",
+                        "failure for run %s (%s)",
                         self.collection_run_id,
+                        type(error).__name__,
                     )
 
                 finally:

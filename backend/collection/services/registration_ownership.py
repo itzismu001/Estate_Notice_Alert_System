@@ -68,4 +68,10 @@ def lock_registration_owner(
             "is required for PDF registration."
         )
 
+    if collection_run.execution_attempts.exists():
+        raise CollectionExecutionOwnershipLost(
+            "Standalone registration is not permitted "
+            "for collections with execution history."
+        )
+
     return collection_run

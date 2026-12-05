@@ -162,7 +162,7 @@ class PublicationHardeningTests(TransactionTestCase):
 
     @patch(
         "collection.tasks."
-        "execute_scheduled_collection_task.delay"
+        "execute_scheduled_collection_task.apply_async"
     )
     def test_scheduled_trigger_rejects_disabled_autocommit(
         self,
@@ -194,7 +194,7 @@ class PublicationHardeningTests(TransactionTestCase):
 
     @patch(
         "collection.tasks."
-        "execute_scheduled_collection_task.delay"
+        "execute_scheduled_collection_task.apply_async"
     )
     def test_scheduled_warning_excludes_secret(
         self,
@@ -216,7 +216,7 @@ class PublicationHardeningTests(TransactionTestCase):
 
         self.assertEqual(
             result["publication_outcome"],
-            "UNKNOWN",
+            "RETRY_WAIT",
         )
 
         self.assertNotIn(

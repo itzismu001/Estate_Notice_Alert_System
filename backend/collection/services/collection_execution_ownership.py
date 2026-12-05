@@ -2,7 +2,10 @@ from uuid import UUID
 
 from django.db import transaction
 
-from collection.models import CollectionRun
+from collection.models import (
+    CollectionRun,
+    CollectionExecutionAttempt,
+)
 
 
 class CollectionExecutionOwnershipLost(Exception):
@@ -88,6 +91,44 @@ def lock_collection_execution_owner(
         raise CollectionExecutionOwnershipLost(
             "Collection execution ownership "
             "has been revoked."
+        )
+
+    execution_attempt = (
+        CollectionExecutionAttempt.objects
+        .select_for_update()
+        .filter(
+            collection_run_id=collection_run.id,
+            execution_token=execution_token,
+        )
+        .first()
+    )
+
+    if execution_attempt is None:
+        raise CollectionExecutionOwnershipLost(
+            "Collection execution attempt does not exist."
+        )
+
+    if (
+        execution_attempt.status
+        != CollectionExecutionAttempt.Status.RUNNING
+    ):
+        raise CollectionExecutionOwnershipLost(
+            "Collection execution attempt is no longer running."
+        )
+
+    if execution_attempt.ownership_revoked_at is not None:
+        raise CollectionExecutionOwnershipLost(
+            "Collection execution attempt ownership has been revoked."
+        )
+
+    if execution_attempt.finished_at is not None:
+        raise CollectionExecutionOwnershipLost(
+            "Collection execution attempt has already finished."
+        )
+
+    if collection_run.finished_at is not None:
+        raise CollectionExecutionOwnershipLost(
+            "Collection run has already finished."
         )
 
     return collection_run

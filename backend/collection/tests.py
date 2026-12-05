@@ -7,7 +7,7 @@ from django.test import TestCase, override_settings
 from django.contrib.auth.models import User
 from rest_framework.test import APIClient, APITransactionTestCase
 from sources.models import Source
-from collection.models import CollectionRun, CollectionRunDocument
+from collection.models import CollectionRun, CollectionRunDocument, CollectionDispatch
 from documents.models import SourceDocument
 from collection.services.pdf_downloader import download_and_register_pdf
 
@@ -200,7 +200,7 @@ class CollectionRunnerTests(TestCase):
         self.assertEqual(result.total_documents, 2)
         self.assertEqual(result.successful_documents, 1)
         self.assertEqual(result.failed_documents, 1)
-        self.assertIn("Download failed", result.error_message)
+        self.assertIn("ValueError", result.error_message)
 
     @patch("collection.services.collection_runner.download_and_register_pdf")
     def test_all_downloads_failed(self, mock_download):
@@ -257,7 +257,7 @@ class CollectionRunAPITests(APITransactionTestCase):
             ]
         }
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_admin_can_create_collection_run(self, mock_delay):
 
         self.client.force_authenticate(user=self.admin)
@@ -298,11 +298,10 @@ class CollectionRunAPITests(APITransactionTestCase):
             1,
         )
 
-        mock_delay.assert_called_once_with(
-            collection_run.id
-        )
+        dispatch = collection_run.dispatches.get()
+        mock_delay.assert_called_once_with(args=[collection_run.id], task_id=dispatch.celery_task_id)
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_inactive_or_invalid_source_is_rejected(
         self, mock_delay
     ):
@@ -341,7 +340,7 @@ class CollectionRunAPITests(APITransactionTestCase):
 
         mock_delay.assert_not_called()
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_normal_user_cannot_create_collection_run(
         self, mock_delay
     ):
@@ -360,7 +359,7 @@ class CollectionRunAPITests(APITransactionTestCase):
         mock_delay.assert_not_called()
 
     @patch(
-        "collection.views.execute_collection_run_task.delay",
+        "collection.views.execute_collection_run_task.apply_async",
         side_effect=Exception("Redis unavailable"),
     )
     def test_celery_queue_failure_preserves_pending(
@@ -375,7 +374,7 @@ class CollectionRunAPITests(APITransactionTestCase):
             format="json",
         )
 
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 202)
 
         collection_run = CollectionRun.objects.get()
 
@@ -384,38 +383,22 @@ class CollectionRunAPITests(APITransactionTestCase):
             CollectionRun.Status.PENDING,
         )
 
-        self.assertEqual(
-            response.data["publication_outcome"],
-            "UNKNOWN",
-        )
+        dispatch = collection_run.dispatches.get()
+        self.assertEqual(response.data["publication_outcome"], "RETRY_WAIT")
 
         self.assertIsNone(collection_run.finished_at)
 
-        self.assertIn(
-            "publication outcome unknown",
-            collection_run.error_message,
-        )
-
-        self.assertIn(
-            "Broker submission could not be confirmed",
-            collection_run.error_message,
-        )
-
-        self.assertNotIn(
-            "Redis unavailable",
-            collection_run.error_message,
-        )
+        self.assertEqual(dispatch.attempt_count, 1)
+        self.assertNotIn("Redis unavailable", dispatch.error_message)
 
         self.assertEqual(
             collection_run.request_payload["pdf_list"],
             self.payload["pdf_list"],
         )
 
-        mock_delay.assert_called_once_with(
-            collection_run.id
-        )
+        mock_delay.assert_called_once_with(args=[collection_run.id], task_id=dispatch.celery_task_id)
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_request_is_committed_before_publication(
         self, mock_delay
     ):
@@ -424,7 +407,8 @@ class CollectionRunAPITests(APITransactionTestCase):
         from concurrent.futures import ThreadPoolExecutor
         from django.db import connections
 
-        def verify_publication(collection_run_id):
+        def verify_publication(args, task_id):
+            collection_run_id = args[0]
 
             self.assertFalse(connection.in_atomic_block)
 
@@ -468,7 +452,7 @@ class CollectionRunAPITests(APITransactionTestCase):
 
         mock_delay.assert_called_once()
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_late_publication_failure_preserves_running(
         self, mock_delay
     ):
@@ -477,10 +461,11 @@ class CollectionRunAPITests(APITransactionTestCase):
             claim_collection_run,
         )
 
-        def claim_then_fail(collection_run_id):
+        def claim_then_fail(args, task_id):
+            collection_run_id = args[0]
 
             run, claimed = claim_collection_run(
-                collection_run_id
+                collection_run_id, celery_task_id=task_id, dispatch_task_id=task_id
             )
 
             self.assertTrue(claimed)
@@ -510,10 +495,10 @@ class CollectionRunAPITests(APITransactionTestCase):
 
         self.assertEqual(
             response.data["publication_outcome"],
-            "UNKNOWN",
+            "CONSUMED",
         )
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_late_publication_failure_preserves_completed(
         self, mock_delay
     ):
@@ -523,10 +508,11 @@ class CollectionRunAPITests(APITransactionTestCase):
             finalize_collection_run,
         )
 
-        def complete_then_fail(collection_run_id):
+        def complete_then_fail(args, task_id):
+            collection_run_id = args[0]
 
             run, claimed = claim_collection_run(
-                collection_run_id
+                collection_run_id, celery_task_id=task_id, dispatch_task_id=task_id
             )
 
             self.assertTrue(claimed)
@@ -573,7 +559,7 @@ class CollectionRunAPITests(APITransactionTestCase):
             "",
         )
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_raw_payload_is_not_exposed(self, mock_delay):
 
         self.client.force_authenticate(user=self.admin)
@@ -605,7 +591,7 @@ class CollectionRunAPITests(APITransactionTestCase):
             detail_response.data,
         )
 
-    @patch("collection.views.execute_collection_run_task.delay")
+    @patch("collection.views.execute_collection_run_task.apply_async")
     def test_atomic_context_rejected_before_creation(
         self, mock_delay
     ):

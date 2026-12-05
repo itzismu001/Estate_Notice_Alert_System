@@ -83,3 +83,16 @@ class SavedSearchCriteria(models.Model):
     def __str__(self):
         return f"{self.field_type}: {self.search_value}"
 
+
+class SavedSearchMatch(models.Model):
+    saved_search = models.ForeignKey(SavedSearch, on_delete=models.CASCADE, related_name="matches")
+    notice = models.ForeignKey("notices.Notice", on_delete=models.CASCADE, related_name="saved_search_matches")
+    matched_criteria = models.JSONField(default=list, blank=True)
+    matched_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "saved_search_matches"
+        ordering = ["-matched_at", "-id"]
+        constraints = [models.UniqueConstraint(fields=["saved_search", "notice"], name="unique_saved_search_notice_match")]
+        indexes = [models.Index(fields=["notice", "matched_at"], name="saved_match_notice_idx")]
+

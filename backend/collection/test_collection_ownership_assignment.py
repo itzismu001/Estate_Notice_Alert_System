@@ -229,43 +229,48 @@ class CollectionOwnershipAssignmentTests(TestCase):
                     original.heartbeat_at,
                 )
 
-    def test_claim_clears_previous_revocation(self):
+    def test_claim_rejects_previous_revocation(self):
 
-        self.run.ownership_revoked_at = timezone.now()
+        revoked_at = timezone.now()
+        self.run.ownership_revoked_at = revoked_at
+        self.run.save(update_fields=["ownership_revoked_at"])
 
-        self.run.save(
-            update_fields=["ownership_revoked_at"]
+        before = CollectionRun.objects.values().get(
+            pk=self.run.id
         )
 
-        run, claimed = claim_collection_run(
-            self.run.id
+        run, claimed = claim_collection_run(self.run.id)
+
+        self.assertFalse(claimed)
+        self.assertEqual(run.status, "PENDING")
+        self.assertEqual(run.ownership_revoked_at, revoked_at)
+        self.assertFalse(run.execution_attempts.exists())
+
+        self.assertEqual(
+            before,
+            CollectionRun.objects.values().get(pk=self.run.id),
         )
 
-        self.assertTrue(claimed)
-
-        self.assertIsNone(
-            run.ownership_revoked_at
-        )
-
-    def test_claim_replaces_previous_execution_token(self):
+    def test_claim_rejects_previous_execution_token(self):
 
         old_token = uuid4()
-
         self.run.execution_token = old_token
+        self.run.save(update_fields=["execution_token"])
 
-        self.run.save(
-            update_fields=["execution_token"]
+        before = CollectionRun.objects.values().get(
+            pk=self.run.id
         )
 
-        run, claimed = claim_collection_run(
-            self.run.id
-        )
+        run, claimed = claim_collection_run(self.run.id)
 
-        self.assertTrue(claimed)
+        self.assertFalse(claimed)
+        self.assertEqual(run.status, "PENDING")
+        self.assertEqual(run.execution_token, old_token)
+        self.assertFalse(run.execution_attempts.exists())
 
-        self.assertNotEqual(
-            run.execution_token,
-            old_token,
+        self.assertEqual(
+            before,
+            CollectionRun.objects.values().get(pk=self.run.id),
         )
 
     def test_claim_clears_previous_publication_error(self):

@@ -1,6 +1,6 @@
 
 from django.contrib import admin
-from .models import SavedSearch, SavedSearchCriteria
+from .models import SavedSearch, SavedSearchCriteria, SavedSearchMatch
 
 
 class SavedSearchCriteriaInline(admin.TabularInline):
@@ -70,6 +70,14 @@ class SavedSearchCriteriaAdmin(admin.ModelAdmin):
     )
 
     ordering = ("id",)
+
+
+@admin.register(SavedSearchMatch)
+class SavedSearchMatchAdmin(admin.ModelAdmin):
+    list_display = ("id", "saved_search", "notice", "matched_at")
+    list_filter = ("matched_at",)
+    search_fields = ("saved_search__name", "notice__title")
+    readonly_fields = [field.name for field in SavedSearchMatch._meta.fields]
 from django.contrib import admin
 
 # Register your models here.

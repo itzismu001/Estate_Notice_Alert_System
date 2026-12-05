@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CollectionRun, CollectionRunDocument
+from .models import CollectionDispatch, CollectionRun, CollectionRunDocument, ScheduledCollectionSource
 
 
 @admin.register(CollectionRun)
@@ -100,3 +100,21 @@ class CollectionRunDocumentAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(CollectionDispatch)
+class CollectionDispatchAdmin(admin.ModelAdmin):
+    list_display = ("id", "collection_run", "status", "attempt_count", "max_attempts", "next_retry_at")
+    list_filter = ("status",)
+    search_fields = ("celery_task_id",)
+    readonly_fields = [field.name for field in CollectionDispatch._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(ScheduledCollectionSource)
+class ScheduledCollectionSourceAdmin(admin.ModelAdmin):
+    list_display = ("source", "provider", "collection_time", "timezone", "is_enabled")
+    list_filter = ("provider", "is_enabled", "timezone")
+    search_fields = ("source__name",)
