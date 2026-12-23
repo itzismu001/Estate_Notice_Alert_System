@@ -158,7 +158,7 @@ def initialize_expected_sources(run_id):
     )
 
     # Preserve the original source selection once initialized.
-    if run.documents.exists():
+    if run.sources_initialized or run.documents.exists():
         return run.documents.all()
 
     sources = list(
@@ -183,10 +183,12 @@ def initialize_expected_sources(run_id):
         )
 
     run.expected_sources = len(sources)
+    run.sources_initialized = True
 
     run.save(
         update_fields=[
             "expected_sources",
+            "sources_initialized",
             "updated_at",
         ]
     )

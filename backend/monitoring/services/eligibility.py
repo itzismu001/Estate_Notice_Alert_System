@@ -40,7 +40,7 @@ def initialize_property_results(run_id):
             "Cannot initialize a finished monitoring run."
         )
 
-    if run.results.exists():
+    if run.properties_initialized or run.results.exists():
         return run.results.all()
 
     properties = list(
@@ -60,10 +60,14 @@ def initialize_property_results(run_id):
     ])
 
     run.total_properties = len(properties)
+    run.properties_initialized = True
+    run.properties_initialized = True
 
     run.save(
         update_fields=[
             "total_properties",
+            "properties_initialized",
+            "properties_initialized",
             "updated_at",
         ]
     )

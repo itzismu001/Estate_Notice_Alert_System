@@ -87,6 +87,14 @@ class MonitoringRun(models.Model):
         default=0,
     )
 
+    sources_initialized = models.BooleanField(
+        default=False,
+    )
+
+    properties_initialized = models.BooleanField(
+        default=False,
+    )
+
     total_documents = models.PositiveIntegerField(
         default=0,
     )
