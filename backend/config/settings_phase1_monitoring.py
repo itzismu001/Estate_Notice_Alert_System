@@ -54,3 +54,9 @@ WHATSAPP_PHONE_NUMBER_ID = ""
 DATABASES["default"]["TEST"] = {
     "NAME": "test_estate_notice_phase1_monitoring",
 }
+
+# Local HTTP development configuration.
+# Production security settings remain unchanged.
+SECURE_SSL_REDIRECT = False
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False

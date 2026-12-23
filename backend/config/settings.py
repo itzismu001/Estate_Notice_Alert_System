@@ -76,6 +76,10 @@ if env_bool("DJANGO_TRUST_X_FORWARDED_PROTO", False):
 
 # Installed applications
 INSTALLED_APPS = [
+    "property_files",
+    "companies",
+    "properties",
+    "matching",
     # Django built-in applications
     "django.contrib.admin",
     "django.contrib.auth",

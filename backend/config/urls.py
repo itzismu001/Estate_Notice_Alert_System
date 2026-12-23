@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/v1/", include("notifications.urls")),
     path("api/v1/", include("notices.customer_urls")),
     path("api/v1/", include("notices.auth_urls")),
+    path("api/v1/", include("properties.portfolio_urls")),
 ]
 
 
