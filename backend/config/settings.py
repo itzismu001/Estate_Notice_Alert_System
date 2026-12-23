@@ -76,6 +76,8 @@ if env_bool("DJANGO_TRUST_X_FORWARDED_PROTO", False):
 
 # Installed applications
 INSTALLED_APPS = [
+    "monitoring.apps.MonitoringConfig",
+
     "property_files",
     "companies",
     "properties",
