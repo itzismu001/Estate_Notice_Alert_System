@@ -82,7 +82,6 @@ class PropertyAdmin(admin.ModelAdmin):
         "identifiers__value",
     ]
 
-    autocomplete_fields = ["company"]
 
     list_select_related = ["company"]
 

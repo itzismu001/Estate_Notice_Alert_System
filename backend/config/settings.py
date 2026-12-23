@@ -27,6 +27,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 # Installed applications
 INSTALLED_APPS = [
+    "property_files",
     "companies",
     "properties",
     "matching",
