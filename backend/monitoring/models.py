@@ -700,3 +700,40 @@ class MonitoringMatchProvenance(models.Model):
 
     class Meta:
         db_table = "monitoring_match_provenance"
+
+
+class PropertyMatchReviewHistory(models.Model):
+
+    match = models.ForeignKey(
+        "matching.PropertyMatch",
+        on_delete=models.PROTECT,
+        related_name="verification_history",
+    )
+
+    administrator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_match_reviews",
+    )
+
+    previous_status = models.CharField(max_length=30)
+
+    new_status = models.CharField(max_length=30)
+
+    remarks = models.TextField()
+
+    evidence_snapshot = models.JSONField(default=dict)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "monitoring_property_match_review_history"
+
+        ordering = ["-created_at"]
+
+        permissions = [
+            (
+                "review_propertymatch",
+                "Can verify property notice matches",
+            ),
+        ]

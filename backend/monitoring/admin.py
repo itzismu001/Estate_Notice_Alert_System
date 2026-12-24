@@ -174,3 +174,36 @@ class NoticeAssociationHistoryAdmin(MonitoringHistoryAdmin):
     list_filter = ("action", "created_at")
 
     actions = None
+
+
+from monitoring.models import PropertyMatchReviewHistory
+
+
+@admin.register(PropertyMatchReviewHistory)
+class PropertyMatchReviewHistoryAdmin(MonitoringHistoryAdmin):
+
+    list_display = (
+        "id",
+        "match",
+        "administrator",
+        "previous_status",
+        "new_status",
+        "created_at",
+    )
+
+    list_filter = (
+        "new_status",
+        "created_at",
+    )
+
+    readonly_fields = (
+        "match",
+        "administrator",
+        "previous_status",
+        "new_status",
+        "remarks",
+        "evidence_snapshot",
+        "created_at",
+    )
+
+    actions = None

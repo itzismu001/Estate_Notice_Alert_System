@@ -50,3 +50,49 @@ def record_match_provenance(*, match_id, revision_id):
             match.property
         ),
     )
+
+
+def is_match_provenance_current(match):
+    from matching.services.verified_associations import (
+        get_verified_associations,
+    )
+
+    provenance = MonitoringMatchProvenance.objects.filter(
+        match=match
+    ).first()
+
+    if not provenance:
+        return False
+
+    latest = ScheduleAssociationReview.objects.filter(
+        notice_id=match.notice_id
+    ).order_by("-pk").first()
+
+    if not latest:
+        return False
+
+    if latest.pk != provenance.association_review_id:
+        return False
+
+    if latest.decision != "VERIFIED":
+        return False
+
+    if latest.evidence_digest != provenance.evidence_digest:
+        return False
+
+    if latest.assignments != provenance.assignments_snapshot:
+        return False
+
+    links = get_verified_associations(
+        notice_id=match.notice_id
+    )
+
+    if not links:
+        return False
+
+    if provenance.property_snapshot != build_property_snapshot(
+        match.property
+    ):
+        return False
+
+    return True
