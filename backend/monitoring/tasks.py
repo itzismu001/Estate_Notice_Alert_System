@@ -42,3 +42,17 @@ from monitoring.services.execution import execute_monitoring_run
 @shared_task(name="monitoring.execute_monitoring_run")
 def execute_monitoring_run_task(run_id):
     return execute_monitoring_run(run_id)
+
+
+from monitoring.services.pipeline import run_monitoring_pipeline
+from monitoring.services.automation import execute_scheduled_monitoring
+
+
+@shared_task(name="monitoring.run_monitoring_pipeline")
+def run_monitoring_pipeline_task(run_id):
+    return run_monitoring_pipeline(run_id)
+
+
+@shared_task(name="monitoring.execute_scheduled_monitoring")
+def execute_scheduled_monitoring_task():
+    return execute_scheduled_monitoring()
