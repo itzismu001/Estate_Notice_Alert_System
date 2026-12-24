@@ -341,6 +341,8 @@ def run_configured_scheduled_collections():
     name="collection.execute_scheduled_collection",
     acks_late=True,
     reject_on_worker_lost=True,
+    soft_time_limit=1500,
+    time_limit=1800,
 )
 def execute_scheduled_collection_task(
     self,
