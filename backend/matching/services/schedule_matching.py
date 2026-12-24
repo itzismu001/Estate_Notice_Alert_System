@@ -1,5 +1,9 @@
 """Evaluate property schedules independently."""
 
+from matching.services.location_alias_registry import (
+    get_property_location_aliases,
+)
+
 from matching.services.evidence_association import (
     AssociationRequired,
     group_property_evidence,
@@ -58,10 +62,18 @@ def evaluate_property_schedules(
             entities=schedule_entities,
         )
 
+        schedule_aliases = aliases
+
+        if schedule_aliases is None:
+            schedule_aliases = get_property_location_aliases(
+                registered_property,
+                candidates,
+            )
+
         comparison = compare_property_to_candidates(
             registered_property,
             candidates,
-            aliases=aliases,
+            aliases=schedule_aliases,
         )
 
         scoring = calculate_match_score(comparison)
