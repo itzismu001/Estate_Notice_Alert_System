@@ -1,0 +1,64 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<style>
+.sr{max-width:1250px}.sr table{width:100%}.sr td{vertical-align:top;overflow-wrap:anywhere}
+.sr details,.sr section{padding:14px;border:1px solid var(--hairline-color);border-radius:8px;margin:12px 0}
+.sr pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;max-height:45vh;overflow:auto}
+.sr textarea{width:95%}.sr button{margin:12px 6px 0 0}.sr .scroll{overflow:auto}
+</style>
+<div class="sr">
+{% if page %}
+<form method="get"><input name="q" aria-label="Notice ID or title" placeholder="Notice ID or title" value="{{ q }}"> <button class="button">Find notice</button></form>
+<table><tr><th>Notice</th><th>Title</th><th>Approval status</th></tr>
+{% for n in page %}<tr><td><a href="{% url 'admin:matching_schedule_review' n.pk %}">Review #{{ n.pk }}</a></td><td>{{ n.title }}</td><td>{{ n.status }}</td></tr>{% endfor %}</table>
+{% if page.has_previous %}<a href="?q={{ q|urlencode }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+Page {{ page.number }} of {{ page.paginator.num_pages }}
+{% if page.has_next %}<a href="?q={{ q|urlencode }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+{% elif notice %}
+<a href="{% url 'admin:matching_scheduleassociationreview_changelist' %}">All notices</a>
+<h2>{{ notice.title }} · {{ notice.status }} · {{ state }}</h2>
+<details open><summary>Extracted newspaper text</summary><pre>{{ notice.notice_text }}</pre></details>
+{% for issue in report.issues %}<p class="errornote">{{ issue }}</p>{% endfor %}
+<p>Enter the same schedule key for entities belonging to one property. Check every hint against the newspaper. Leave the notice unverified if any entity is unrelated or uncertain.</p>
+<form method="post">{% csrf_token %}{{ form.digest }}{{ form.revision }}{{ form.errors }}
+<div class="scroll"><table><tr><th>Extracted entity</th><th>Suggested section and source spans</th><th>Previous</th><th>Your assignment</th></tr>
+{% for row,h,old,field in items %}<tr><td>#{{ row.pk }} · {{ row.entity_type }}<br><strong>{{ row.value }}</strong><br>{{ row.confidence }}</td>
+<td>{{ h.suggested_section }} {{ h.method }} {{ h.reason }}{% for span in h.spans %}<p>{{ span.text }} [{{ span.start }}–{{ span.end }}]</p>{% endfor %}</td>
+<td>{{ old|default:"—" }}</td><td>{{ field.label_tag }}<br>{{ field }}</td></tr>{% empty %}<tr><td>No entities available.</td></tr>{% endfor %}</table></div>
+{% if owner_checks %}
+<section>
+<h2>Owner references · separate review</h2>
+
+<p>
+Check the original newspaper crop.
+Record the owner's role and any discrepancy in the reason below.
+If the role or property schedule is unclear,
+leave the notice unverified.
+</p>
+
+{% for owner,field in owner_checks %}
+
+<details>
+<summary>
+Source for entity #{{ owner.pk }} · {{ owner.confidence }}
+</summary>
+
+<pre>{{ owner.source_text|default:"Check the original newspaper crop." }}</pre>
+</details>
+
+<p>{{ field }} {{ field.label_tag }}</p>
+
+{% endfor %}
+
+</section>
+{% endif %}
+
+<section>{{ form.reason.label_tag }}<br>{{ form.reason }}<p>{{ form.confirm }} {{ form.confirm.label_tag }}</p>
+{% if allow_verify %}<button class="button" name="decision" value="VERIFIED">Verify assignments</button>{% else %}Approval and extracted entities are required.{% endif %}
+{% if active %}<button class="button" name="decision" value="REVOKED">Revoke verification</button><p>Revocation blocks future matching. Existing matches require separate review.</p>{% endif %}
+</section></form>
+<h2>Latest 25 decisions</h2>
+{% for event in history %}<details><summary>#{{ event.pk }} · {{ event.decision }} · {{ event.reviewer }} · {{ event.created_at }}</summary><p>{{ event.reason }}</p>{{ event.assignments }}</details>{% empty %}No decisions recorded.{% endfor %}
+{% else %}<p>No notices found. <a href="?">Reset search</a></p>{% endif %}
+</div>
+{% endblock %}

@@ -98,10 +98,45 @@ def persist_property_match(*, property_id, notice_id, verified_associations):
         return _result("BLOCKED", "Incomplete registration")
     entities = {e.pk: e for e in NoticeEntity.objects.select_for_update()
                 .filter(notice=notice).order_by("pk")}
+    owner_ids = {
+        pk for pk, e in entities.items()
+        if e.entity_type == "OWNER"
+    }
+
+    if owner_ids:
+
+        from .verified_associations import get_verified_associations
+
+        current = get_verified_associations(
+            notice_id=notice.pk
+        )
+
+        if (
+            not current
+            or not isinstance(verified_associations, (list, tuple))
+            or list(verified_associations) != current
+        ):
+            return _result(
+                "MANUAL_REVIEW",
+                "Current owner context review required",
+            )
+
+        verified_associations = current
+
     evaluation = evaluate_property_schedules(
         registered_property=prop, notice=notice,
         verified_associations=verified_associations,
     )
+    if owner_ids:
+
+        for item in evaluation["schedules"]:
+
+            item["unmapped_entities"] = [
+                e for e in item["unmapped_entities"]
+                if e["entity_id"] not in owner_ids
+                or e["entity_type"] != "OWNER"
+            ]
+
     policy = evaluate_persistence_eligibility(
         registered_property=prop, notice=notice, evaluation=evaluation,
     )
@@ -115,6 +150,55 @@ def persist_property_match(*, property_id, notice_id, verified_associations):
         raise ValueError("Missing linked identifier evidence")
     conflicts = set(comparison["conflicting_locations"])
     conflicts.update(i["field"] for i in comparison["conflicting_identifiers"])
+    if owner_ids:
+
+        from .owner_review import owner_review, name_key
+
+        report = owner_review(prop, notice)
+
+        for item in report["owners"]:
+
+            if item["entity_id"] not in schedule["entity_ids"]:
+                continue
+
+            status = item["status"]
+            raw = item["extracted"]
+            role = item["matched_name_fields"]
+
+            registered = (
+                report["registered"][role[0]]
+                if len(role) == 1
+                else (
+                    "Current: " + (prop.current_owner or "")
+                    + " | Previous: " + (prop.previous_owner or "")
+                )
+            )
+
+            evidence.append(
+                PropertyMatchEvidence(
+                    field_name="OWNER",
+                    notice_entity=entities[item["entity_id"]],
+                    registered_value=registered,
+                    extracted_value=raw,
+                    normalized_registered_value=name_key(registered),
+                    normalized_extracted_value=name_key(raw),
+                    comparison_status="PARTIAL",
+                    source_text=item["source_text"],
+                    explanation=(
+                        f"Schedule {schedule['schedule_key']} | "
+                        f"{status} | {item['confidence']} | "
+                        "Name only. Review role and identity."
+                    ),
+                )
+            )
+
+            if status == "NAME_NOT_MATCHED":
+                conflicts.add("OWNER")
+
+            score["review_reasons"].append(
+                "Owner review required: " + status
+            )
+
     match, created = PropertyMatch.objects.get_or_create(
         property=prop, notice=notice,
         defaults=dict(

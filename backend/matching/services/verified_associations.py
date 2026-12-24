@@ -21,6 +21,8 @@ def _state(notice_id):
     data = [notice.pk, notice.status, notice.notice_text, notice.updated_at.isoformat(),
             [[e.pk, e.entity_type, e.value, e.source_text, e.confidence, e.updated_at.isoformat()]
              for e in rows]]
+    if any(e.entity_type == "OWNER" for e in rows):
+        data.append("owner-context-review-v1")
     digest = hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()
     last = Review.objects.filter(notice=notice).order_by("-pk").first()
     return notice, rows, digest, last
@@ -53,7 +55,7 @@ def review_snapshot(*, notice_id, reviewer):
 
 @transaction.atomic
 def record_review(*, notice_id, reviewer, expected_digest, expected_revision,
-                  decision, assignments, reason):
+                  decision, assignments, reason, reviewed_owner_ids=()):
     """Use the digest and revision shown to the reviewer. Never auto-submit hints."""
     _authorize(reviewer)
     notice, rows, digest, last = _state(notice_id)
@@ -65,6 +67,48 @@ def record_review(*, notice_id, reviewer, expected_digest, expected_revision,
         if notice.status != "APPROVED":
             raise ValidationError("Notice must be approved.")
         links = _validate(notice, rows, assignments)
+
+        owners = [
+            e for e in rows
+            if e.entity_type == "OWNER"
+        ]
+
+        if owners:
+
+            if (
+                not isinstance(reviewed_owner_ids, (list, tuple))
+                or any(type(pk) is not int for pk in reviewed_owner_ids)
+                or sorted(reviewed_owner_ids) != sorted(e.pk for e in owners)
+            ):
+                raise ValidationError(
+                    "Check each owner reference against the source."
+                )
+
+            from .notice_entity_adapter import convert_identifier
+
+            sections = dict(links)
+
+            anchored = {
+                sections[e.pk]
+                for e in rows
+                if convert_identifier(e)
+            }
+
+            if any(
+                sections[e.pk] not in anchored
+                or not any(c.isalpha() for c in e.value)
+                for e in owners
+            ):
+                raise ValidationError(
+                    "Each readable owner reference needs a schedule with an identifier."
+                )
+
+            reason = (
+                "Owner references checked for schedule context only "
+                + str(sorted(reviewed_owner_ids))
+                + " | "
+                + reason
+            )
     elif decision == "REVOKED" and last and last.decision == "VERIFIED" and assignments == []:
         links = []
     else:
