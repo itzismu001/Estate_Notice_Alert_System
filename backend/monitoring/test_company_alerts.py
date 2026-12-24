@@ -61,3 +61,53 @@ class CompanyAlertTests(TestCase):
 
         with self.assertRaises(ValidationError):
             generate_company_alert(self.match_id)
+
+    def test_stale_alert_withdrawn(self):
+        from monitoring.services.alert_validation import (
+            validate_company_alert,
+        )
+
+        self.confirm()
+
+        result = generate_company_alert(self.match_id)
+
+        self.notice.entities.update(
+            source_text="Evidence changed"
+        )
+
+        self.assertFalse(
+            validate_company_alert(result["alert_id"])
+        )
+
+        alert = CompanyAlert.objects.get(
+            pk=result["alert_id"]
+        )
+
+        self.assertEqual(alert.status, "WITHDRAWN")
+
+        self.assertEqual(
+            alert.history.filter(action="WITHDRAWN").count(),
+            1,
+        )
+
+    def test_valid_alert_remains_active(self):
+        from monitoring.services.alert_validation import (
+            validate_company_alert,
+        )
+
+        self.confirm()
+
+        result = generate_company_alert(self.match_id)
+
+        self.assertTrue(
+            validate_company_alert(result["alert_id"])
+        )
+
+    def test_staff_customer_access_blocked(self):
+        from django.core.exceptions import PermissionDenied
+        from monitoring.services.alert_access import (
+            get_company_alerts,
+        )
+
+        with self.assertRaises(PermissionDenied):
+            get_company_alerts(self.user)

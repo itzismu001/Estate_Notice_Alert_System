@@ -56,3 +56,11 @@ def run_monitoring_pipeline_task(run_id):
 @shared_task(name="monitoring.execute_scheduled_monitoring")
 def execute_scheduled_monitoring_task():
     return execute_scheduled_monitoring()
+
+
+from monitoring.services.alert_validation import validate_active_alerts
+
+
+@shared_task(name="monitoring.validate_active_alerts")
+def validate_active_alerts_task():
+    return validate_active_alerts()
