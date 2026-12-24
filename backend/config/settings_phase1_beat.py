@@ -3,7 +3,7 @@ from celery.schedules import crontab
 
 CELERY_BEAT_SCHEDULE = {
     "phase1-create-monitoring-runs": {
-        "task": "monitoring.run_due_monitoring_schedules",
+        "task": "monitoring.execute_scheduled_monitoring",
         "schedule": crontab(minute="*"),
         "options": {
             "queue": "estate_phase1_monitoring",
@@ -14,3 +14,13 @@ CELERY_BEAT_SCHEDULE = {
 
 CELERY_TIMEZONE = "Asia/Kolkata"
 CELERY_ENABLE_UTC = True
+
+
+CELERY_BEAT_SCHEDULE["phase1-recovery-preview"] = {
+    "task": "monitoring.coordinate_recovery",
+    "schedule": crontab(minute="*/5"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 240,
+    },
+}

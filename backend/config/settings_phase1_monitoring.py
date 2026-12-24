@@ -64,3 +64,6 @@ CSRF_COOKIE_SECURE = False
 
 # Recovery remains in preview mode until explicitly enabled.
 MONITORING_AUTOMATIC_RECOVERY_ENABLED = False
+
+
+MONITORING_TIMEOUT_HOURS = 6

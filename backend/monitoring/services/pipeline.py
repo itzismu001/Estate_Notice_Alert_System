@@ -1,3 +1,4 @@
+from monitoring.services.timeout import expire_monitoring_run
 from monitoring.models import MonitoringRun
 
 from monitoring.services.orchestration import prepare_monitoring_run
@@ -22,6 +23,18 @@ def run_monitoring_pipeline(run_id):
     coverage = calculate_run_coverage(run)
 
     if coverage != "COMPLETE":
+        timeout_result = expire_monitoring_run(run_id)
+
+        if timeout_result.get("expired"):
+            return timeout_result
+
+        if timeout_result["status"] == "READY":
+            return {
+                "status": "READY_FOR_RETRY",
+                "run_id": run_id,
+                "automatic_alert_allowed": False,
+            }
+
         return {
             "run_id": run_id,
             "status": "WAITING_FOR_DOCUMENTS",
