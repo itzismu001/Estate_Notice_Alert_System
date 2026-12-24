@@ -1,4 +1,8 @@
 from django.contrib import admin
+from django.urls import path, reverse
+from django.utils.html import format_html
+
+from monitoring.match_review_admin import match_review_view, can_review
 
 from .models import PropertyMatch, PropertyMatchEvidence
 
@@ -34,6 +38,33 @@ class MatchEvidenceInline(admin.StackedInline):
 
 @admin.register(PropertyMatch)
 class PropertyMatchAdmin(admin.ModelAdmin):
+
+    def get_urls(self,):
+        return [
+            path(
+                "<int:pk>/review/",
+                self.admin_site.admin_view(match_review_view),
+                name="monitoring_property_match_review",
+            ),
+        ] + super().get_urls()
+
+    def get_list_display(self, request):
+        fields = list(super().get_list_display(request))
+
+        if can_review(request):
+            fields.append("review_link")
+
+        return fields
+
+    @admin.display(description="Review")
+    def review_link(self, obj):
+        url = reverse(
+            "admin:monitoring_property_match_review",
+            kwargs={"pk": obj.pk},
+        )
+
+        return format_html('<a href="{}">Inspect / Review</a>', url)
+
 
     list_display = [
         "id",

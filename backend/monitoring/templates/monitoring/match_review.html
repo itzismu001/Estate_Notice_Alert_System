@@ -1,0 +1,109 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+
+<p>
+    <a href="{% url 'admin:matching_propertymatch_changelist' %}">
+        Back to property matches
+    </a>
+</p>
+
+<h2>Registered property</h2>
+
+<p>Company: {{ match.property.company.name }}</p>
+<p>Property: {{ match.property.property_code }}</p>
+<p>Project: {{ match.property.project_name }}</p>
+<p>Owner: {{ match.property.current_owner }}</p>
+<p>Location: {{ match.property.village }}, {{ match.property.district }}</p>
+
+<h2>Notice information</h2>
+
+<p>Notice ID: {{ match.notice_id }}</p>
+<p>Title: {{ match.notice.title }}</p>
+<p>Notice status: {{ match.notice.status }}</p>
+
+<p>
+    <a href="{% url 'admin:notices_notice_change' match.notice_id %}">
+        Inspect original notice record
+    </a>
+</p>
+
+<pre style="white-space: pre-wrap">{{ match.notice.notice_text }}</pre>
+
+<h2>Matching result</h2>
+
+<p>Match level: {{ match.match_level }}</p>
+<p>Score: {{ match.match_score }}/100</p>
+<p>Review status: {{ match.review_status }}</p>
+<p>Summary: {{ match.match_summary }}</p>
+
+<p>
+    Evidence verification:
+    {% if provenance_current %}
+        Current
+    {% else %}
+        Stale or unverified — confirmation blocked
+    {% endif %}
+</p>
+
+<h2>Matching evidence</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Field</th>
+            <th>Registered value</th>
+            <th>Extracted value</th>
+            <th>Comparison</th>
+            <th>Source text</th>
+            <th>Explanation</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for row in evidence %}
+        <tr>
+            <td>{{ row.field_name }}</td>
+            <td>{{ row.registered_value }}</td>
+            <td>{{ row.extracted_value }}</td>
+            <td>{{ row.comparison_status }}</td>
+            <td>{{ row.source_text }}</td>
+            <td>{{ row.explanation }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No evidence recorded.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Administrator decision</h2>
+
+{% if reviewable %}
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <p>
+        Confirming a valid match creates an in-app company alert.
+        It does not establish property ownership or legal clearance.
+    </p>
+
+    <input type="submit" value="Submit review">
+</form>
+{% else %}
+<p>A final review decision has already been recorded.</p>
+{% endif %}
+
+<h2>Review history</h2>
+
+{% for item in history %}
+<p>
+    {{ item.created_at }} |
+    {{ item.administrator }} |
+    {{ item.previous_status }} → {{ item.new_status }}
+</p>
+<p>{{ item.remarks }}</p>
+{% empty %}
+<p>No previous reviews.</p>
+{% endfor %}
+
+{% endblock %}
