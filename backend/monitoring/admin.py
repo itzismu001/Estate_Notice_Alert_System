@@ -105,3 +105,72 @@ class MonitoringResultAdmin(MonitoringHistoryAdmin):
     search_fields = (
         "property__property_code",
     )
+
+
+from .models import (
+    NoticeAssociationReview,
+    NoticeScheduleAssignment,
+    NoticeAssociationHistory,
+)
+
+
+@admin.register(NoticeAssociationReview)
+class NoticeAssociationReviewAdmin(MonitoringHistoryAdmin):
+
+    list_display = (
+        "id",
+        "notice",
+        "version",
+        "status",
+        "reviewed_by",
+        "reviewed_at",
+    )
+
+    list_filter = ("status", "reviewed_at")
+
+    search_fields = (
+        "notice__title",
+        "remarks",
+    )
+
+    actions = None
+
+
+@admin.register(NoticeScheduleAssignment)
+class NoticeScheduleAssignmentAdmin(MonitoringHistoryAdmin):
+
+    list_display = (
+        "id",
+        "review",
+        "schedule_key",
+        "entity_id_snapshot",
+        "entity_type_snapshot",
+    )
+
+    list_filter = (
+        "schedule_key",
+        "entity_type_snapshot",
+    )
+
+    search_fields = (
+        "entity_value_snapshot",
+        "source_text_snapshot",
+    )
+
+    actions = None
+
+
+@admin.register(NoticeAssociationHistory)
+class NoticeAssociationHistoryAdmin(MonitoringHistoryAdmin):
+
+    list_display = (
+        "id",
+        "review",
+        "action",
+        "administrator",
+        "created_at",
+    )
+
+    list_filter = ("action", "created_at")
+
+    actions = None

@@ -1,3 +1,4 @@
+from django.conf import settings
 from datetime import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -427,4 +428,250 @@ class MonitoringResult(models.Model):
             f"{self.property_id} | "
             f"{self.monitoring_run_id} | "
             f"{self.status}"
+        )
+
+
+class NoticeAssociationReview(models.Model):
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+        INVALIDATED = "INVALIDATED", "Invalidated"
+        SUPERSEDED = "SUPERSEDED", "Superseded"
+
+    notice = models.ForeignKey(
+        "notices.Notice",
+        on_delete=models.PROTECT,
+        related_name="association_reviews",
+    )
+
+    version = models.PositiveIntegerField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+    )
+
+    evidence_fingerprint = models.CharField(
+        max_length=64,
+        blank=True,
+    )
+
+    evidence_snapshot = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notice_association_reviews",
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    remarks = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        db_table = "monitor_notice_association_reviews"
+
+        ordering = ["-version"]
+
+        permissions = [
+            (
+                "verify_notice_associations",
+                "Can verify notice property schedule associations",
+            ),
+        ]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["notice", "version"],
+                name="unique_notice_assoc_version",
+            ),
+            models.UniqueConstraint(
+                fields=["notice"],
+                condition=models.Q(status="APPROVED"),
+                name="unique_approved_notice_assoc",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(version__gte=1),
+                name="notice_assoc_positive_version",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    ~models.Q(status="APPROVED")
+                    | (
+                        models.Q(reviewed_at__isnull=False)
+                        & ~models.Q(evidence_fingerprint="")
+                    )
+                ),
+                name="approved_notice_assoc_valid",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Notice {self.notice_id} | "
+            f"Version {self.version} | "
+            f"{self.status}"
+        )
+
+
+class NoticeScheduleAssignment(models.Model):
+
+    review = models.ForeignKey(
+        NoticeAssociationReview,
+        on_delete=models.PROTECT,
+        related_name="assignments",
+    )
+
+    entity = models.ForeignKey(
+        "notices.NoticeEntity",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="schedule_assignments",
+    )
+
+    entity_id_snapshot = models.PositiveBigIntegerField()
+
+    schedule_key = models.CharField(
+        max_length=100,
+    )
+
+    entity_type_snapshot = models.CharField(
+        max_length=30,
+    )
+
+    entity_value_snapshot = models.TextField()
+
+    confidence_snapshot = models.CharField(
+        max_length=10,
+    )
+
+    source_text_snapshot = models.TextField(
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    def clean(self):
+        super().clean()
+
+        if not self.schedule_key.strip():
+            raise ValidationError({
+                "schedule_key": "Schedule key is required."
+            })
+
+        if self.entity_id and self.review_id:
+            if self.entity.notice_id != self.review.notice_id:
+                raise ValidationError({
+                    "entity": "Entity belongs to another notice."
+                })
+
+            if self.entity_id != self.entity_id_snapshot:
+                raise ValidationError({
+                    "entity": "Entity snapshot ID does not match."
+                })
+
+    class Meta:
+        db_table = "monitor_notice_schedule_assignments"
+
+        ordering = ["schedule_key", "entity_id_snapshot"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["review", "entity_id_snapshot"],
+                name="unique_review_entity_assignment",
+            ),
+            models.CheckConstraint(
+                condition=~models.Q(schedule_key=""),
+                name="notice_assignment_nonempty_key",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Review {self.review_id} | "
+            f"Schedule {self.schedule_key} | "
+            f"Entity {self.entity_id_snapshot}"
+        )
+
+
+class NoticeAssociationHistory(models.Model):
+
+    class Action(models.TextChoices):
+        CREATED = "CREATED", "Created"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+        INVALIDATED = "INVALIDATED", "Invalidated"
+        SUPERSEDED = "SUPERSEDED", "Superseded"
+
+    review = models.ForeignKey(
+        NoticeAssociationReview,
+        on_delete=models.PROTECT,
+        related_name="history",
+    )
+
+    action = models.CharField(
+        max_length=20,
+        choices=Action.choices,
+    )
+
+    administrator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="notice_association_actions",
+    )
+
+    previous_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    new_status = models.CharField(
+        max_length=20,
+    )
+
+    remarks = models.TextField(blank=True)
+
+    snapshot = models.JSONField(
+        default=dict,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    class Meta:
+        db_table = "monitor_notice_association_history"
+
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return (
+            f"Review {self.review_id} | "
+            f"{self.action}"
         )
