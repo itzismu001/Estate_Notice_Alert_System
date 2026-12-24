@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import TestCase
 
 from monitoring.services.matching_persistence import (
     persist_monitoring_candidate,
@@ -11,9 +11,15 @@ from monitoring.services.matching_persistence import (
 MODULE = "monitoring.services.matching_persistence"
 
 
-class MonitoringPersistenceTests(SimpleTestCase):
+class MonitoringPersistenceTests(TestCase):
 
     def setUp(self):
+        provenance_patch = patch(
+            f"{MODULE}.record_match_provenance"
+        )
+        self.provenance = provenance_patch.start()
+        self.addCleanup(provenance_patch.stop)
+
         self.property = SimpleNamespace(pk=1)
 
         self.notice = SimpleNamespace(

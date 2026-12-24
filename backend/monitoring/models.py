@@ -675,3 +675,28 @@ class NoticeAssociationHistory(models.Model):
             f"Review {self.review_id} | "
             f"{self.action}"
         )
+
+
+class MonitoringMatchProvenance(models.Model):
+    match = models.OneToOneField(
+        "matching.PropertyMatch",
+        on_delete=models.PROTECT,
+        related_name="monitoring_provenance",
+    )
+
+    association_review = models.ForeignKey(
+        "matching.ScheduleAssociationReview",
+        on_delete=models.PROTECT,
+        related_name="monitoring_matches",
+    )
+
+    evidence_digest = models.CharField(max_length=64)
+
+    assignments_snapshot = models.JSONField(default=list)
+
+    property_snapshot = models.JSONField(default=dict)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "monitoring_match_provenance"

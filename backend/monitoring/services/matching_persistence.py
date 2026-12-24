@@ -4,6 +4,12 @@ from matching.services.verified_associations import (
     persist_verified_match,
 )
 
+from django.db import transaction
+
+from monitoring.services.match_provenance import (
+    record_match_provenance,
+)
+
 from notices.models import Notice
 
 from monitoring.services.eligibility import (
@@ -11,6 +17,7 @@ from monitoring.services.eligibility import (
 )
 
 
+@transaction.atomic
 def persist_monitoring_candidate(
     *,
     property,
@@ -60,6 +67,12 @@ def persist_monitoring_candidate(
         property_id=property.pk,
         notice_id=notice.pk,
     )
+
+    if result["status"] == "CREATED":
+        record_match_provenance(
+            match_id=result["match_id"],
+            revision_id=result["association_revision"],
+        )
 
     if result["status"] == "EXISTS":
         return outcome(

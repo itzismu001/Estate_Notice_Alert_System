@@ -312,3 +312,34 @@ class TrustedPersistenceIntegrationTests(TestCase):
             result["association_revision"],
             review.pk,
         )
+
+    def test_monitoring_provenance_saved(self):
+        from monitoring.models import MonitoringMatchProvenance
+
+        review = self.submit()
+
+        result = self.persist()
+
+        provenance = MonitoringMatchProvenance.objects.get(
+            match_id=result["match_id"]
+        )
+
+        self.assertEqual(
+            provenance.association_review_id,
+            review.pk,
+        )
+
+        self.assertEqual(
+            provenance.evidence_digest,
+            review.evidence_digest,
+        )
+
+        self.assertEqual(
+            provenance.assignments_snapshot,
+            review.assignments,
+        )
+
+        self.assertEqual(
+            provenance.property_snapshot["property_id"],
+            self.prop.pk,
+        )
