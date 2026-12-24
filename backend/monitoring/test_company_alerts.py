@@ -21,7 +21,7 @@ class CompanyAlertTests(TestCase):
         first = generate_company_alert(self.match_id)
         second = generate_company_alert(self.match_id)
 
-        self.assertTrue(first["created"])
+        self.assertFalse(first["created"])
         self.assertFalse(second["created"])
 
         self.assertEqual(CompanyAlert.objects.count(), 1)
@@ -52,7 +52,7 @@ class CompanyAlertTests(TestCase):
         with self.assertRaises(ValidationError):
             generate_company_alert(self.match_id)
 
-        self.assertFalse(CompanyAlert.objects.exists())
+        self.assertEqual(CompanyAlert.objects.count(), 1)
 
     def test_rejected_match_blocked(self):
         fixtures.PropertyMatchReviewTests.review(
@@ -111,3 +111,92 @@ class CompanyAlertTests(TestCase):
 
         with self.assertRaises(PermissionDenied):
             get_company_alerts(self.user)
+
+    def test_confirmation_generates_alert(self):
+        result = self.confirm()
+
+        self.assertIsNotNone(result["alert_id"])
+
+        self.assertTrue(
+            CompanyAlert.objects.filter(
+                pk=result["alert_id"],
+                match_id=self.match_id,
+                company_id=self.prop.company_id,
+            ).exists()
+        )
+
+    def test_company_customer_access_and_read_status(self):
+        from django.contrib.auth import get_user_model
+        from companies.models import CompanyMembership
+
+        from monitoring.services.alert_access import (
+            get_company_alerts,
+            get_unread_alert_count,
+            mark_alert_as_read,
+            mark_alert_as_unread,
+        )
+
+        result = self.confirm()
+        alert_id = result["alert_id"]
+
+        customer = get_user_model().objects.create_user(
+            username="alert-customer"
+        )
+
+        CompanyMembership.objects.create(
+            company=self.prop.company,
+            user=customer,
+            role="VIEWER",
+            is_active=True,
+        )
+
+        self.assertEqual(
+            get_company_alerts(customer).count(), 1
+        )
+
+        self.assertEqual(
+            get_unread_alert_count(customer), 1
+        )
+
+        mark_alert_as_read(
+            user=customer,
+            alert_id=alert_id,
+        )
+
+        self.assertEqual(
+            get_unread_alert_count(customer), 0
+        )
+
+        mark_alert_as_unread(
+            user=customer,
+            alert_id=alert_id,
+        )
+
+        self.assertEqual(
+            get_unread_alert_count(customer), 1
+        )
+
+    def test_nonmember_cannot_access_alert(self):
+        from django.contrib.auth import get_user_model
+        from django.core.exceptions import PermissionDenied
+
+        from monitoring.services.alert_access import (
+            get_company_alerts,
+            mark_alert_as_read,
+        )
+
+        result = self.confirm()
+
+        outsider = get_user_model().objects.create_user(
+            username="outside-customer"
+        )
+
+        self.assertEqual(
+            get_company_alerts(outsider).count(), 0
+        )
+
+        with self.assertRaises(PermissionDenied):
+            mark_alert_as_read(
+                user=outsider,
+                alert_id=result["alert_id"],
+            )

@@ -91,3 +91,25 @@ def get_unread_alert_count(user):
     return get_company_alerts(user).filter(
         is_read=False
     ).count()
+
+
+@transaction.atomic
+def mark_alert_as_unread(*, user, alert_id):
+    user = get_alert_user(user)
+
+    alert = get_company_alerts(user).filter(
+        pk=alert_id
+    ).first()
+
+    if not alert:
+        raise PermissionDenied
+
+    AlertReadStatus.objects.filter(
+        alert=alert,
+        user=user,
+    ).delete()
+
+    return {
+        "alert_id": alert.pk,
+        "is_read": False,
+    }

@@ -153,7 +153,16 @@ def review_property_match(
         evidence_snapshot=evidence_snapshot,
     )
 
+    alert_id = None
+
+    if decision == "CONFIRMED":
+        from monitoring.services.alerts import generate_company_alert
+
+        alert_result = generate_company_alert(match.pk)
+        alert_id = alert_result["alert_id"]
+
     return {
+        "alert_id": alert_id,
         "match_id": match.pk,
         "review_status": match.review_status,
         "history_id": history.pk,
