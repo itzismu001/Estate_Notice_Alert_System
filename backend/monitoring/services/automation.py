@@ -3,7 +3,7 @@ from monitoring.services.scheduler import create_due_monitoring_runs
 from monitoring.services.pipeline import run_monitoring_pipeline
 
 
-def execute_scheduled_monitoring():
+def _execute_scheduled_monitoring():
     scheduling = create_due_monitoring_runs()
 
     run_ids = list(
@@ -36,3 +36,27 @@ def execute_scheduled_monitoring():
         "errors": errors,
         "automatic_alert_allowed": False,
     }
+
+
+def execute_scheduled_monitoring():
+    from django.db import connection
+
+    if connection.vendor != "postgresql":
+        raise RuntimeError("PostgreSQL required.")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [817240121])
+        acquired = cursor.fetchone()[0]
+
+    if not acquired:
+        return {
+            "status": "SKIPPED",
+            "reason": "Monitoring already running",
+            "automatic_alert_allowed": False,
+        }
+
+    try:
+        return _execute_scheduled_monitoring()
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s)", [817240121])

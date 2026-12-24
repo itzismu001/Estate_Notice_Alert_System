@@ -6,7 +6,7 @@ from monitoring.services.execution import execute_monitoring_run
 from monitoring.services.coverage import calculate_run_coverage
 
 
-def run_monitoring_pipeline(run_id):
+def _run_monitoring_pipeline(run_id):
     run = MonitoringRun.objects.get(pk=run_id)
 
     if run.status not in ("PENDING", "RUNNING"):
@@ -55,3 +55,27 @@ def run_monitoring_pipeline(run_id):
         "execution": execution,
         "automatic_alert_allowed": False,
     }
+
+
+def run_monitoring_pipeline(run_id):
+    from django.db import connection
+
+    if connection.vendor != "postgresql":
+        raise RuntimeError("PostgreSQL required.")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s, %s)", [817241, run_id])
+        acquired = cursor.fetchone()[0]
+
+    if not acquired:
+        return {
+            "status": "SKIPPED",
+            "reason": "Monitoring already running",
+            "automatic_alert_allowed": False,
+        }
+
+    try:
+        return _run_monitoring_pipeline(run_id)
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s, %s)", [817241, run_id])

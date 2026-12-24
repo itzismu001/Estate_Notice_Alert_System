@@ -34,3 +34,13 @@ CELERY_BEAT_SCHEDULE["phase1-newspaper-collection"] = {
         "expires": 55,
     },
 }
+
+
+CELERY_BEAT_SCHEDULE["phase1-validate-alerts"] = {
+    "task": "monitoring.validate_active_alerts",
+    "schedule": crontab(minute="*/10"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 540,
+    },
+}
