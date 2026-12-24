@@ -74,7 +74,12 @@ def finalize_monitoring_run(run_id):
         run.status = "FAILED"
         run.error_message = "Newspaper coverage unavailable"
 
-    elif coverage != "COMPLETE" or incomplete:
+    elif (
+        coverage != "COMPLETE"
+        or incomplete
+        or run.total_properties == 0
+        or results.filter(status="CANDIDATES_FOUND").exists()
+    ):
         run.status = "PARTIAL"
         run.error_message = "Monitoring coverage or evaluation incomplete"
 
