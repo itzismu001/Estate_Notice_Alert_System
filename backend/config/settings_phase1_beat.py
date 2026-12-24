@@ -24,3 +24,13 @@ CELERY_BEAT_SCHEDULE["phase1-recovery-preview"] = {
         "expires": 240,
     },
 }
+
+
+CELERY_BEAT_SCHEDULE["phase1-newspaper-collection"] = {
+    "task": "collection.run_configured_scheduled_collections",
+    "schedule": crontab(minute="*"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 55,
+    },
+}
