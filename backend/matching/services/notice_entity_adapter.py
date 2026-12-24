@@ -125,13 +125,16 @@ def convert_location(entity):
     }
 
 
-def convert_notice_entities(notice):
+def convert_notice_entities(notice, *, entities=None):
 
     identifiers = []
     locations = {}
     unmapped_entities = []
 
-    for entity in notice.entities.all():
+    if entities is None:
+        entities = notice.entities.all()
+
+    for entity in entities:
 
         identifier = convert_identifier(entity)
 
