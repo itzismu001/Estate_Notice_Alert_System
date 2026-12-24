@@ -1,4 +1,5 @@
 from django.db import transaction
+from monitoring.services.finalization import finalize_monitoring_run
 from django.utils import timezone
 
 from monitoring.models import (
@@ -122,7 +123,10 @@ def execute_monitoring_run(run_id):
                 "error": str(exc),
             })
 
+    finalization = finalize_monitoring_run(run_id)
+
     return {
+        "finalization": finalization,
         "run_id": run_id,
         "processed": len(outcomes),
         "errors": errors,

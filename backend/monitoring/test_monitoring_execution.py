@@ -38,3 +38,38 @@ class MonitoringExecutionTests(TestCase):
         result = execute_monitoring_run(self.run.pk)
 
         self.assertEqual(result["status"], "BLOCKED")
+
+    def test_uninitialized_run_cannot_complete(self):
+        from monitoring.services.finalization import (
+            finalize_monitoring_run,
+        )
+
+        result = finalize_monitoring_run(self.run.pk)
+
+        self.assertEqual(result["status"], "FAILED")
+
+        self.run.refresh_from_db()
+
+        self.assertIsNotNone(self.run.completed_at)
+
+    def test_completed_run_cannot_be_recovered(self):
+        from monitoring.services.recovery import (
+            recover_monitoring_run,
+        )
+
+        self.run.status = "COMPLETED"
+        self.run.save()
+
+        result = recover_monitoring_run(self.run.pk)
+
+        self.assertEqual(result["status"], "BLOCKED")
+
+    def test_active_run_recovery(self):
+        from monitoring.services.recovery import (
+            recover_monitoring_run,
+        )
+
+        result = recover_monitoring_run(self.run.pk)
+
+        self.assertEqual(result["status"], "READY")
+        self.assertEqual(result["recovered_results"], 0)
