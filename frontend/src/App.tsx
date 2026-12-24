@@ -6,18 +6,17 @@ import {
 } from 'react-router-dom'
 
 import { AuthProvider } from './context/AuthProvider'
-import ProtectedRoute from './routes/ProtectedRoute'
+import { staffAuthApi } from './api/staffAuth'
 
-import LoginPage from './pages/auth/LoginPage'
-import RegisterPage from './pages/auth/RegisterPage'
-import DashboardPage from './pages/customer/DashboardPage'
+import ProtectedRoute from './routes/ProtectedRoute'
+import StaffLoginPage from './pages/internal/StaffLoginPage'
+import StaffHomePage from './pages/internal/StaffHomePage'
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
+      <AuthProvider api={staffAuthApi}>
         <Routes>
-
           <Route
             path="/"
             element={<Navigate to="/dashboard" replace />}
@@ -25,18 +24,13 @@ export default function App() {
 
           <Route
             path="/login"
-            element={<LoginPage />}
-          />
-
-          <Route
-            path="/register"
-            element={<RegisterPage />}
+            element={<StaffLoginPage />}
           />
 
           <Route element={<ProtectedRoute />}>
             <Route
               path="/dashboard"
-              element={<DashboardPage />}
+              element={<StaffHomePage />}
             />
           </Route>
 
@@ -44,7 +38,6 @@ export default function App() {
             path="*"
             element={<Navigate to="/" replace />}
           />
-
         </Routes>
       </AuthProvider>
     </BrowserRouter>

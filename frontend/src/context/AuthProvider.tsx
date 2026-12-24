@@ -14,8 +14,10 @@ import type { AuthStatus } from './auth-context'
 
 export function AuthProvider({
   children,
+  api = authApi,
 }: {
   children: ReactNode
+  api?: Pick<typeof authApi, 'login' | 'profile' | 'logout'>
 }) {
   const [user, setUser] =
     useState<Customer | null>(null)
@@ -26,7 +28,7 @@ export function AuthProvider({
   useEffect(() => {
     let active = true
 
-    authApi.profile()
+    api.profile()
       .then((customer) => {
         if (!active) return
 
@@ -51,17 +53,17 @@ export function AuthProvider({
     return () => {
       active = false
     }
-  }, [])
+  }, [api])
 
   async function login(data: LoginCredentials) {
-    const customer = await authApi.login(data)
+    const customer = await api.login(data)
 
     setUser(customer)
     setStatus('authenticated')
   }
 
   async function logout() {
-    await authApi.logout()
+    await api.logout()
 
     setUser(null)
     setStatus('anonymous')
