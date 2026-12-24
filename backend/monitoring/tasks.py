@@ -64,3 +64,20 @@ from monitoring.services.alert_validation import validate_active_alerts
 @shared_task(name="monitoring.validate_active_alerts")
 def validate_active_alerts_task():
     return validate_active_alerts()
+
+
+from celery import shared_task
+
+
+@shared_task(name="monitoring.coordinate_recovery")
+def coordinate_recovery_task():
+    from django.conf import settings
+    from monitoring.services.recovery_coordinator import coordinate_recovery
+
+    return coordinate_recovery(
+        apply=getattr(
+            settings,
+            "MONITORING_AUTOMATIC_RECOVERY_ENABLED",
+            False,
+        )
+    )

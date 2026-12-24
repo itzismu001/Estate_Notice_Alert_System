@@ -60,3 +60,7 @@ DATABASES["default"]["TEST"] = {
 SECURE_SSL_REDIRECT = False
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
+
+
+# Recovery remains in preview mode until explicitly enabled.
+MONITORING_AUTOMATIC_RECOVERY_ENABLED = False
