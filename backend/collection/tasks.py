@@ -316,7 +316,7 @@ def run_configured_scheduled_collections():
         is_enabled=True, source__is_active=True,
     ).select_related("source").order_by("id"):
         local_now = now.astimezone(ZoneInfo(schedule.timezone))
-        if local_now.strftime("%H:%M") != schedule.collection_time.strftime("%H:%M"):
+        if local_now.strftime("%H:%M") < schedule.collection_time.strftime("%H:%M"):
             continue
         request = create_scheduled_collection_request(
             source_id=schedule.source_id,
