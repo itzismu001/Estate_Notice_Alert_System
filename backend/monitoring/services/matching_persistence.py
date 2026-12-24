@@ -1,7 +1,7 @@
-"""Connect monitoring to the trusted property matching writer."""
+"""Trusted monitoring entry point for property matching."""
 
-from matching.services.match_persistence import (
-    persist_property_match,
+from matching.services.verified_associations import (
+    persist_verified_match,
 )
 
 from notices.models import Notice
@@ -15,13 +15,13 @@ def persist_monitoring_candidate(
     *,
     property,
     notice,
-    verified_associations=None,
 ):
     """
-    Persist a candidate using trusted, reviewed associations.
+    Persist a monitoring candidate using authoritative
+    administrator-verified schedule associations.
 
-    This service does not generate alerts or finalize
-    monitoring results.
+    Caller-supplied associations are not accepted.
+    This service never generates automatic alerts.
     """
 
     def outcome(status, reason):
@@ -56,17 +56,16 @@ def persist_monitoring_candidate(
             "Notice approval is pending",
         )
 
-    if not verified_associations:
-        return outcome(
-            "MANUAL_REVIEW",
-            "Verified property schedule associations required",
-        )
-
-    result = persist_property_match(
+    result = persist_verified_match(
         property_id=property.pk,
         notice_id=notice.pk,
-        verified_associations=verified_associations,
     )
+
+    if result["status"] == "EXISTS":
+        return outcome(
+            "MANUAL_REVIEW",
+            "Existing match requires association revision validation",
+        )
 
     return {
         **result,

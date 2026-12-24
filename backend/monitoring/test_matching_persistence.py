@@ -21,11 +21,6 @@ class MonitoringPersistenceTests(SimpleTestCase):
             status="APPROVED",
         )
 
-        self.associations = [
-            (10, "A"),
-            (11, "A"),
-        ]
-
         self.eligibility = patch(
             f"{MODULE}.is_property_still_eligible",
             return_value=True,
@@ -35,7 +30,7 @@ class MonitoringPersistenceTests(SimpleTestCase):
         self.addCleanup(self.eligibility.stop)
 
         self.writer_patch = patch(
-            f"{MODULE}.persist_property_match"
+            f"{MODULE}.persist_verified_match"
         )
 
         self.writer = self.writer_patch.start()
@@ -45,6 +40,7 @@ class MonitoringPersistenceTests(SimpleTestCase):
             "status": "CREATED",
             "reason": "Pending administrator review",
             "match_id": 50,
+            "association_revision": 7,
             "automatic_alert_allowed": False,
         }
 
@@ -52,28 +48,41 @@ class MonitoringPersistenceTests(SimpleTestCase):
         return persist_monitoring_candidate(
             property=self.property,
             notice=self.notice,
-            verified_associations=self.associations,
         )
 
-    def test_reuses_matching_persistence_service(self):
+    def test_reuses_verified_matching_service(self):
         result = self.persist()
 
         self.writer.assert_called_once_with(
             property_id=1,
             notice_id=2,
-            verified_associations=self.associations,
         )
 
         self.assertEqual(result["status"], "CREATED")
         self.assertEqual(result["match_id"], 50)
 
-    def test_missing_associations(self):
-        self.associations = []
+    def test_caller_supplied_associations_rejected(self):
+        with self.assertRaises(TypeError):
+            persist_monitoring_candidate(
+                property=self.property,
+                notice=self.notice,
+                verified_associations=[(10, "A")],
+            )
+
+        self.writer.assert_not_called()
+
+    def test_missing_verified_associations(self):
+        self.writer.return_value = {
+            "status": "MANUAL_REVIEW",
+            "reason": "Current verified associations required",
+            "match_id": None,
+            "automatic_alert_allowed": False,
+        }
 
         result = self.persist()
 
         self.assertEqual(result["status"], "MANUAL_REVIEW")
-        self.writer.assert_not_called()
+        self.assertIsNone(result["match_id"])
 
     def test_pending_notice_blocked(self):
         self.notice.status = "NEEDS_REVIEW"
@@ -105,17 +114,30 @@ class MonitoringPersistenceTests(SimpleTestCase):
 
         self.writer.assert_not_called()
 
-    def test_existing_match_preserved(self):
+    def test_existing_match_requires_revision_validation(self):
         self.writer.return_value["status"] = "EXISTS"
 
+        result = self.persist()
+
+        self.assertEqual(result["status"], "MANUAL_REVIEW")
+        self.assertIsNone(result["match_id"])
+        self.assertFalse(result["automatic_alert_allowed"])
+
+    def test_association_revision_preserved(self):
+        result = self.persist()
+
         self.assertEqual(
-            self.persist()["status"],
-            "EXISTS",
+            result["association_revision"],
+            7,
         )
 
     def test_manual_review_preserved(self):
-        self.writer.return_value["status"] = "MANUAL_REVIEW"
-        self.writer.return_value["match_id"] = None
+        self.writer.return_value = {
+            "status": "MANUAL_REVIEW",
+            "reason": "Ambiguous evidence",
+            "match_id": None,
+            "automatic_alert_allowed": False,
+        }
 
         self.assertEqual(
             self.persist()["status"],
@@ -123,12 +145,29 @@ class MonitoringPersistenceTests(SimpleTestCase):
         )
 
     def test_skipped_result_preserved(self):
-        self.writer.return_value["status"] = "SKIPPED"
-        self.writer.return_value["match_id"] = None
+        self.writer.return_value = {
+            "status": "SKIPPED",
+            "reason": "No eligible property match",
+            "match_id": None,
+            "automatic_alert_allowed": False,
+        }
 
         self.assertEqual(
             self.persist()["status"],
             "SKIPPED",
+        )
+
+    def test_blocked_result_preserved(self):
+        self.writer.return_value = {
+            "status": "BLOCKED",
+            "reason": "Inactive property",
+            "match_id": None,
+            "automatic_alert_allowed": False,
+        }
+
+        self.assertEqual(
+            self.persist()["status"],
+            "BLOCKED",
         )
 
     def test_automatic_alert_disabled(self):
@@ -150,6 +189,16 @@ class MonitoringPersistenceTests(SimpleTestCase):
 
     def test_unsaved_property_blocked(self):
         self.property.pk = None
+
+        self.assertEqual(
+            self.persist()["status"],
+            "BLOCKED",
+        )
+
+        self.writer.assert_not_called()
+
+    def test_unsaved_notice_blocked(self):
+        self.notice.pk = None
 
         self.assertEqual(
             self.persist()["status"],
