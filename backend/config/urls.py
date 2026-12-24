@@ -22,3 +22,10 @@ urlpatterns = [
 admin.site.site_header = "Estate Notice Administration"
 admin.site.site_title = "Estate Notice | Admin"
 admin.site.index_title = "Property Intelligence Management"
+
+
+from django.urls import include, path
+
+urlpatterns += [
+    path("api/monitoring/", include("monitoring.urls")),
+]
