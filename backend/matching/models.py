@@ -191,3 +191,5 @@ class PropertyMatchEvidence(models.Model):
             f"{self.field_name} | "
             f"{self.comparison_status}"
         )
+
+from .association_models import ScheduleAssociationReview  # noqa: E402,F401
