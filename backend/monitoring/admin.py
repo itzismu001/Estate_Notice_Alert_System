@@ -207,3 +207,47 @@ class PropertyMatchReviewHistoryAdmin(MonitoringHistoryAdmin):
     )
 
     actions = None
+
+
+from monitoring.models import (
+    CompanyAlert,
+    AlertReadStatus,
+    AlertHistory,
+)
+
+
+@admin.register(CompanyAlert)
+class CompanyAlertAdmin(MonitoringHistoryAdmin):
+
+    list_display = (
+        "id",
+        "company",
+        "match",
+        "status",
+        "created_at",
+    )
+
+    list_filter = ("status", "created_at")
+
+    actions = None
+
+
+@admin.register(AlertReadStatus)
+class AlertReadStatusAdmin(MonitoringHistoryAdmin):
+
+    list_display = ("id", "alert", "user", "read_at")
+
+    actions = None
+
+
+@admin.register(AlertHistory)
+class AlertHistoryAdmin(MonitoringHistoryAdmin):
+
+    list_display = (
+        "id",
+        "alert",
+        "action",
+        "created_at",
+    )
+
+    actions = None

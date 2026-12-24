@@ -737,3 +737,91 @@ class PropertyMatchReviewHistory(models.Model):
                 "Can verify property notice matches",
             ),
         ]
+
+
+class CompanyAlert(models.Model):
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        WITHDRAWN = "WITHDRAWN", "Withdrawn"
+
+    company = models.ForeignKey(
+        "companies.Company",
+        on_delete=models.PROTECT,
+        related_name="monitoring_alerts",
+    )
+
+    match = models.OneToOneField(
+        "matching.PropertyMatch",
+        on_delete=models.PROTECT,
+        related_name="company_alert",
+    )
+
+    review = models.ForeignKey(
+        PropertyMatchReviewHistory,
+        on_delete=models.PROTECT,
+    )
+
+    title = models.CharField(max_length=255)
+
+    message = models.TextField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+        db_index=True,
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "monitoring_company_alerts"
+        ordering = ["-created_at"]
+
+
+class AlertReadStatus(models.Model):
+
+    alert = models.ForeignKey(
+        CompanyAlert,
+        on_delete=models.CASCADE,
+        related_name="read_receipts",
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+    )
+
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "monitoring_alert_read_status"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["alert", "user"],
+                name="unique_monitoring_alert_reader",
+            )
+        ]
+
+
+class AlertHistory(models.Model):
+
+    alert = models.ForeignKey(
+        CompanyAlert,
+        on_delete=models.PROTECT,
+        related_name="history",
+    )
+
+    action = models.CharField(max_length=30)
+
+    remarks = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "monitoring_alert_history"
+        ordering = ["-created_at"]
