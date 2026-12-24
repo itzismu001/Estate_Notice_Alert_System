@@ -6,11 +6,11 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   server: {
     host: '127.0.0.1',
-    port: 5173,
+    port: Number(process.env.FRONTEND_PORT || 5173),
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8000',
+        target: process.env.BACKEND_URL || 'http://127.0.0.1:8000',
         changeOrigin: false,
       },
     },

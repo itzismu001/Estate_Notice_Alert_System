@@ -19,6 +19,7 @@ import {
   UserCircle,
 } from 'lucide-react'
 
+import CompanyMonitoring from '../../components/CompanyMonitoring'
 import PropertyAlert from '../../components/PropertyAlert'
 import { useAuth } from '../../hooks/useAuth'
 import { propertySearchApi } from '../../api/propertySearch'
@@ -57,7 +58,7 @@ function formatDate(value: string) {
 export default function DashboardPage() {
   const { user, logout } = useAuth()
 
-  const [view, setView] = useState<'overview' | 'search'>('overview')
+  const [view, setView] = useState<'overview' | 'search' | 'monitoring'>('overview')
   const [mobileMenu, setMobileMenu] = useState(false)
 
   const [field, setField] =
@@ -87,7 +88,7 @@ export default function DashboardPage() {
   const [signingOut, setSigningOut] = useState(false)
   const [error, setError] = useState('')
 
-  function navigateTo(next: 'overview' | 'search') {
+  function navigateTo(next: 'overview' | 'search' | 'monitoring') {
     setView(next)
     setPropertyAlert(null)
     setMobileMenu(false)
@@ -269,6 +270,14 @@ export default function DashboardPage() {
             <Search size={19} />
             Property Search
           </button>
+
+          <button
+            className={navStyle(view === 'monitoring')}
+            onClick={() => navigateTo('monitoring')}
+          >
+            <ShieldCheck size={19} />
+            Company Monitoring
+          </button>
         </nav>
 
         <div className="mt-auto">
@@ -325,7 +334,11 @@ export default function DashboardPage() {
                 Customer Portal
               </p>
               <h2 className="font-semibold">
-                {view === 'overview' ? 'Overview' : 'Property Search'}
+                {view === 'overview'
+                  ? 'Overview'
+                  : view === 'monitoring'
+                    ? 'Company Monitoring'
+                    : 'Property Search'}
               </h2>
             </div>
           </div>
@@ -470,6 +483,10 @@ export default function DashboardPage() {
                 </div>
               </section>
             </>
+          )}
+
+          {view === 'monitoring' && (
+            <CompanyMonitoring />
           )}
 
           {/* Property search */}

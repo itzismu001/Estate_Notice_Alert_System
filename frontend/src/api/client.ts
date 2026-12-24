@@ -65,7 +65,7 @@ export async function apiRequest<T>(
   }
 
   const response = await fetch(
-    `${API_BASE}${endpoint}`,
+    endpoint.startsWith('/api/') ? endpoint : `${API_BASE}${endpoint}`,
     {
       ...options,
       method,
