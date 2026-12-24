@@ -100,6 +100,16 @@ def calculate_document_coverage(document):
         failed_numbers
     )
 
+    result["detected_notices"] = (
+        Notice.objects.filter(
+            notice_pages__document_page__document=document,
+            notice_pages__document_page__page_number__in=completed_numbers,
+            notice_pages__document_page__processing_status=PageStatus.COMPLETED,
+        )
+        .distinct()
+        .count()
+    )
+
     if document.status == SourceDocument.Status.DOWNLOADED:
 
         result["status"] = Status.DOWNLOADED
