@@ -29,3 +29,29 @@ def execute_mock_company_delivery_task(delivery_id):
     )
 
     return execute_mock_delivery(delivery_id)
+
+
+@shared_task(
+    name="notifications.execute_due_mock_deliveries",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def execute_due_mock_deliveries_task():
+
+    from django.conf import settings
+
+    from notifications.company_delivery_automation import (
+        execute_due_mock_deliveries,
+    )
+
+    if not getattr(
+        settings,
+        "COMPANY_MOCK_DELIVERY_AUTOMATION_ENABLED",
+        False,
+    ):
+        return {
+            "status": "DISABLED",
+            "external_delivery": False,
+        }
+
+    return execute_due_mock_deliveries(limit=100)

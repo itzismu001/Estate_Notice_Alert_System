@@ -116,3 +116,98 @@ class CompanyDeliveryTests(TestCase):
 
         self.delivery.refresh_from_db()
         self.assertEqual(self.delivery.status, "UNKNOWN")
+
+    def test_automatic_mock_delivery(self):
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        self.delivery.recipient_key = "MOCK:TEST"
+        self.delivery.status = "PENDING"
+        self.delivery.save()
+
+        result = execute_due_mock_deliveries()
+
+        self.assertEqual(result["executed"], 1)
+        self.assertFalse(result["external_delivery"])
+
+        self.delivery.refresh_from_db()
+
+        self.assertEqual(self.delivery.status, "MOCK_SENT")
+
+        repeated = execute_due_mock_deliveries()
+
+        self.assertEqual(repeated["executed"], 0)
+
+    def test_automatic_retry_respects_due_time(self):
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        self.delivery.recipient_key = "MOCK:TEST"
+        self.delivery.status = "RETRY_WAIT"
+        self.delivery.attempt_count = 1
+        self.delivery.next_retry_at = (
+            timezone.now() + timedelta(minutes=10)
+        )
+        self.delivery.save()
+
+        result = execute_due_mock_deliveries()
+        self.assertEqual(result["selected"], 0)
+
+        self.delivery.next_retry_at = (
+            timezone.now() - timedelta(minutes=1)
+        )
+        self.delivery.save()
+
+        result = execute_due_mock_deliveries()
+
+        self.assertEqual(result["executed"], 1)
+
+        self.delivery.refresh_from_db()
+
+        self.assertEqual(self.delivery.status, "MOCK_SENT")
+        self.assertEqual(self.delivery.attempt_count, 2)
+
+    def test_automation_excludes_unsafe_deliveries(self):
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        cases = [
+            ("UNKNOWN", "MOCK:TEST", ""),
+            ("CANCELLED", "MOCK:TEST", ""),
+            ("WAITING_CONTACT", "UNASSIGNED", ""),
+            ("PENDING", "REAL:TEST", ""),
+            ("PENDING", "MOCK:TEST", "synthetic-address"),
+        ]
+
+        for status, key, address in cases:
+
+            with self.subTest(status=status, key=key):
+
+                self.delivery.status = status
+                self.delivery.recipient_key = key
+                self.delivery.recipient_address = address
+                self.delivery.save()
+
+                result = execute_due_mock_deliveries()
+
+                self.assertEqual(result["selected"], 0)
+
+    @override_settings(
+        COMPANY_MOCK_DELIVERY_AUTOMATION_ENABLED=False
+    )
+    def test_automation_disabled_by_default(self):
+
+        from notifications.tasks import (
+            execute_due_mock_deliveries_task,
+        )
+
+        result = execute_due_mock_deliveries_task.run()
+
+        self.assertEqual(result["status"], "DISABLED")
+        self.assertFalse(result["external_delivery"])
