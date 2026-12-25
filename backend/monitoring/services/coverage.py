@@ -332,6 +332,8 @@ def calculate_run_coverage(run):
         len(represented_sources) == run.expected_sources
         and all(
             record.status == Status.COMPLETED
+            and record.document_id is not None
+            and record.publication_date == run.monitoring_date
             and record.total_pages > 0
             and record.completed_pages == record.total_pages
             and record.failed_pages == 0

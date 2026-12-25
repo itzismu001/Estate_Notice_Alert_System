@@ -1,15 +1,14 @@
-from django.db.models import Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 
 from documents.models import DocumentPage
-from notices.models import Notice
-
+from notices.models import Notice, NoticePage
 from monitoring.models import MonitoringRunDocument
 
 
 def get_monitorable_notices(run):
     """
-    Return non-rejected notices linked to successfully
-    processed pages of monitored newspapers.
+    Select notices only when every linked page belongs
+    to a monitored document and has completed processing.
     """
 
     document_ids = run.documents.filter(
@@ -20,23 +19,35 @@ def get_monitorable_notices(run):
         document__isnull=False,
     ).values("document_id")
 
+    linked_pages = NoticePage.objects.filter(
+        notice_id=OuterRef("pk"),
+    )
+
+    invalid_pages = linked_pages.filter(
+        ~Q(
+            document_page__document_id__in=Subquery(document_ids)
+        )
+        | ~Q(
+            document_page__processing_status=(
+                DocumentPage.ProcessingStatus.COMPLETED
+            )
+        )
+    )
+
     return (
         Notice.objects.filter(
-            notice_pages__document_page__document_id__in=(
-                Subquery(document_ids)
-            ),
-            notice_pages__document_page__processing_status=(
-                DocumentPage.ProcessingStatus.COMPLETED
-            ),
             status__in=[
                 Notice.Status.NEEDS_REVIEW,
                 Notice.Status.APPROVED,
             ],
         )
+        .filter(
+            Exists(linked_pages),
+            ~Exists(invalid_pages),
+        )
         .prefetch_related(
             "entities",
             "notice_pages",
         )
-        .distinct()
         .order_by("id")
     )
