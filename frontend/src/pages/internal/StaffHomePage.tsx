@@ -5,6 +5,8 @@ import {
   Building2,
   MapPinned,
   UsersRound,
+  Newspaper,
+  FileCheck2,
   RefreshCw,
   LogOut,
   ShieldCheck,
@@ -22,6 +24,7 @@ import logo from '../../assets/estateguard-logo.png'
 import CompanyWorkflow from '../../components/internal/CompanyWorkflow'
 import PropertyWorkflow from '../../components/internal/PropertyWorkflow'
 import ContactManagement from '../../components/internal/ContactManagement'
+import NewspaperWorkspace from '../../components/internal/NewspaperWorkspace'
 import CompanyManagement from '../../components/internal/CompanyManagement'
 
 import './StaffHomePage.css'
@@ -35,7 +38,7 @@ type PageData = {
   results: RecordRow[]
 }
 
-type Section = 'overview' | 'companies' | 'properties' | 'contacts'
+type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices'
 
 type Snapshot = {
   user: StaffUser
@@ -49,6 +52,8 @@ const navigation = [
   { key: 'companies', label: 'Companies', icon: Building2 },
   { key: 'properties', label: 'Properties', icon: MapPinned },
   { key: 'contacts', label: 'Company Contacts', icon: UsersRound },
+  { key: 'newspapers', label: 'Newspapers', icon: Newspaper },
+  { key: 'notices', label: 'Notices', icon: FileCheck2 },
 ] as const
 
 const roleLabels = {
@@ -221,9 +226,13 @@ export default function StaffHomePage() {
     ? snapshot.user.first_name || snapshot.user.username
     : 'EstateGuard'
 
-  const currentData = section === 'overview'
-    ? null
-    : snapshot?.[section]
+  const currentData = (
+    section === 'companies' ||
+    section === 'properties' ||
+    section === 'contacts'
+  )
+    ? snapshot?.[section]
+    : null
 
   const columns = section === 'companies'
     ? companyColumns
@@ -409,6 +418,20 @@ export default function StaffHomePage() {
             <PropertyWorkflow
               user={snapshot.user}
               onChanged={refresh}
+              refreshKey={revision}
+            />
+          )}
+
+          {!error && snapshot && (
+            section === 'newspapers' || section === 'notices'
+          ) && (
+            <NewspaperWorkspace
+              key={section}
+              mode={section}
+              canManage={
+                snapshot.user.role === 'OWNER' ||
+                snapshot.user.role === 'MANAGER'
+              }
               refreshKey={revision}
             />
           )}

@@ -23,6 +23,17 @@ AUTH_VIEWS = frozenset({
 
 
 SECURED_VIEWS = frozenset({
+    ("companies.newspaper_review_api", "InternalNoticeCropView"),
+    ("companies.newspaper_review_api", "InternalNoticeReviewView"),
+    ("companies.newspaper_api", "InternalCollectionListView"),
+    ("companies.newspaper_api", "InternalNewspaperListView"),
+    ("companies.newspaper_api", "InternalNewspaperDetailView"),
+    ("companies.newspaper_api", "InternalNewspaperPagesView"),
+    ("companies.newspaper_api", "InternalNewspaperPageDetailView"),
+    ("companies.newspaper_api", "InternalNewspaperJobsView"),
+    ("companies.newspaper_api", "InternalNoticeListView"),
+    ("companies.newspaper_api", "InternalNoticeDetailView"),
+    ("companies.newspaper_api", "InternalNoticeRelatedView"),
     ("properties.property_draft_api", "PropertyDraftListView"),
     ("properties.property_draft_api", "PropertyDraftDetailView"),
     ("properties.property_draft_api", "PropertyDraftSubmitView"),

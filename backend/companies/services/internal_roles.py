@@ -89,6 +89,7 @@ MANAGER_PERMISSIONS = EMPLOYEE_PERMISSIONS | frozenset({
     # Verified association and matching
     "matching.verify_schedule_associations",
     "monitoring.verify_notice_associations",
+    "notices.change_notice",
     "monitoring.review_propertymatch",
 
     # Operational audit and reporting

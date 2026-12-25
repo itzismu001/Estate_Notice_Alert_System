@@ -66,3 +66,9 @@ urlpatterns += [
         include("properties.property_draft_urls"),
     ),
 ]
+
+from django.urls import include
+
+urlpatterns += [
+    path("", include("companies.newspaper_urls")),
+]
