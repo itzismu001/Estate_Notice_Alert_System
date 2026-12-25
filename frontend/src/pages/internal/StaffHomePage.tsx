@@ -21,6 +21,7 @@ import logo from '../../assets/estateguard-logo.png'
 
 import CompanyWorkflow from '../../components/internal/CompanyWorkflow'
 import PropertyWorkflow from '../../components/internal/PropertyWorkflow'
+import ContactManagement from '../../components/internal/ContactManagement'
 import CompanyManagement from '../../components/internal/CompanyManagement'
 
 import './StaffHomePage.css'
@@ -412,7 +413,18 @@ export default function StaffHomePage() {
             />
           )}
 
-          {!loading && !error && currentData && (
+          {!error && snapshot && section === 'contacts' && (
+            <ContactManagement
+              canManage={
+                snapshot.user.role === 'OWNER' ||
+                snapshot.user.role === 'MANAGER'
+              }
+              onChanged={refresh}
+              refreshKey={revision}
+            />
+          )}
+
+          {!loading && !error && currentData && section !== 'contacts' && (
             <section className="eg-panel">
               <div className="eg-panel-heading">
                 <h2>{currentData.count} records</h2>
