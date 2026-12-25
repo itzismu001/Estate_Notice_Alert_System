@@ -24,3 +24,11 @@ test_files/sample_multiple_notices_scanned.pdf
 
 !test_files/regression_tests/generate_pdf_fixtures.py
 !test_files/regression_tests/run_regression_tests.py
+
+# Deployment secrets and generated runtime files
+deployment/.env*
+!deployment/.env.production.example
+deployment/*.env
+deployment/secrets/
+deployment/backups/
+deployment/runtime/
