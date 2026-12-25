@@ -220,3 +220,208 @@ class RecipientIntegrationTests(TestCase):
 
         self.assertEqual(result["status"], "DISABLED")
         self.assertFalse(result["external_delivery"])
+
+    def test_contact_mock_delivery_both_channels(self):
+
+        from django.test import override_settings
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        self.grant("EMAIL")
+        self.grant("WHATSAPP")
+
+        resolve_company_alert_recipients(self.alert.pk)
+
+        with override_settings(
+            COMPANY_CONTACT_MOCK_ENABLED=True,
+            WHATSAPP_USE_MOCK_PROVIDER=True,
+            WHATSAPP_DELIVERY_ENABLED=False,
+        ):
+            result = execute_due_mock_deliveries()
+            repeated = execute_due_mock_deliveries()
+
+        self.assertEqual(result["executed"], 2)
+        self.assertEqual(repeated["executed"], 0)
+        self.assertFalse(result["external_delivery"])
+
+        deliveries = CompanyAlertDelivery.objects.filter(
+            alert=self.alert,
+            recipient_key__startswith="CONTACT:",
+        )
+
+        self.assertEqual(deliveries.count(), 2)
+
+        for delivery in deliveries:
+            self.assertEqual(delivery.status, "MOCK_SENT")
+            self.assertEqual(delivery.attempt_count, 1)
+            self.assertTrue(
+                delivery.provider_message_id.startswith("mock-")
+            )
+            self.assertIsNone(delivery.delivered_at)
+
+    def test_contact_mock_automatic_retry(self):
+
+        from datetime import timedelta
+        from unittest.mock import patch
+
+        from django.test import override_settings
+        from django.utils import timezone
+
+        from notifications.company_delivery_execution import (
+            MockSubmissionFailure,
+        )
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        self.grant("WHATSAPP")
+        resolve_company_alert_recipients(self.alert.pk)
+
+        delivery = CompanyAlertDelivery.objects.get(
+            alert=self.alert,
+            recipient_key=f"CONTACT:{self.contact.pk}",
+            channel="WHATSAPP",
+        )
+
+        with override_settings(
+            COMPANY_CONTACT_MOCK_ENABLED=True,
+            WHATSAPP_USE_MOCK_PROVIDER=True,
+            WHATSAPP_DELIVERY_ENABLED=False,
+        ):
+
+            with patch(
+                "notifications.company_delivery_execution."
+                "simulate_mock_submission",
+                side_effect=MockSubmissionFailure,
+            ):
+                execute_due_mock_deliveries()
+
+            delivery.refresh_from_db()
+
+            self.assertEqual(delivery.status, "RETRY_WAIT")
+            self.assertEqual(delivery.attempt_count, 1)
+            self.assertIsNotNone(delivery.next_retry_at)
+
+            early = execute_due_mock_deliveries()
+
+            self.assertEqual(early["executed"], 0)
+
+            CompanyAlertDelivery.objects.filter(
+                pk=delivery.pk
+            ).update(
+                next_retry_at=timezone.now()
+                - timedelta(seconds=1)
+            )
+
+            result = execute_due_mock_deliveries()
+
+        delivery.refresh_from_db()
+
+        self.assertEqual(result["executed"], 1)
+        self.assertEqual(delivery.status, "MOCK_SENT")
+        self.assertEqual(delivery.attempt_count, 2)
+
+    def test_withdrawal_blocks_mock_execution(self):
+
+        from django.test import override_settings
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        consent = self.grant("WHATSAPP")
+
+        resolve_company_alert_recipients(self.alert.pk)
+
+        self.change(
+            "WITHDRAWN",
+            consent.revision,
+            "WHATSAPP",
+        )
+
+        with override_settings(
+            COMPANY_CONTACT_MOCK_ENABLED=True,
+            WHATSAPP_USE_MOCK_PROVIDER=True,
+            WHATSAPP_DELIVERY_ENABLED=False,
+        ):
+            result = execute_due_mock_deliveries()
+
+        delivery = CompanyAlertDelivery.objects.get(
+            alert=self.alert,
+            recipient_key=f"CONTACT:{self.contact.pk}",
+            channel="WHATSAPP",
+        )
+
+        self.assertEqual(result["executed"], 0)
+        self.assertEqual(delivery.status, "CANCELLED")
+        self.assertEqual(delivery.attempt_count, 0)
+
+    def test_contact_mock_disabled_by_default(self):
+
+        from django.test import override_settings
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        self.grant("WHATSAPP")
+        resolve_company_alert_recipients(self.alert.pk)
+
+        with override_settings(
+            COMPANY_CONTACT_MOCK_ENABLED=False,
+            WHATSAPP_USE_MOCK_PROVIDER=True,
+            WHATSAPP_DELIVERY_ENABLED=False,
+        ):
+            result = execute_due_mock_deliveries()
+
+        self.assertEqual(result["executed"], 0)
+
+    def test_contact_mock_retry_exhaustion(self):
+
+        from unittest.mock import patch
+        from django.test import override_settings
+
+        from notifications.company_delivery_execution import (
+            MockSubmissionFailure,
+        )
+
+        from notifications.company_delivery_automation import (
+            execute_due_mock_deliveries,
+        )
+
+        self.grant("WHATSAPP")
+        resolve_company_alert_recipients(self.alert.pk)
+
+        delivery = CompanyAlertDelivery.objects.get(
+            alert=self.alert,
+            recipient_key=f"CONTACT:{self.contact.pk}",
+            channel="WHATSAPP",
+        )
+
+        CompanyAlertDelivery.objects.filter(
+            pk=delivery.pk
+        ).update(max_attempts=1)
+
+        with override_settings(
+            COMPANY_CONTACT_MOCK_ENABLED=True,
+            WHATSAPP_USE_MOCK_PROVIDER=True,
+            WHATSAPP_DELIVERY_ENABLED=False,
+        ):
+            with patch(
+                "notifications.company_delivery_execution."
+                "simulate_mock_submission",
+                side_effect=MockSubmissionFailure,
+            ):
+                execute_due_mock_deliveries()
+
+            repeated = execute_due_mock_deliveries()
+
+        delivery.refresh_from_db()
+
+        self.assertEqual(delivery.status, "FAILED")
+        self.assertEqual(delivery.attempt_count, 1)
+        self.assertIsNone(delivery.next_retry_at)
+        self.assertEqual(repeated["executed"], 0)

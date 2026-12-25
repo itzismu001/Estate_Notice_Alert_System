@@ -42,12 +42,26 @@ def execute_due_mock_deliveries(*, limit=100):
     try:
         now = timezone.now()
 
+        eligible_recipients = Q(
+            recipient_key__startswith="MOCK:",
+            recipient_address="",
+            channel="WHATSAPP",
+        )
+
+        if getattr(
+            settings,
+            "COMPANY_CONTACT_MOCK_ENABLED",
+            False,
+        ):
+            eligible_recipients |= Q(
+                recipient_key__startswith="CONTACT:",
+                channel__in=["WHATSAPP", "EMAIL"],
+            )
+
         ids = list(
             CompanyAlertDelivery.objects.filter(
-                recipient_key__startswith="MOCK:",
-                recipient_address="",
+                eligible_recipients,
                 alert__status="ACTIVE",
-                channel="WHATSAPP",
             ).filter(
                 Q(
                     status="PENDING",
