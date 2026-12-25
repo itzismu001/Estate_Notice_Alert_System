@@ -7,10 +7,13 @@ from django.views.decorators.csrf import csrf_protect
 
 from rest_framework import serializers, status
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.permissions import AllowAny, BasePermission
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
+
+from companies.internal_permissions import IsInternalMember
+from companies.services.internal_roles import get_internal_role
 
 
 class InternalLoginThrottle(AnonRateThrottle):
@@ -23,22 +26,6 @@ class InternalCSRFThrottle(AnonRateThrottle):
 
     scope = "internal_csrf"
     rate = "60/min"
-
-
-class IsActiveStaff(BasePermission):
-
-    message = "An active staff account is required."
-
-    def has_permission(self, request, view):
-
-        user = request.user
-
-        return bool(
-            user
-            and user.is_authenticated
-            and user.is_active
-            and user.is_staff
-        )
 
 
 class InternalLoginSerializer(serializers.Serializer):
@@ -62,6 +49,7 @@ def staff_profile(user):
         "last_name": user.last_name,
         "is_staff": user.is_staff,
         "is_superuser": user.is_superuser,
+        "role": get_internal_role(user),
     }
 
 
@@ -107,11 +95,7 @@ class InternalLoginView(APIView):
             **serializer.validated_data,
         )
 
-        if (
-            user is None
-            or not user.is_active
-            or not user.is_staff
-        ):
+        if get_internal_role(user) is None:
             return private_response(
                 {"error": "Invalid login credentials."},
                 status.HTTP_401_UNAUTHORIZED,
@@ -120,7 +104,7 @@ class InternalLoginView(APIView):
         login(request, user)
 
         return private_response({
-            "message": "Administrator login successful.",
+            "message": "Internal login successful.",
             "user": staff_profile(user),
             "csrf_token": get_token(request),
         })
@@ -129,7 +113,7 @@ class InternalLoginView(APIView):
 class InternalProfileView(APIView):
 
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsActiveStaff]
+    permission_classes = [IsInternalMember]
 
     def get(self, request):
 
@@ -143,7 +127,7 @@ class InternalProfileView(APIView):
 class InternalLogoutView(APIView):
 
     authentication_classes = [SessionAuthentication]
-    permission_classes = [IsActiveStaff]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
 

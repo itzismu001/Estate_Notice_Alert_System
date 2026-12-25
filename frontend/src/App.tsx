@@ -11,6 +11,7 @@ import { staffAuthApi } from './api/staffAuth'
 import ProtectedRoute from './routes/ProtectedRoute'
 import StaffLoginPage from './pages/internal/StaffLoginPage'
 import StaffHomePage from './pages/internal/StaffHomePage'
+import StaffRegisterPage from './pages/internal/StaffRegisterPage'
 
 export default function App() {
   return (
@@ -25,6 +26,11 @@ export default function App() {
           <Route
             path="/login"
             element={<StaffLoginPage />}
+          />
+
+          <Route
+            path="/register"
+            element={<StaffRegisterPage />}
           />
 
           <Route element={<ProtectedRoute />}>

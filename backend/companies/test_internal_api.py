@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
+from companies.services.internal_roles import MANAGER_GROUP
 from rest_framework.test import APITestCase, APIClient
 
 from companies.models import Company, CompanyMembership
@@ -28,6 +29,12 @@ class InternalCompanyAPITests(APITestCase):
             password="TestPassword123!",
             is_staff=True,
         )
+
+        group, _ = Group.objects.get_or_create(
+            name=MANAGER_GROUP
+        )
+
+        self.staff.groups.add(group)
 
         self.payload = {
             "company_code": "cmp001",

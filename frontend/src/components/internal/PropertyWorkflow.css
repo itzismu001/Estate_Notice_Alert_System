@@ -1,0 +1,163 @@
+.pw-workflow fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.pw-section {
+  margin-top: 26px;
+  padding-top: 22px;
+  border-top: 1px solid #e2e8ef;
+}
+
+.pw-section h3 {
+  margin: 0 0 18px;
+  color: #203748;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.pw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+}
+
+.pw-field {
+  display: grid;
+  gap: 8px;
+  color: #304858;
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.pw-workflow input,
+.pw-workflow select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 14px;
+  min-height: 44px;
+  border: 1px solid #d7e2eb;
+  border-radius: 9px;
+  background: white;
+  color: #203748;
+  font: inherit;
+}
+
+.pw-workflow input:focus,
+.pw-workflow select:focus {
+  outline: 2px solid #b4dfe3;
+  border-color: #246f78;
+}
+
+.pw-workflow input:disabled,
+.pw-workflow select:disabled,
+.pw-workflow input[readonly] {
+  background: #f3f7fa;
+  color: #304858;
+  opacity: 1;
+}
+
+.pw-workflow button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.pw-identifier {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.pw-upload {
+  margin-top: 18px;
+  border: 1px dashed #9ebdc5;
+  background: #f5fafb;
+  border-radius: 12px;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #246f78;
+  text-align: center;
+}
+
+.pw-upload input {
+  max-width: 420px;
+}
+
+.pw-upload small,
+.pw-help {
+  color: #687e90;
+  font-size: 13px;
+}
+
+.pw-document {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e2e8ef;
+  border-radius: 9px;
+  margin-top: 12px;
+  color: #246f78;
+}
+
+.pw-document > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pw-document strong,
+.pw-document small {
+  display: block;
+  color: #304858;
+}
+
+.pw-document small {
+  margin-top: 4px;
+  color: #687e90;
+}
+
+.pw-document a {
+  color: #246f78;
+}
+
+.pw-history {
+  display: grid;
+  gap: 6px;
+  padding: 14px 18px;
+  border-left: 3px solid #8dbcc1;
+  margin-bottom: 14px;
+  background: #f6f9fc;
+  border-radius: 0 9px 9px 0;
+  color: #304858;
+  overflow-wrap: anywhere;
+}
+
+.pw-history span,
+.pw-history small {
+  font-size: 12px;
+  color: #687e90;
+}
+
+.pw-history p {
+  margin: 4px 0 0;
+}
+
+@media (max-width: 700px) {
+  .pw-grid,
+  .pw-identifier {
+    grid-template-columns: 1fr;
+  }
+
+  .pw-document {
+    flex-wrap: wrap;
+  }
+}

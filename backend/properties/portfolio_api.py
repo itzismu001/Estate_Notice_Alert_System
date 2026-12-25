@@ -5,10 +5,16 @@ from rest_framework import generics, permissions, serializers
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from companies.models import Company
+from companies.internal_permissions import (
+    has_internal_permission,
+    IsInternalManager,
+)
+from companies.services.internal_roles import get_internal_role, ROLE_OWNER
 from notices.customer_permissions import IsActiveCustomer
 from notices.api_throttles import CustomerDetailThrottle, CustomerSearchThrottle
 from .models import Property
@@ -31,12 +37,19 @@ class StaffLimit(UserRateThrottle):
 class StaffAccess(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
-        if not (user.is_authenticated and user.is_active and user.is_staff):
+
+        if get_internal_role(user) is None:
             return False
+
         needed = list(view.read_permissions)
+
         if request.method not in permissions.SAFE_METHODS:
             needed.extend(view.write_permissions)
-        return user.has_perms(needed)
+
+        return bool(needed) and all(
+            has_internal_permission(user, permission)
+            for permission in needed
+        )
 
 
 class StaffEndpoint:
@@ -70,6 +83,16 @@ class Companies(StaffEndpoint, generics.ListCreateAPIView):
 
 
 class Properties(StaffEndpoint, generics.ListCreateAPIView):
+
+    def post(self, request, *args, **kwargs):
+
+        if get_internal_role(request.user) != ROLE_OWNER:
+            raise PermissionDenied(
+                "Use the property registration approval workflow."
+            )
+
+        return super().post(request, *args, **kwargs)
+
     write_permissions = ("properties.add_property", "properties.add_propertyidentifier")
     queryset = Property.objects.select_related("company").prefetch_related(
         "identifiers"
@@ -98,6 +121,8 @@ class PropertyDetail(StaffEndpoint, generics.RetrieveUpdateAPIView):
 
 
 class Monitoring(StaffEndpoint, APIView):
+    permission_classes = [StaffAccess, IsInternalManager]
+
     def post(self, request, pk, action):
         change = {"activate": activate_property_monitoring, "pause": pause_property_monitoring}
         try:

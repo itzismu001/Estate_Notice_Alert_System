@@ -572,3 +572,277 @@ class CompanyContactConsentHistory(models.Model):
     def __str__(self):
 
         return f"Consent {self.consent_id} - {self.action}"
+
+
+class InternalAccountInvitation(models.Model):
+    """Single-use invitation for an internal EstateGuard account."""
+
+    email = models.EmailField(max_length=254)
+
+    token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        editable=False,
+    )
+
+    group = models.ForeignKey(
+        "auth.Group",
+        on_delete=models.PROTECT,
+        related_name="internal_account_invitations",
+    )
+
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="issued_internal_invitations",
+    )
+
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    expires_at = models.DateTimeField()
+
+    used_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    used_by = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="accepted_internal_invitation",
+    )
+
+    revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    revoked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="revoked_internal_invitations",
+    )
+
+    class Meta:
+        db_table = "internal_account_invitations"
+
+        ordering = ["-issued_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower("email"),
+                condition=models.Q(
+                    used_at__isnull=True,
+                    revoked_at__isnull=True,
+                ),
+                name="unique_open_internal_invite_email",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        used_at__isnull=True,
+                        used_by__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        used_at__isnull=False,
+                        used_by__isnull=False,
+                    )
+                ),
+                name="internal_invite_used_pair",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        revoked_at__isnull=True,
+                        revoked_by__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        revoked_at__isnull=False,
+                        revoked_by__isnull=False,
+                    )
+                ),
+                name="internal_invite_revoked_pair",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(used_at__isnull=True)
+                    |
+                    models.Q(revoked_at__isnull=True)
+                ),
+                name="internal_invite_terminal_state",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    expires_at__gt=models.F("issued_at")
+                ),
+                name="internal_invite_valid_expiry",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Internal invitation #{self.pk}"
+
+
+class CompanyRegistrationDraft(models.Model):
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        SUBMITTED = "SUBMITTED", "Submitted"
+        RETURNED = "RETURNED", "Returned"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+
+    payload = models.JSONField(default=dict)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+    )
+
+    revision = models.PositiveIntegerField(default=1)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="company_registration_drafts",
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="company_registration_reviews",
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    review_reason = models.TextField(blank=True)
+
+    approved_company = models.OneToOneField(
+        Company,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registration_draft",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "company_registration_drafts"
+
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(revision__gt=0),
+                name="company_draft_positive_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        "DRAFT",
+                        "SUBMITTED",
+                        "RETURNED",
+                        "APPROVED",
+                        "REJECTED",
+                    ]
+                ),
+                name="company_draft_valid_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        status="APPROVED",
+                        approved_company__isnull=False,
+                    )
+                    |
+                    (
+                        ~models.Q(status="APPROVED")
+                        & models.Q(
+                            approved_company__isnull=True
+                        )
+                    )
+                ),
+                name="company_draft_approved_result",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        reviewed_by__isnull=True,
+                        reviewed_at__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        reviewed_by__isnull=False,
+                        reviewed_at__isnull=False,
+                    )
+                ),
+                name="company_draft_review_pair",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Company registration draft #{self.pk}"
+
+
+class CompanyRegistrationHistory(models.Model):
+
+    draft = models.ForeignKey(
+        CompanyRegistrationDraft,
+        on_delete=models.PROTECT,
+        related_name="history",
+    )
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="company_draft_actions",
+    )
+
+    action = models.CharField(max_length=20)
+
+    previous_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    new_status = models.CharField(max_length=20)
+
+    revision = models.PositiveIntegerField()
+
+    payload_snapshot = models.JSONField(default=dict)
+
+    reason = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "company_registration_history"
+
+        ordering = ["revision"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["draft", "revision"],
+                name="unique_company_draft_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gt=0),
+                name="company_history_positive_revision",
+            ),
+        ]

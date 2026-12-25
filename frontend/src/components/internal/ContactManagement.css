@@ -1,0 +1,162 @@
+.ct-management fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ct-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.ct-filters form {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ct-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.ct-grid label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #304858;
+}
+
+.ct-management input:not([type="checkbox"]),
+.ct-management select,
+.ct-management textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #d7e2eb;
+  border-radius: 9px;
+  font: inherit;
+  background: #fff;
+  color: #203748;
+}
+
+.ct-management input:focus,
+.ct-management select:focus,
+.ct-management textarea:focus {
+  outline: 2px solid #b4dfe3;
+}
+
+.ct-management input:disabled,
+.ct-management select:disabled,
+.ct-management textarea:disabled {
+  background: #f3f7fa;
+  color: #304858;
+  opacity: 1;
+}
+
+.ct-management button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.ct-muted {
+  display: block;
+  margin-top: 6px;
+  color: #687e90;
+  overflow-wrap: anywhere;
+}
+
+.ct-section {
+  border-top: 1px solid #e2e8ef;
+  padding-top: 22px;
+  margin-top: 24px;
+}
+
+.ct-section h3 {
+  color: #203748;
+  font-size: 16px;
+  margin: 0 0 14px;
+}
+
+.ct-help {
+  color: #687e90;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ct-consent-card {
+  border: 1px solid #d7e2eb;
+  border-radius: 12px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+
+.ct-consent-card h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #246f78;
+}
+
+.ct-consent-card .cw-status {
+  margin: 4px 6px 4px 0;
+}
+
+.ct-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.ct-history {
+  display: grid;
+  gap: 6px;
+  border-left: 3px solid #8dbcc1;
+  border-radius: 0 9px 9px 0;
+  background: #f5f8fc;
+  padding: 15px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+  color: #304858;
+}
+
+.ct-history small {
+  color: #687e90;
+}
+
+.ct-history p {
+  margin: 4px 0 0;
+}
+
+.ct-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 18px 0;
+  color: #304858;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ct-confirm input {
+  accent-color: #246f78;
+  margin-top: 3px;
+}
+
+@media (max-width: 700px) {
+  .ct-grid,
+  .ct-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .ct-filters form {
+    flex-wrap: wrap;
+  }
+}

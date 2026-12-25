@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
+from companies.services.internal_roles import MANAGER_GROUP
 
 from rest_framework.test import APITestCase, APIClient
 
@@ -37,6 +38,12 @@ class ContactAPITests(APITestCase):
             username="contact_api_staff",
             is_staff=True,
         )
+
+        group, _ = Group.objects.get_or_create(
+            name=MANAGER_GROUP
+        )
+
+        cls.staff.groups.add(group)
 
         cls.company = Company.objects.create(
             company_code="APICONTACT001",

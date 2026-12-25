@@ -10,6 +10,8 @@ from rest_framework.permissions import DjangoModelPermissions
 from rest_framework.validators import UniqueValidator
 
 from companies.models import Company
+from companies.services.internal_roles import get_internal_role
+from companies.internal_permissions import has_internal_permission
 
 
 class InternalCompanyPermission(DjangoModelPermissions):
@@ -25,15 +27,23 @@ class InternalCompanyPermission(DjangoModelPermissions):
 
         user = request.user
 
-        if not (
-            user
-            and user.is_authenticated
-            and user.is_active
-            and user.is_staff
-        ):
+        if get_internal_role(user) is None:
             return False
 
-        return super().has_permission(request, view)
+        if request.method not in self.perms_map:
+            return False
+
+        queryset = view.get_queryset()
+
+        required = self.get_required_permissions(
+            request.method,
+            queryset.model,
+        )
+
+        return bool(required) and all(
+            has_internal_permission(user, permission)
+            for permission in required
+        )
 
 
 class CompanyCodeField(serializers.CharField):
