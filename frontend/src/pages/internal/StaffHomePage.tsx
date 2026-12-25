@@ -25,6 +25,10 @@ import CompanyWorkflow from '../../components/internal/CompanyWorkflow'
 import PropertyWorkflow from '../../components/internal/PropertyWorkflow'
 import ContactManagement from '../../components/internal/ContactManagement'
 import NewspaperWorkspace from '../../components/internal/NewspaperWorkspace'
+import AlertWorkspace from '../../components/internal/AlertWorkspace'
+import { Bell as AlertIcon } from 'lucide-react'
+import MonitoringWorkspace from '../../components/internal/MonitoringWorkspace'
+import { Activity as MonitoringIcon } from 'lucide-react'
 import MatchingWorkspace from '../../components/internal/MatchingWorkspace'
 import { GitCompareArrows as MatchIcon } from 'lucide-react'
 import CompanyManagement from '../../components/internal/CompanyManagement'
@@ -40,7 +44,7 @@ type PageData = {
   results: RecordRow[]
 }
 
-type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices' | 'matches'
+type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices' | 'matches' | 'monitoring' | 'alerts'
 
 type Snapshot = {
   user: StaffUser
@@ -56,6 +60,8 @@ const navigation = [
   { key: 'contacts', label: 'Company Contacts', icon: UsersRound },
   { key: 'newspapers', label: 'Newspapers', icon: Newspaper },
   { key: 'matches', label: 'Property Matches', icon: MatchIcon },
+  { key: 'monitoring', label: 'Monitoring', icon: MonitoringIcon },
+  { key: 'alerts', label: 'Company Alerts', icon: AlertIcon },
   { key: 'notices', label: 'Notices', icon: FileCheck2 },
 ] as const
 
@@ -437,6 +443,17 @@ export default function StaffHomePage() {
               }
               refreshKey={revision}
             />
+          )}
+
+          {!error && snapshot && section === 'alerts' && (
+            <AlertWorkspace
+              role={snapshot.user.role}
+              refreshKey={revision}
+            />
+          )}
+
+          {!error && snapshot && section === 'monitoring' && (
+            <MonitoringWorkspace refreshKey={revision} />
           )}
 
           {!error && snapshot && section === 'matches' && (

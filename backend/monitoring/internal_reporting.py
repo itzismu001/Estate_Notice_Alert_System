@@ -282,3 +282,69 @@ class InternalCompanyDeliveriesView(InternalReportingView):
 class InternalReevaluationsView(InternalReportingView):
     def get(self, request):
         return internal_reevaluations(request)
+
+
+class InternalMonitoringRunListView(InternalReportingView):
+
+    def get(self, request):
+
+        from monitoring.models import MonitoringRun
+
+        require_permissions(
+            request.user,
+            "monitoring.view_monitoringrun",
+            "monitoring.view_monitoringschedule",
+        )
+
+        runs = MonitoringRun.objects.order_by(
+            "-monitoring_date", "-pk"
+        )
+
+        return paginated_response(
+            request,
+            runs,
+            [
+                "id",
+                "schedule__name",
+                "monitoring_date",
+                "status",
+                "expected_sources",
+                "total_documents",
+                "completed_documents",
+                "failed_documents",
+                "total_properties",
+                "processed_properties",
+                "total_candidates",
+                "started_at",
+                "completed_at",
+            ],
+        )
+
+
+class InternalMonitoringScheduleListView(InternalReportingView):
+
+    def get(self, request):
+
+        from monitoring.models import MonitoringSchedule
+
+        require_permissions(
+            request.user,
+            "monitoring.view_monitoringschedule",
+        )
+
+        schedules = MonitoringSchedule.objects.order_by(
+            "name", "pk"
+        )
+
+        return paginated_response(
+            request,
+            schedules,
+            [
+                "id",
+                "name",
+                "monitoring_time",
+                "timezone",
+                "is_enabled",
+                "updated_at",
+            ],
+        )

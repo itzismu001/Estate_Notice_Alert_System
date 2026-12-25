@@ -87,3 +87,17 @@ urlpatterns += [
         name="internal-reevaluations",
     ),
 ]
+
+
+urlpatterns += [
+    path(
+        "internal/runs/",
+        internal_reporting.InternalMonitoringRunListView.as_view(),
+        name="internal-monitoring-runs",
+    ),
+    path(
+        "internal/schedules/",
+        internal_reporting.InternalMonitoringScheduleListView.as_view(),
+        name="internal-monitoring-schedules",
+    ),
+]
