@@ -81,3 +81,28 @@ def coordinate_recovery_task():
             False,
         )
     )
+
+
+@shared_task(
+    name="monitoring.execute_periodic_reevaluation",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def execute_periodic_reevaluation_task():
+
+    from django.conf import settings
+    from monitoring.services.reevaluation_automation import (
+        execute_periodic_reevaluation,
+    )
+
+    if not getattr(
+        settings,
+        "MONITORING_REEVALUATION_ENABLED",
+        False,
+    ):
+        return {
+            "status": "DISABLED",
+            "automatic_alert_allowed": False,
+        }
+
+    return execute_periodic_reevaluation(limit=100)

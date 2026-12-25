@@ -825,3 +825,90 @@ class AlertHistory(models.Model):
     class Meta:
         db_table = "monitoring_alert_history"
         ordering = ["-created_at"]
+
+
+class MonitoringReevaluation(models.Model):
+
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        RUNNING = "RUNNING", "Running"
+        COMPLETED = "COMPLETED", "Completed"
+        BLOCKED = "BLOCKED", "Blocked"
+        FAILED = "FAILED", "Failed"
+
+    monitoring_result = models.ForeignKey(
+        MonitoringResult,
+        on_delete=models.PROTECT,
+        related_name="reevaluations",
+    )
+
+    notice = models.ForeignKey(
+        "notices.Notice",
+        on_delete=models.PROTECT,
+        related_name="monitoring_reevaluations",
+    )
+
+    association_review = models.ForeignKey(
+        "matching.ScheduleAssociationReview",
+        on_delete=models.PROTECT,
+        related_name="monitoring_reevaluations",
+    )
+
+    match = models.ForeignKey(
+        "matching.PropertyMatch",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="reevaluations",
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+        db_index=True,
+    )
+
+    outcome = models.JSONField(default=dict, blank=True)
+
+    attempt_count = models.PositiveIntegerField(default=0)
+
+    error_message = models.TextField(blank=True)
+
+    started_at = models.DateTimeField(null=True, blank=True)
+
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "monitoring_reevaluations"
+
+        ordering = ["created_at", "pk"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    "monitoring_result",
+                    "notice",
+                    "association_review",
+                ],
+                name="unique_monitor_reevaluation",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["status", "created_at"],
+                name="monitor_reeval_status_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Result {self.monitoring_result_id} | "
+            f"Notice {self.notice_id} | "
+            f"{self.status}"
+        )

@@ -251,3 +251,40 @@ class AlertHistoryAdmin(MonitoringHistoryAdmin):
     )
 
     actions = None
+
+
+from monitoring.models import MonitoringReevaluation
+
+
+@admin.register(MonitoringReevaluation)
+class MonitoringReevaluationAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "id",
+        "monitoring_result",
+        "notice",
+        "association_review",
+        "status",
+        "attempt_count",
+        "created_at",
+        "completed_at",
+    )
+
+    list_filter = ("status", "created_at")
+
+    search_fields = (
+        "monitoring_result__property__property_code",
+        "notice__title",
+        "error_message",
+    )
+
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
