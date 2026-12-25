@@ -31,8 +31,11 @@ def review_property_match(
         is_staff=True,
     ).first()
 
-    if not user or not user.has_perm(
-        "monitoring.review_propertymatch"
+    from companies.internal_permissions import has_internal_permission
+
+    if not user or not has_internal_permission(
+        user,
+        "monitoring.review_propertymatch",
     ):
         raise PermissionDenied
 
@@ -96,7 +99,7 @@ def review_property_match(
 
     if decision == "CONFIRMED":
 
-        if match.match_level == "CONFLICT":
+        if match.match_level == PropertyMatch.MatchLevel.CONFLICT:
             raise ValidationError(
                 "Conflicting property matches cannot be confirmed. "
                 "Resolve the conflicting evidence first."

@@ -138,3 +138,63 @@ created_at, updated_at.
 Conflicting matches are blocked from confirmation and alert generation. Invalid active alerts are withdrawn and pending deliveries cancelled when revalidated.
 
 Full combined regression: 2,236/2,236 passed.
+
+## Match review request
+
+POST /api/v1/internal/property-matches/{id}/review/
+
+Request fields:
+
+- decision: CONFIRMED, REJECTED or NEEDS_INFORMATION
+- expected_status: PENDING_REVIEW or NEEDS_INFORMATION
+- remarks: mandatory, maximum 2000 characters
+- confirm: true required for CONFIRMED
+
+Successful response fields:
+
+- match_id
+- review_status
+- history_id
+- alert_id
+- delivery_id
+- automatic_alert_allowed
+
+Conflicting matches cannot be confirmed.
+Duplicate and stale review requests are rejected.
+Employee accounts cannot confirm matches even when
+review permissions are assigned directly.
+
+The delivery_id may reference the initial waiting-contact
+record. Use the company deliveries API for actual
+recipient delivery statuses.
+
+## Summary response
+
+Manager and Owner summary response keys:
+
+- monitoring
+- results
+- coverage
+- match_reviews
+- alerts
+- deliveries
+- disclaimer
+
+Employees use overview/ instead of summary/.
+
+## P32 final integration
+
+The combined implementation includes nine reporting endpoints,
+including monitoring schedules.
+
+Employees may access operational reporting and monitoring overview.
+Detailed summaries and notification delivery reports are restricted
+to Managers and System Owners.
+
+Service-level authorization prevents Employee match confirmation
+even when permissions are assigned directly.
+
+Populated end-to-end workflow tests are included.
+Final combined regression validation is pending.
+
+Real notification delivery remains disabled.
