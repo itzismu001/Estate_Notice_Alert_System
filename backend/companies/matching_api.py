@@ -277,7 +277,7 @@ class MatchReviewSerializer(serializers.Serializer):
     )
 
     remarks = serializers.CharField(
-        max_length=5000,
+        max_length=2000,
         allow_blank=False,
         trim_whitespace=True,
     )

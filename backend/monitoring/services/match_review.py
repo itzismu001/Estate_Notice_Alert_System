@@ -46,6 +46,11 @@ def review_property_match(
     if not isinstance(remarks, str) or not remarks.strip():
         raise ValidationError("Review remarks are required")
 
+    if len(remarks.strip()) > 2000:
+        raise ValidationError(
+            "Review remarks cannot exceed 2000 characters"
+        )
+
     identity = PropertyMatch.objects.get(pk=match_id)
 
     property = Property.objects.select_for_update().get(
@@ -154,6 +159,7 @@ def review_property_match(
     )
 
     alert_id = None
+    delivery_id = None
 
     if decision == "CONFIRMED":
         from monitoring.services.alerts import generate_company_alert
@@ -161,8 +167,23 @@ def review_property_match(
         alert_result = generate_company_alert(match.pk)
         alert_id = alert_result["alert_id"]
 
+        from notifications.company_delivery import (
+            queue_company_alert,
+        )
+
+        delivery_result = queue_company_alert(alert_id)
+        delivery_id = delivery_result["delivery_id"]
+
+        from notifications.company_recipient_resolution import (
+            resolve_company_alert_recipients,
+        )
+
+        resolve_company_alert_recipients(alert_id)
+
+
     return {
         "alert_id": alert_id,
+        "delivery_id": delivery_id,
         "match_id": match.pk,
         "review_status": match.review_status,
         "history_id": history.pk,

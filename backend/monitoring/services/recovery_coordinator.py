@@ -13,7 +13,11 @@ RECOVERY_COMMANDS = (
     "recover_abandoned_collections",
     "recover_collection_dispatches",
     "recover_abandoned_jobs",
+    "recover_interrupted_dispatches",
     "recover_dispatches",
+    "recover_submitted_dispatches",
+    "recover_company_deliveries",
+    "recover_reevaluations",
 )
 
 
@@ -48,14 +52,23 @@ def coordinate_recovery(*, apply=False):
             try:
                 call_command(
                     command,
-                    apply=apply,
+                    apply=(
+                        apply
+                        and command != "recover_submitted_dispatches"
+                    ),
                     stdout=output,
                     limit=50,
                 )
 
-                report["operations"][command] = json.loads(
-                    output.getvalue()
-                )
+                operation = json.loads(output.getvalue())
+                report["operations"][command] = operation
+
+                if operation.get("errors"):
+                    report["status"] = "PARTIAL"
+                    report["errors"].append({
+                        "command": command,
+                        "error": "Recovery operations reported errors",
+                    })
 
             except Exception as error:
                 logger.exception("Recovery command failed: %s", command)
@@ -66,7 +79,7 @@ def coordinate_recovery(*, apply=False):
                 })
 
                 report["status"] = "PARTIAL"
-                break
+                continue
 
         return report
 

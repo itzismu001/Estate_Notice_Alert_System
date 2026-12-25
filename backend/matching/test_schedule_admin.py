@@ -8,7 +8,14 @@ from matching.models import ScheduleAssociationReview as Review
 class ScheduleAdminTests(TestCase):
     def setUp(self):
         fixtures.VerifiedAssociationTests.setUp(self)
-        self.client.force_login(self.user)
+
+        self.admin_owner = get_user_model().objects.create_user(
+            username="schedule_admin_owner",
+            is_staff=True,
+            is_superuser=True,
+        )
+
+        self.client.force_login(self.admin_owner)
         self.url = reverse("admin:matching_schedule_review", args=[self.notice.pk])
         self.queue = reverse("admin:matching_scheduleassociationreview_changelist")
 
@@ -37,14 +44,20 @@ class ScheduleAdminTests(TestCase):
     def test_permission(self):
         other = get_user_model().objects.create_user(username="unauthorized", is_staff=True)
         data = self.payload()
-        self.client.force_login(other)
-        self.assertEqual(self.client.get(self.queue).status_code, 403)
-        self.assertEqual(self.client.post(self.url, data).status_code, 403)
+        for account in (other, self.user):
+            self.client.force_login(account)
+            self.assertEqual(
+                self.client.get(self.queue).status_code, 403
+            )
+            self.assertEqual(
+                self.client.post(self.url, data).status_code, 403
+            )
+
         self.assertFalse(Review.objects.exists())
 
     def test_csrf(self):
         client = Client(enforce_csrf_checks=True)
-        client.force_login(self.user)
+        client.force_login(self.admin_owner)
         self.assertEqual(client.post(self.url, self.payload()).status_code, 403)
 
     def test_missing_field(self):

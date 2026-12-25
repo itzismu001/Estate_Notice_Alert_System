@@ -41,7 +41,9 @@ def finalize_monitoring_run(run_id):
         matches__isnull=False
     ).values("matches").distinct().count()
 
-    run.total_documents = run.documents.count()
+    run.total_documents = run.documents.filter(
+        document__isnull=False,
+    ).count()
 
     run.completed_documents = run.documents.filter(
         status="COMPLETED"

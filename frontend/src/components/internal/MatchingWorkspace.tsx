@@ -572,7 +572,7 @@ export default function MatchingWorkspace({
                     id="mw-remarks"
                     value={remarks}
                     onChange={event => setRemarks(event.target.value)}
-                    maxLength={5000}
+                    maxLength={2000}
                     placeholder="Record the reason for your decision"
                     disabled={busy}
                   />

@@ -16,6 +16,10 @@ from monitoring.services.match_provenance import (
     is_match_provenance_current,
 )
 
+from monitoring.services.alert_messages import (
+    build_alert_message,
+)
+
 
 @transaction.atomic
 def generate_company_alert(match_id):
@@ -106,13 +110,11 @@ def generate_company_alert(match_id):
         defaults={
             "company": company,
             "review": review,
-            "title": "Property notice match confirmed",
-            "message": (
-                f"A public notice associated with property "
-                f"{prop.property_code} has been reviewed "
-                "and confirmed by an administrator. "
-                "Please inspect the original notice and "
-                "seek appropriate legal advice."
+            **build_alert_message(
+                company=company,
+                property=prop,
+                notice=notice,
+                match=match,
             ),
         },
     )

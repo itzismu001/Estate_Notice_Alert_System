@@ -448,6 +448,15 @@ def run(
                 < DOWNLOAD_TIMEOUT_SECONDS
             ):
 
+                if (
+                    processing_started
+                    and not processing_finished
+                    and time.monotonic() - last_progress_time > 180
+                ):
+                    raise TimeoutError(
+                        "Newspaper page generation stalled for 180 seconds."
+                    )
+
                 if page.is_closed():
                     raise RuntimeError(
                         "The newspaper tab closed before processing completed."

@@ -44,3 +44,33 @@ CELERY_BEAT_SCHEDULE["phase1-validate-alerts"] = {
         "expires": 540,
     },
 }
+
+
+CELERY_BEAT_SCHEDULE["phase1-monitoring-reevaluation"] = {
+    "task": "monitoring.execute_periodic_reevaluation",
+    "schedule": crontab(minute="*/5"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 240,
+    },
+}
+
+
+CELERY_BEAT_SCHEDULE["phase1-mock-delivery-retries"] = {
+    "task": "notifications.execute_due_mock_deliveries",
+    "schedule": crontab(minute="*"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 55,
+    },
+}
+
+
+CELERY_BEAT_SCHEDULE["phase1-recipient-maintenance"] = {
+    "task": "notifications.execute_recipient_maintenance",
+    "schedule": crontab(minute="*/5"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 240,
+    },
+}

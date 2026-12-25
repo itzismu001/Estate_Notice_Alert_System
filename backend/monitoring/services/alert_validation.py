@@ -15,12 +15,51 @@ def validate_company_alert(alert_id):
     try:
         generate_company_alert(alert.match_id)
 
-    except ValidationError:
+    except ValidationError as exc:
         alert = CompanyAlert.objects.select_for_update().get(
             pk=alert_id
         )
 
         if alert.status == "ACTIVE":
+            from notifications.models import (
+                CompanyAlertDelivery,
+                CompanyAlertDeliveryHistory,
+            )
+
+            deliveries = (
+                CompanyAlertDelivery.objects
+                .select_for_update()
+                .filter(
+                    alert=alert,
+                    status__in=[
+                        "WAITING_CONTACT",
+                        "PENDING",
+                        "RETRY_WAIT",
+                    ],
+                )
+            )
+
+            for delivery in deliveries:
+                previous = delivery.status
+                delivery.status = "CANCELLED"
+                delivery.next_retry_at = None
+                delivery.error_message = "Source alert withdrawn"
+
+                delivery.save(update_fields=[
+                    "status",
+                    "next_retry_at",
+                    "error_message",
+                    "updated_at",
+                ])
+
+                CompanyAlertDeliveryHistory.objects.create(
+                    delivery=delivery,
+                    action="CANCELLED",
+                    previous_status=previous,
+                    new_status="CANCELLED",
+                    remarks="Source alert withdrawn",
+                )
+
             alert.status = "WITHDRAWN"
             alert.save(
                 update_fields=["status", "updated_at"]
@@ -29,7 +68,10 @@ def validate_company_alert(alert_id):
             AlertHistory.objects.create(
                 alert=alert,
                 action="WITHDRAWN",
-                remarks="Match or reviewed evidence is no longer valid",
+                remarks=(
+                    "Alert withdrawn: "
+                    + "; ".join(exc.messages)
+                ),
             )
 
         return False
