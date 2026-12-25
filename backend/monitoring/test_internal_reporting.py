@@ -24,6 +24,8 @@ class InternalReportingTests(APITestCase):
         permissions = [
             ("monitoring", "view_monitoringrun"),
             ("monitoring", "view_monitoringresult"),
+            ("monitoring", "view_monitoringreevaluation"),
+            ("notices", "view_notice"),
             ("matching", "view_propertymatch"),
             ("monitoring", "review_propertymatch"),
             ("monitoring", "view_companyalert"),
@@ -39,6 +41,7 @@ class InternalReportingTests(APITestCase):
             self.admin.user_permissions.add(permission)
 
         self.urls = [
+            reverse("monitoring:internal-reevaluations"),
             reverse("monitoring:internal-monitoring-summary"),
             reverse("monitoring:internal-pending-reviews"),
             reverse(
@@ -96,7 +99,26 @@ class InternalReportingTests(APITestCase):
         self.client.force_authenticate(self.admin)
 
         response = self.client.get(
-            self.urls[1] + "?limit=101"
+            reverse("monitoring:internal-pending-reviews") + "?limit=101"
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_reevaluation_status_filter(self):
+
+        self.client.force_authenticate(self.admin)
+
+        url = reverse("monitoring:internal-reevaluations")
+
+        response = self.client.get(
+            url + "?status=FAILED"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 0)
+
+        response = self.client.get(
+            url + "?status=INVALID"
         )
 
         self.assertEqual(response.status_code, 400)

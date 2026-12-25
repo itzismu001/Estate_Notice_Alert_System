@@ -17,6 +17,7 @@ RECOVERY_COMMANDS = (
     "recover_dispatches",
     "recover_submitted_dispatches",
     "recover_company_deliveries",
+    "recover_reevaluations",
 )
 
 

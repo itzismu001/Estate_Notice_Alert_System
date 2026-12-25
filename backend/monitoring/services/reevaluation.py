@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Subquery
+from django.db.models import Exists, F, OuterRef, Subquery
 from django.utils import timezone
 
 from companies.models import Company
@@ -261,6 +261,7 @@ def execute_pending_reevaluations(*, limit=100):
                 status="PENDING",
             ).update(
                 status="FAILED",
+                attempt_count=F("attempt_count") + 1,
                 error_message=str(exc)[:2000],
                 completed_at=timezone.now(),
                 updated_at=timezone.now(),

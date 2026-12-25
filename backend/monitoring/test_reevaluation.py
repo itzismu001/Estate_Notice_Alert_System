@@ -224,3 +224,76 @@ class MonitoringReevaluationTests(TestCase):
             execute_periodic_reevaluation_task.run()["status"],
             "DISABLED",
         )
+
+    def test_failed_job_recovery(self):
+
+        from datetime import timedelta
+        from django.utils import timezone
+        from monitoring.services.reevaluation_recovery import (
+            recover_reevaluations,
+        )
+
+        self.submit()
+        self.discover()
+
+        job = MonitoringReevaluation.objects.get()
+
+        MonitoringReevaluation.objects.filter(
+            pk=job.pk
+        ).update(
+            status="FAILED",
+            attempt_count=1,
+            updated_at=timezone.now() - timedelta(minutes=10),
+        )
+
+        preview = recover_reevaluations()
+
+        self.assertEqual(preview["selected"], 1)
+        self.assertEqual(preview["recovered"], 0)
+
+        job.refresh_from_db()
+        self.assertEqual(job.status, "FAILED")
+
+        result = recover_reevaluations(apply=True)
+
+        self.assertEqual(result["recovered"], 1)
+
+        job.refresh_from_db()
+
+        self.assertEqual(job.status, "PENDING")
+        self.assertEqual(job.attempt_count, 1)
+
+        execute_reevaluation(job.pk)
+
+        job.refresh_from_db()
+
+        self.assertEqual(job.status, "COMPLETED")
+        self.assertEqual(job.attempt_count, 2)
+
+        self.assertFalse(CompanyAlert.objects.exists())
+
+    def test_recovery_limit_enforced(self):
+
+        from datetime import timedelta
+        from django.utils import timezone
+        from monitoring.services.reevaluation_recovery import (
+            recover_reevaluations,
+        )
+
+        self.submit()
+        self.discover()
+
+        MonitoringReevaluation.objects.update(
+            status="FAILED",
+            attempt_count=3,
+            updated_at=timezone.now() - timedelta(minutes=10),
+        )
+
+        result = recover_reevaluations(apply=True)
+
+        self.assertEqual(result["recovered"], 0)
+
+        self.assertEqual(
+            MonitoringReevaluation.objects.get().status,
+            "FAILED",
+        )

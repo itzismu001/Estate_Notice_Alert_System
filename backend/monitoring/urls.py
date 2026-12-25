@@ -78,3 +78,12 @@ urlpatterns += [
         name="internal-company-deliveries",
     ),
 ]
+
+
+urlpatterns += [
+    path(
+        "internal/reevaluations/",
+        internal_reporting.internal_reevaluations,
+        name="internal-reevaluations",
+    ),
+]

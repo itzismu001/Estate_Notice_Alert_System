@@ -14,6 +14,7 @@ from matching.models import PropertyMatch
 from monitoring.models import (
     CompanyAlert,
     MonitoringResult,
+    MonitoringReevaluation,
 )
 from notifications.models import CompanyAlertDelivery
 
@@ -198,6 +199,53 @@ def internal_company_deliveries(request, company_id):
             "next_retry_at",
             "sent_at",
             "delivered_at",
+            "created_at",
+            "updated_at",
+        ],
+    )
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def internal_reevaluations(request):
+
+    require_permissions(
+        request.user,
+        "monitoring.view_monitoringreevaluation",
+        "monitoring.view_monitoringresult",
+        "matching.view_propertymatch",
+        "notices.view_notice",
+    )
+
+    jobs = MonitoringReevaluation.objects.all()
+
+    status = request.query_params.get("status")
+
+    if status:
+        if status not in MonitoringReevaluation.Status.values:
+            return Response(
+                {"error": "Invalid reevaluation status"},
+                status=400,
+            )
+
+        jobs = jobs.filter(status=status)
+
+    return paginated_response(
+        request,
+        jobs.order_by("-created_at", "-pk"),
+        [
+            "id",
+            "monitoring_result_id",
+            "monitoring_result__monitoring_run_id",
+            "monitoring_result__property__property_code",
+            "monitoring_result__property__company_id",
+            "notice_id",
+            "association_review_id",
+            "match_id",
+            "status",
+            "attempt_count",
+            "started_at",
+            "completed_at",
             "created_at",
             "updated_at",
         ],
