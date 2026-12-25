@@ -85,3 +85,180 @@ class PropertyMatchReviewTests(TestCase):
 
         with self.assertRaises(ValidationError):
             self.review()
+
+
+class ConflictMatchReviewSafetyTests(TestCase):
+
+    def setUp(self):
+        PropertyMatchReviewTests.setUp(self)
+
+        PropertyMatch.objects.filter(
+            pk=self.match_id
+        ).update(
+            match_level="CONFLICT"
+        )
+
+    def test_conflicting_match_confirmation_blocked(self):
+
+        from monitoring.models import CompanyAlert
+        from notifications.models import CompanyAlertDelivery
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Conflicting property matches cannot be confirmed",
+        ):
+            review_property_match(
+                match_id=self.match_id,
+                administrator=self.user,
+                decision="CONFIRMED",
+                remarks="Synthetic conflicting match safety test",
+                expected_status="PENDING_REVIEW",
+            )
+
+        match = PropertyMatch.objects.get(
+            pk=self.match_id
+        )
+
+        self.assertEqual(
+            match.review_status,
+            "PENDING_REVIEW",
+        )
+
+        self.assertFalse(
+            PropertyMatchReviewHistory.objects.filter(
+                match_id=self.match_id
+            ).exists()
+        )
+
+        self.assertFalse(
+            CompanyAlert.objects.filter(
+                match_id=self.match_id
+            ).exists()
+        )
+
+        self.assertFalse(
+            CompanyAlertDelivery.objects.filter(
+                alert__match_id=self.match_id
+            ).exists()
+        )
+
+    def test_conflicting_match_can_request_information(self):
+
+        result = review_property_match(
+            match_id=self.match_id,
+            administrator=self.user,
+            decision="NEEDS_INFORMATION",
+            remarks="Additional evidence required",
+            expected_status="PENDING_REVIEW",
+        )
+
+        self.assertEqual(
+            result["review_status"],
+            "NEEDS_INFORMATION",
+        )
+
+    def test_conflicting_match_can_be_rejected(self):
+
+        result = review_property_match(
+            match_id=self.match_id,
+            administrator=self.user,
+            decision="REJECTED",
+            remarks="Verified conflicting property identifiers",
+            expected_status="PENDING_REVIEW",
+        )
+
+        self.assertEqual(
+            result["review_status"],
+            "REJECTED",
+        )
+
+
+class ConflictAlertSafetyTests(TestCase):
+
+    def setUp(self):
+        PropertyMatchReviewTests.setUp(self)
+
+    def test_conflicting_match_cannot_generate_alert(self):
+
+        from monitoring.models import CompanyAlert
+        from monitoring.services.alerts import generate_company_alert
+
+        PropertyMatch.objects.filter(
+            pk=self.match_id
+        ).update(
+            match_level="CONFLICT",
+            review_status="CONFIRMED",
+        )
+
+        with self.assertRaisesMessage(
+            ValidationError,
+            "Conflicting property matches cannot generate alerts",
+        ):
+            generate_company_alert(self.match_id)
+
+        self.assertFalse(
+            CompanyAlert.objects.filter(
+                match_id=self.match_id
+            ).exists()
+        )
+
+    def test_existing_conflict_alert_is_withdrawn(self):
+
+        from monitoring.models import CompanyAlert, AlertHistory
+
+        from monitoring.services.alert_validation import (
+            validate_company_alert,
+        )
+
+        from notifications.models import CompanyAlertDelivery
+
+        result = review_property_match(
+            match_id=self.match_id,
+            administrator=self.user,
+            decision="CONFIRMED",
+            remarks="Verified positive synthetic match",
+            expected_status="PENDING_REVIEW",
+        )
+
+        alert_id = result["alert_id"]
+
+        pending_ids = list(
+            CompanyAlertDelivery.objects.filter(
+                alert_id=alert_id,
+                status__in=[
+                    "WAITING_CONTACT",
+                    "PENDING",
+                    "RETRY_WAIT",
+                ],
+            ).values_list("pk", flat=True)
+        )
+
+        self.assertTrue(pending_ids)
+
+        PropertyMatch.objects.filter(
+            pk=self.match_id
+        ).update(
+            match_level="CONFLICT"
+        )
+
+        self.assertFalse(validate_company_alert(alert_id))
+
+        alert = CompanyAlert.objects.get(pk=alert_id)
+
+        self.assertEqual(alert.status, "WITHDRAWN")
+
+        self.assertEqual(
+            CompanyAlertDelivery.objects.filter(
+                pk__in=pending_ids,
+                status="CANCELLED",
+            ).count(),
+            len(pending_ids),
+        )
+
+        self.assertTrue(
+            AlertHistory.objects.filter(
+                alert_id=alert_id,
+                action="WITHDRAWN",
+                remarks__contains="Conflicting property matches",
+            ).exists()
+        )

@@ -96,6 +96,12 @@ def review_property_match(
 
     if decision == "CONFIRMED":
 
+        if match.match_level == "CONFLICT":
+            raise ValidationError(
+                "Conflicting property matches cannot be confirmed. "
+                "Resolve the conflicting evidence first."
+            )
+
         if notice.status != "APPROVED":
             raise ValidationError("Notice must be approved")
 

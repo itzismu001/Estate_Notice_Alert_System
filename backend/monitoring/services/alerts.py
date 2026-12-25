@@ -55,6 +55,11 @@ def generate_company_alert(match_id):
     if match.review_status != "CONFIRMED":
         raise ValidationError("Match is not confirmed")
 
+    if match.match_level == "CONFLICT":
+        raise ValidationError(
+            "Conflicting property matches cannot generate alerts"
+        )
+
     if notice.status != "APPROVED":
         raise ValidationError("Notice is not approved")
 

@@ -93,3 +93,49 @@ class AdminAlertWorkflowTests(TestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 403)
+
+
+class LegacyConflictProtectionTests(TestCase):
+
+    def setUp(self):
+        AdminAlertWorkflowTests.setUp(self)
+
+    def test_owner_cannot_confirm_conflicting_match(self):
+
+        PropertyMatch.objects.filter(
+            pk=self.match_id
+        ).update(
+            match_level="CONFLICT"
+        )
+
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            self.url,
+            {
+                "expected_status": "PENDING_REVIEW",
+                "decision": "CONFIRMED",
+                "remarks": "Synthetic conflict protection test",
+                "confirm": "on",
+            },
+        )
+
+        self.assertContains(
+            response,
+            "Conflicting property matches cannot be confirmed",
+        )
+
+        match = PropertyMatch.objects.get(
+            pk=self.match_id
+        )
+
+        self.assertEqual(
+            match.review_status,
+            "PENDING_REVIEW",
+        )
+
+        self.assertFalse(
+            CompanyAlert.objects.filter(
+                match_id=self.match_id
+            ).exists()
+        )

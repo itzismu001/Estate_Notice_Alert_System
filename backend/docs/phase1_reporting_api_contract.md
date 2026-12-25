@@ -129,5 +129,12 @@ created_at, updated_at.
 
 - Combined authorization and notification tests: 72 passed.
 - Controlled periodic Celery executions: 16 passed.
-- Full combined regression: 2,230 tests passed. Populated positive notification validation pending.
+- Full combined regression: 2,236 tests passed. Populated positive notification validation pending.
 - Employee reporting policy approved: overview and operational reports permitted; detailed summaries and delivery reports restricted.
+
+
+## Final conflict safety validation
+
+Conflicting matches are blocked from confirmation and alert generation. Invalid active alerts are withdrawn and pending deliveries cancelled when revalidated.
+
+Full combined regression: 2,236/2,236 passed.
