@@ -12,6 +12,8 @@ import {
 
 import { apiRequest, ApiError } from '../../api/client'
 
+import type { StaffUser } from '../../api/staffAuth'
+
 import './MonitoringWorkspace.css'
 
 const BASE = '/api/monitoring/internal/'
@@ -22,9 +24,9 @@ type Row = Record<string, unknown>
 
 type Summary = {
   monitoring: Counts
-  results: Counts
-  coverage: Counts
-  match_reviews: Counts
+  results?: Counts
+  coverage?: Counts
+  match_reviews?: Counts
   disclaimer: string
 }
 
@@ -47,6 +49,19 @@ const sections = {
       ['failed_documents', 'Failed documents'],
       ['processed_properties', 'Property checks'],
       ['total_candidates', 'Candidates'],
+    ],
+  },
+  results: {
+    label: 'Property results',
+    endpoint: 'results/',
+    columns: [
+      ['property__property_code', 'Property'],
+      ['monitoring_run_id', 'Run ID'],
+      ['status', 'Status'],
+      ['coverage_status', 'Coverage'],
+      ['notices_checked', 'Notices checked'],
+      ['candidate_count', 'Candidates'],
+      ['processed_at', 'Processed at'],
     ],
   },
   schedules: {
@@ -156,10 +171,14 @@ function Breakdown({
 }
 
 export default function MonitoringWorkspace({
+  role,
   refreshKey = 0,
 }: {
+  role: StaffUser['role']
   refreshKey?: number
 }) {
+  const canViewSummary = role === 'OWNER' || role === 'MANAGER'
+
   const [section, setSection] = useState<Section>('runs')
   const [offset, setOffset] = useState(0)
   const [revision, setRevision] = useState(0)
@@ -168,7 +187,7 @@ export default function MonitoringWorkspace({
   const config = sections[section]
 
   const requestKey =
-    `${section}:${offset}:${revision}:${refreshKey}`
+    `${role}:${section}:${offset}:${revision}:${refreshKey}`
 
   const current = result?.key === requestKey ? result : null
   const summary = current?.summary
@@ -180,7 +199,13 @@ export default function MonitoringWorkspace({
     const options = { signal: controller.signal }
 
     Promise.all([
-      apiRequest<Summary>(`${BASE}summary/`, options),
+      canViewSummary
+        ? apiRequest<Summary>(`${BASE}summary/`, options)
+        : apiRequest<Counts>(`${BASE}overview/`, options)
+            .then(monitoring => ({
+              monitoring,
+              disclaimer: 'Absence of alerts does not establish legal clearance.',
+            })),
       apiRequest<Page>(
         `${BASE}${sections[section].endpoint}?limit=${LIMIT}&offset=${offset}`,
         options,
@@ -207,7 +232,7 @@ export default function MonitoringWorkspace({
       })
 
     return () => controller.abort()
-  }, [requestKey, section, offset])
+  }, [requestKey, section, offset, canViewSummary])
 
   const metrics = [
     {
@@ -295,11 +320,13 @@ export default function MonitoringWorkspace({
             ))}
           </div>
 
-          <div className="mon-breakdowns">
-            <Breakdown title="Monitoring coverage" values={summary.coverage} />
-            <Breakdown title="Property results" values={summary.results} />
-            <Breakdown title="Match review status" values={summary.match_reviews} />
-          </div>
+          {canViewSummary && (
+            <div className="mon-breakdowns">
+              <Breakdown title="Monitoring coverage" values={summary.coverage ?? {}} />
+              <Breakdown title="Property results" values={summary.results ?? {}} />
+              <Breakdown title="Match review status" values={summary.match_reviews ?? {}} />
+            </div>
+          )}
         </>
       )}
 

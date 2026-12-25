@@ -453,7 +453,10 @@ export default function StaffHomePage() {
           )}
 
           {!error && snapshot && section === 'monitoring' && (
-            <MonitoringWorkspace refreshKey={revision} />
+            <MonitoringWorkspace
+              role={snapshot.user.role}
+              refreshKey={revision}
+            />
           )}
 
           {!error && snapshot && section === 'matches' && (
