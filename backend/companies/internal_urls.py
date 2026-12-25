@@ -10,6 +10,7 @@ from companies.internal_auth import (
 from rest_framework.routers import DefaultRouter
 
 from companies.internal_api import InternalCompanyViewSet
+from companies.contact_api import InternalContactViewSet
 
 router = DefaultRouter()
 
@@ -17,6 +18,12 @@ router.register(
     "companies",
     InternalCompanyViewSet,
     basename="internal-companies",
+)
+
+router.register(
+    "contacts",
+    InternalContactViewSet,
+    basename="internal-contacts",
 )
 
 urlpatterns = [
