@@ -67,3 +67,55 @@ class NotificationLogAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-created_at",)
+
+
+from notifications.models import (
+    CompanyAlertDelivery,
+    CompanyAlertDeliveryHistory,
+)
+
+
+class ReadOnlyDeliveryAdmin(admin.ModelAdmin):
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CompanyAlertDelivery)
+class CompanyAlertDeliveryAdmin(ReadOnlyDeliveryAdmin):
+    list_display = (
+        "id",
+        "alert",
+        "channel",
+        "status",
+        "attempt_count",
+        "created_at",
+    )
+
+    list_filter = ("status", "channel")
+
+    search_fields = (
+        "alert__company__name",
+        "alert__match__property__property_code",
+    )
+
+
+@admin.register(CompanyAlertDeliveryHistory)
+class CompanyAlertDeliveryHistoryAdmin(ReadOnlyDeliveryAdmin):
+    list_display = (
+        "id",
+        "delivery",
+        "action",
+        "previous_status",
+        "new_status",
+        "created_at",
+    )
+
+    list_filter = ("action", "new_status")

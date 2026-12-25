@@ -16,6 +16,7 @@ RECOVERY_COMMANDS = (
     "recover_interrupted_dispatches",
     "recover_dispatches",
     "recover_submitted_dispatches",
+    "recover_company_deliveries",
 )
 
 
@@ -77,7 +78,7 @@ def coordinate_recovery(*, apply=False):
                 })
 
                 report["status"] = "PARTIAL"
-                break
+                continue
 
         return report
 

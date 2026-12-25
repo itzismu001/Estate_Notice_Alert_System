@@ -52,3 +52,29 @@ urlpatterns = [
         name="admin-match-review",
     ),
 ]
+
+
+from monitoring import internal_reporting
+
+urlpatterns += [
+    path(
+        "internal/summary/",
+        internal_reporting.internal_monitoring_summary,
+        name="internal-monitoring-summary",
+    ),
+    path(
+        "internal/pending-reviews/",
+        internal_reporting.internal_pending_reviews,
+        name="internal-pending-reviews",
+    ),
+    path(
+        "internal/companies/<int:company_id>/alerts/",
+        internal_reporting.internal_company_alerts,
+        name="internal-company-alerts",
+    ),
+    path(
+        "internal/companies/<int:company_id>/deliveries/",
+        internal_reporting.internal_company_deliveries,
+        name="internal-company-deliveries",
+    ),
+]
