@@ -16,3 +16,16 @@ def send_whatsapp_notification(self, notification_id):
             # Persistent retry state is recovered by the management command.
             pass
     return {"notification_id": record.id, "status": record.status, "sent": sent}
+
+
+@shared_task(
+    name="notifications.execute_mock_company_delivery",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def execute_mock_company_delivery_task(delivery_id):
+    from notifications.company_delivery_execution import (
+        execute_mock_delivery,
+    )
+
+    return execute_mock_delivery(delivery_id)

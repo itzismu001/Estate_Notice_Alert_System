@@ -159,6 +159,7 @@ def review_property_match(
     )
 
     alert_id = None
+    delivery_id = None
 
     if decision == "CONFIRMED":
         from monitoring.services.alerts import generate_company_alert
@@ -166,8 +167,16 @@ def review_property_match(
         alert_result = generate_company_alert(match.pk)
         alert_id = alert_result["alert_id"]
 
+        from notifications.company_delivery import (
+            queue_company_alert,
+        )
+
+        delivery_result = queue_company_alert(alert_id)
+        delivery_id = delivery_result["delivery_id"]
+
     return {
         "alert_id": alert_id,
+        "delivery_id": delivery_id,
         "match_id": match.pk,
         "review_status": match.review_status,
         "history_id": history.pk,
