@@ -167,6 +167,12 @@ class CompanyAlertDelivery(models.Model):
         blank=True,
     )
 
+    recipient_snapshot = models.JSONField(
+        default=dict,
+        blank=True,
+        editable=False,
+    )
+
     message_snapshot = models.TextField()
 
     status = models.CharField(

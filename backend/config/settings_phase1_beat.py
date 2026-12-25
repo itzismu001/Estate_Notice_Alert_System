@@ -64,3 +64,13 @@ CELERY_BEAT_SCHEDULE["phase1-mock-delivery-retries"] = {
         "expires": 55,
     },
 }
+
+
+CELERY_BEAT_SCHEDULE["phase1-recipient-maintenance"] = {
+    "task": "notifications.execute_recipient_maintenance",
+    "schedule": crontab(minute="*/5"),
+    "options": {
+        "queue": "estate_phase1_monitoring",
+        "expires": 240,
+    },
+}

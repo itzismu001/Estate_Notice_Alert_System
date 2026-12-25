@@ -55,3 +55,29 @@ def execute_due_mock_deliveries_task():
         }
 
     return execute_due_mock_deliveries(limit=100)
+
+
+@shared_task(
+    name="notifications.execute_recipient_maintenance",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def execute_recipient_maintenance_task():
+
+    from django.conf import settings
+
+    from notifications.company_recipient_automation import (
+        execute_recipient_maintenance,
+    )
+
+    if not getattr(
+        settings,
+        "COMPANY_RECIPIENT_MAINTENANCE_ENABLED",
+        False,
+    ):
+        return {
+            "status": "DISABLED",
+            "external_delivery": False,
+        }
+
+    return execute_recipient_maintenance(limit=100)

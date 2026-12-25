@@ -174,6 +174,13 @@ def review_property_match(
         delivery_result = queue_company_alert(alert_id)
         delivery_id = delivery_result["delivery_id"]
 
+        from notifications.company_recipient_resolution import (
+            resolve_company_alert_recipients,
+        )
+
+        resolve_company_alert_recipients(alert_id)
+
+
     return {
         "alert_id": alert_id,
         "delivery_id": delivery_id,
