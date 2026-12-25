@@ -25,6 +25,8 @@ import CompanyWorkflow from '../../components/internal/CompanyWorkflow'
 import PropertyWorkflow from '../../components/internal/PropertyWorkflow'
 import ContactManagement from '../../components/internal/ContactManagement'
 import NewspaperWorkspace from '../../components/internal/NewspaperWorkspace'
+import MatchingWorkspace from '../../components/internal/MatchingWorkspace'
+import { GitCompareArrows as MatchIcon } from 'lucide-react'
 import CompanyManagement from '../../components/internal/CompanyManagement'
 
 import './StaffHomePage.css'
@@ -38,7 +40,7 @@ type PageData = {
   results: RecordRow[]
 }
 
-type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices'
+type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices' | 'matches'
 
 type Snapshot = {
   user: StaffUser
@@ -53,6 +55,7 @@ const navigation = [
   { key: 'properties', label: 'Properties', icon: MapPinned },
   { key: 'contacts', label: 'Company Contacts', icon: UsersRound },
   { key: 'newspapers', label: 'Newspapers', icon: Newspaper },
+  { key: 'matches', label: 'Property Matches', icon: MatchIcon },
   { key: 'notices', label: 'Notices', icon: FileCheck2 },
 ] as const
 
@@ -432,6 +435,13 @@ export default function StaffHomePage() {
                 snapshot.user.role === 'OWNER' ||
                 snapshot.user.role === 'MANAGER'
               }
+              refreshKey={revision}
+            />
+          )}
+
+          {!error && snapshot && section === 'matches' && (
+            <MatchingWorkspace
+              role={snapshot.user.role}
               refreshKey={revision}
             />
           )}

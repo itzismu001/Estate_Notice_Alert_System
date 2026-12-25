@@ -72,3 +72,7 @@ from django.urls import include
 urlpatterns += [
     path("", include("companies.newspaper_urls")),
 ]
+
+urlpatterns += [
+    path("", include("companies.matching_urls")),
+]

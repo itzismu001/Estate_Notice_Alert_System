@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
@@ -11,6 +12,12 @@ class AdminAlertWorkflowTests(TestCase):
 
     def setUp(self):
         PropertyMatchReviewTests.setUp(self)
+
+        self.owner = get_user_model().objects.create_user(
+            username="legacy_review_owner",
+            is_staff=True,
+            is_superuser=True,
+        )
 
         for app, codename in [
             ("matching", "view_propertymatch"),
@@ -29,7 +36,7 @@ class AdminAlertWorkflowTests(TestCase):
         )
 
     def test_admin_review_and_alert(self):
-        self.client.force_login(self.user)
+        self.client.force_login(self.owner)
 
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
@@ -65,7 +72,7 @@ class AdminAlertWorkflowTests(TestCase):
         print("Company alert generation: PASSED")
 
     def test_missing_confirmation(self):
-        self.client.force_login(self.user)
+        self.client.force_login(self.owner)
 
         response = self.client.post(
             self.url,
