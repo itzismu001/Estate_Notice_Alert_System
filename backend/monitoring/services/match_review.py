@@ -46,6 +46,11 @@ def review_property_match(
     if not isinstance(remarks, str) or not remarks.strip():
         raise ValidationError("Review remarks are required")
 
+    if len(remarks.strip()) > 2000:
+        raise ValidationError(
+            "Review remarks cannot exceed 2000 characters"
+        )
+
     identity = PropertyMatch.objects.get(pk=match_id)
 
     property = Property.objects.select_for_update().get(

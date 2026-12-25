@@ -15,7 +15,7 @@ def validate_company_alert(alert_id):
     try:
         generate_company_alert(alert.match_id)
 
-    except ValidationError:
+    except ValidationError as exc:
         alert = CompanyAlert.objects.select_for_update().get(
             pk=alert_id
         )
@@ -29,7 +29,10 @@ def validate_company_alert(alert_id):
             AlertHistory.objects.create(
                 alert=alert,
                 action="WITHDRAWN",
-                remarks="Match or reviewed evidence is no longer valid",
+                remarks=(
+                    "Alert withdrawn: "
+                    + "; ".join(exc.messages)
+                ),
             )
 
         return False
