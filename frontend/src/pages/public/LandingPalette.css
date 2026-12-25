@@ -1,0 +1,158 @@
+.eglp {
+  --navy: #0b1020;
+  --teal: #4c56a0;
+  --aqua: #a5d8ff;
+  --ink: #171e38;
+  --muted: #65708a;
+  background: #fcfcff;
+}
+
+.eglp-masthead {
+  background:
+    radial-gradient(
+      ellipse at 80% 18%,
+      #6051a050,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 12% 80%,
+      #354d7e40,
+      transparent 45%
+    ),
+    linear-gradient(145deg, #0b1020, #1b2542);
+}
+
+.eglp-nav {
+  background: #c4b5fd09;
+  border-color: #c4b5fd26;
+  backdrop-filter: blur(24px);
+}
+
+.eglp-hero h1 span {
+  background: linear-gradient(
+    100deg,
+    #e2d8ff,
+    #c4b5fd,
+    #a5d8ff
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.eglp-hero-content > p {
+  color: #bfc9df;
+}
+
+.eglp-eyebrow {
+  color: #c4b5fd;
+}
+
+.eglp-button {
+  color: #141a30;
+  background: linear-gradient(125deg, #d6c8ff, #a5d8ff);
+  box-shadow: 0 8px 28px #a99af52b;
+}
+
+.eglp-button:hover {
+  box-shadow: 0 12px 32px #c4b5fd55;
+}
+
+.eglp-button-secondary {
+  border-color: #c4b5fd35;
+  background: #c4b5fd09;
+}
+
+.eglp-features {
+  background:
+    radial-gradient(ellipse at 10% 5%, #ded6ff80, transparent 48%),
+    radial-gradient(ellipse at 90% 80%, #d9eaff, transparent 48%),
+    #f5f5fb;
+}
+
+.eglp-feature-card {
+  background: #ffffffb8;
+  box-shadow: 0 12px 35px #3b426710;
+}
+
+.eglp-feature-icon {
+  background: linear-gradient(135deg, #e8e4ff, #dcecff);
+  color: #4c56a0;
+}
+
+.eglp-solutions-panel,
+.eglp-cta {
+  background:
+    radial-gradient(ellipse at 100% 0%, #6051a070, transparent 65%),
+    #151e36;
+}
+
+.eglp-audience-card {
+  background: #c4b5fd0d;
+  border-color: #c4b5fd25;
+}
+
+.eglp-faq {
+  background: #f7f7fc;
+  border-color: #e1e2ef;
+}
+
+.eglp-footer {
+  background: #0b1020;
+}
+
+.eglp-mobile-nav {
+  background: #1b2542;
+}
+
+.eglp .egpaper-scene {
+  background:
+    radial-gradient(
+      ellipse at center,
+      #65559b65,
+      transparent 70%
+    ),
+    linear-gradient(145deg, #202b4d, #0f1629);
+  border-color: #c4b5fd35;
+}
+
+.eglp .egpaper-ambient-light {
+  background: #a78bfa32;
+}
+
+.eglp .egpaper-preview-label {
+  color: #dfd5ff;
+  border-color: #c4b5fd25;
+}
+
+.eglp .egpaper-highlight {
+  background: #e6c36e;
+  border-color: #b99548;
+}
+
+.eglp .egpaper-sheet {
+  color: #292923;
+  background-color: #f6eedc;
+}
+
+.eglp .egpaper-sheet h2 {
+  margin: .4em 0;
+}
+
+.eglp .egpaper-sheet h3 {
+  margin-bottom: .6em;
+}
+
+.eglp .egpaper-sheet p {
+  margin-bottom: .8em;
+}
+
+.eglp .egpaper-controls button {
+  color: #dfd5ff;
+  border-color: #c4b5fd40;
+  background: #c4b5fd19;
+}
+
+.eglp .egpaper-zoom-control input {
+  accent-color: #c4b5fd;
+}

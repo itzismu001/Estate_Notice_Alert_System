@@ -13,6 +13,8 @@ import StaffLoginPage from './pages/internal/StaffLoginPage'
 import StaffHomePage from './pages/internal/StaffHomePage'
 import StaffRegisterPage from './pages/internal/StaffRegisterPage'
 
+import LandingPage from './pages/public/LandingPage'
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -20,7 +22,7 @@ export default function App() {
         <Routes>
           <Route
             path="/"
-            element={<Navigate to="/dashboard" replace />}
+            element={<LandingPage />}
           />
 
           <Route

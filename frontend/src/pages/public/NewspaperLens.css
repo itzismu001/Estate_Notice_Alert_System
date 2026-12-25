@@ -1,0 +1,363 @@
+.egpaper-scene {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 24px 28px;
+  border: 1px solid #a1e8e42c;
+  border-radius: 30px;
+  background:
+    radial-gradient(
+      ellipse at 45% 50%,
+      #2e716e65,
+      transparent 67%
+    ),
+    linear-gradient(145deg, #183540, #0a1925);
+  box-shadow:
+    inset 0 1px 0 #ffffff14,
+    0 35px 80px #00000033;
+  perspective: 1000px;
+  overflow: hidden;
+}
+
+.egpaper-ambient-light {
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  background: #77dfd326;
+  filter: blur(75px);
+  border-radius: 50%;
+  top: 15%;
+  left: 10%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.egpaper-preview-label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #a1e8e4;
+  background: #ffffff09;
+  border: 1px solid #ffffff20;
+  backdrop-filter: blur(14px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  margin-bottom: 32px;
+}
+
+.egpaper-stack {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 360px);
+  margin: 0 auto 40px;
+  perspective: 900px;
+}
+
+.egpaper-stack::before,
+.egpaper-stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+}
+
+.egpaper-stack::before {
+  background: #d0c9b9;
+  transform: rotateZ(-9deg) rotateX(10deg)
+             translate3d(-10px, 7px, -22px);
+  box-shadow: 0 18px 28px #00000045;
+  z-index: -2;
+}
+
+.egpaper-stack::after {
+  background: #e5e0d5;
+  transform: rotateZ(7deg) rotateY(12deg)
+             translate3d(8px, 10px, -10px);
+  box-shadow: 0 20px 40px #0000003b;
+  z-index: -1;
+}
+
+.egpaper-front {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: #f4efe4;
+  box-shadow:
+    0 30px 55px #00000065,
+    3px 4px 0 #c9c1af;
+  border-radius: 3px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.egpaper-front:focus-visible {
+  outline: 3px solid #a1e8e4;
+  outline-offset: 6px;
+}
+
+.egpaper-sheet {
+  width: 100%;
+  height: 100%;
+  padding: 5%;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      #a38b6210 0,
+      #a38b6210 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    #f5f0e5;
+  color: #292923;
+  font-family: Georgia, "Times New Roman", serif;
+  text-align: left;
+  overflow: hidden;
+}
+
+.egpaper-edition {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  border-bottom: 1px solid #555;
+  padding-bottom: .6em;
+  font-family: Arial, sans-serif;
+  font-size: .65em;
+  letter-spacing: .08em;
+  font-weight: 700;
+}
+
+.egpaper-sheet h2 {
+  font-family: Georgia, serif;
+  font-size: 3em;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -.05em;
+  text-align: center;
+  margin: .4em 0;
+}
+
+.egpaper-subheading {
+  border-top: 2px solid #31332b;
+  border-bottom: 1px solid #31332b;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  font-size: .8em;
+  font-weight: bold;
+  letter-spacing: .12em;
+  padding: .7em 0;
+}
+
+.egpaper-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1em;
+  margin-top: 1.2em;
+}
+
+.egpaper-columns > div + div {
+  border-left: 1px solid #aaa394;
+  padding-left: .8em;
+}
+
+.egpaper-sheet h3 {
+  font-family: Georgia, serif;
+  font-size: 1.55em;
+  font-weight: 750;
+  line-height: 1.15;
+  margin-bottom: .6em;
+}
+
+.egpaper-sheet h4 {
+  font-family: Georgia, serif;
+  font-size: 1.2em;
+  font-weight: bold;
+  margin: .7em 0;
+}
+
+.egpaper-sheet p {
+  font-family: Georgia, serif;
+  line-height: 1.45;
+  font-size: .95em;
+  margin-bottom: .8em;
+  color: #38382e;
+}
+
+.egpaper-photo {
+  width: 100%;
+  height: 9em;
+  object-fit: cover;
+  filter: grayscale(90%);
+  margin-bottom: .6em;
+}
+
+.egpaper-notice {
+  border: 1px solid #424337;
+  padding: .9em;
+}
+
+.egpaper-notice h3 {
+  text-align: center;
+  font-size: 1.55em;
+}
+
+.egpaper-highlight {
+  background: #eadb83;
+  font-weight: bold;
+  padding: .5em;
+  margin-bottom: .75em;
+  font-size: 1.15em;
+  border: 1px solid #c4aa4c;
+}
+
+.egpaper-disclaimer {
+  border-top: 1px solid #aaa394;
+  padding-top: .7em;
+  margin-top: 1em;
+  font-size: .65em;
+  text-align: center;
+  font-weight: 700;
+}
+
+/* Actual magnification */
+
+.egpaper-lens {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow:
+    0 15px 28px #00000065,
+    0 0 0 5px #13232e,
+    0 0 0 8px #91acb0,
+    0 0 0 10px #273d45;
+}
+
+.egpaper-lens-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #f5f0e5;
+}
+
+.egpaper-lens-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(
+    130deg,
+    #ffffff50,
+    transparent 35%,
+    transparent 80%,
+    #76d4d628
+  );
+  box-shadow: inset 0 0 15px #142d3833;
+  pointer-events: none;
+}
+
+.egpaper-zoom-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+.egpaper-lens::after {
+  content: "";
+  position: absolute;
+  top: 84%;
+  left: 85%;
+  width: 24px;
+  height: 75px;
+  transform-origin: top center;
+  transform: rotate(-43deg);
+  background: linear-gradient(
+    90deg,
+    #12242e,
+    #42636e,
+    #142631
+  );
+  border: 1px solid #79969b;
+  border-radius: 6px;
+  box-shadow: 4px 8px 14px #00000050;
+}
+
+/* Accessible interaction controls */
+
+.egpaper-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #ffffff20;
+  background: #ffffff0b;
+  backdrop-filter: blur(20px);
+}
+
+.egpaper-controls button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d6fffa;
+  background: #a1e8e419;
+  border: 1px solid #a1e8e435;
+  border-radius: 10px;
+  padding: 11px 15px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.egpaper-controls button:hover {
+  background: #a1e8e435;
+}
+
+.egpaper-zoom-control {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 110px;
+  color: #bcdbdf;
+  font-size: 12px;
+}
+
+.egpaper-zoom-control input {
+  width: 100%;
+  accent-color: #a1e8e4;
+}
+
+.egpaper-instruction {
+  font-size: 12px;
+  color: #a4bac5;
+  text-align: center;
+  padding-top: 16px;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .egpaper-scene {
+    padding: 20px;
+  }
+
+  .egpaper-stack {
+    width: min(100%, 300px);
+  }
+
+  .egpaper-lens::after {
+    height: 52px;
+    width: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .egpaper-scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
