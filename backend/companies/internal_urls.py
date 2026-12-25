@@ -76,3 +76,7 @@ urlpatterns += [
 urlpatterns += [
     path("", include("companies.matching_urls")),
 ]
+
+urlpatterns += [
+    path("", include("companies.association_urls")),
+]

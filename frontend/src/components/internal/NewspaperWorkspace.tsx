@@ -7,6 +7,8 @@ import {
 import { apiRequest, ApiError } from '../../api/client'
 
 import './CompanyWorkflow.css'
+import ScheduleAssociations from './ScheduleAssociations'
+
 import './NewspaperWorkspace.css'
 
 const BASE = '/internal/'
@@ -887,6 +889,11 @@ export default function NewspaperWorkspace({
               </div>
             </div>
           )}
+
+          <ScheduleAssociations
+            key={`${notice.id}-${notice.status}`}
+            noticeId={notice.id}
+          />
 
           <div className="nw-section">
             <h3>Notice review history</h3>

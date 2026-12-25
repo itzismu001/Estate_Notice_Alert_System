@@ -23,6 +23,7 @@ AUTH_VIEWS = frozenset({
 
 
 SECURED_VIEWS = frozenset({
+    ("companies.association_api", "ScheduleAssociationView"),
     ("companies.matching_api", "PropertyMatchListView"),
     ("companies.matching_api", "PropertyMatchDetailView"),
     ("companies.matching_api", "PropertyMatchEvidenceView"),

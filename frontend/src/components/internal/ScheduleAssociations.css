@@ -1,0 +1,157 @@
+.sa-panel {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid #dce5e9;
+  color: #132936;
+}
+
+.sa-header,
+.sa-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.sa-header h3 {
+  margin: 0 0 10px;
+}
+
+.sa-status {
+  display: inline-block;
+  background: #fff2d9;
+  color: #926617;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sa-verified {
+  background: #dff4e9;
+  color: #23724e;
+}
+
+.sa-description {
+  color: #627783;
+  line-height: 1.65;
+  margin: 20px 0;
+}
+
+.sa-button,
+.sa-primary,
+.sa-revoke {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #d8e4e8;
+  padding: 11px 16px;
+  border-radius: 9px;
+  background: white;
+  color: #286a73;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sa-primary {
+  background: #226e76;
+  color: white;
+  border-color: #226e76;
+}
+
+.sa-revoke {
+  background: #fff4ed;
+  border-color: #efdbcb;
+  color: #976018;
+}
+
+.sa-panel button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+.sa-input,
+.sa-review textarea {
+  padding: 11px;
+  border: 1px solid #d4e0e5;
+  border-radius: 8px;
+  font: inherit;
+  color: #132936;
+  width: 100%;
+  box-sizing: border-box;
+  background: white;
+}
+
+.sa-input {
+  min-width: 145px;
+}
+
+.sa-review textarea {
+  display: block;
+  margin: 10px 0 18px;
+  min-height: 100px;
+  resize: vertical;
+}
+
+.sa-review,
+.sa-latest {
+  margin-top: 22px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #f3f7f9;
+}
+
+.sa-source {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 320px;
+  max-height: 260px;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+
+.sa-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.sa-check input {
+  accent-color: #226e76;
+}
+
+.sa-actions {
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+.sa-warning,
+.sa-error,
+.sa-success {
+  margin: 15px 0;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.sa-warning {
+  background: #fff4dd;
+  color: #8d651b;
+}
+
+.sa-error {
+  background: #fff0f0;
+  color: #ae3434;
+}
+
+.sa-success {
+  background: #e6f6ec;
+  color: #226c42;
+}
+
+.sa-table td {
+  white-space: normal;
+}
