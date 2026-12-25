@@ -77,3 +77,124 @@ The isolated validation started only test-specific PostgreSQL/Redis services and
 - Property identity verification is internal notice-to-property identity review, not government certification of ownership, title, or absence of disputes.
 - Production host/origin, HTTPS/HSTS, trusted proxy, Redis, media, and WhatsApp settings must be populated and validated for the actual environment. Defaults deliberately do not invent credentials or enable external services.
 - The WhatsApp provider adapter, credentials, approved provider template, and production callback setup were not exercised; integration tests used a mock provider.
+
+## EstateGuard Phase 1 deployment preparation
+
+### Release baseline
+
+- Combined baseline: f5b39cc.
+- Reported combined backend regression: 2236 tests passed.
+- Poornima backend baseline: 0f3266a.
+- Poornima backend regression: 2228 tests passed.
+- Deployment preparation branch:
+  feature/phase1-deployment-preparation.
+
+### Proposed deployment architecture
+
+Single Linux server for initial staging:
+
+- Nginx: HTTPS reverse proxy and React static frontend.
+- Gunicorn: Django WSGI application.
+- PostgreSQL: persistent application database.
+- Redis: Celery broker and result backend.
+- Celery Worker: background collection and processing.
+- Celery Beat: scheduled monitoring and maintenance.
+- Private persistent storage: PDFs and notice evidence.
+- Systemd: service supervision and restart management.
+
+The hosting provider and production domain remain undecided.
+
+### Deployment directory structure
+
+- backend/deployment/systemd/
+- backend/deployment/nginx/
+- backend/deployment/scripts/
+- backend/deployment/.env.production.example
+
+### Installation procedure
+
+1. Provision the approved Linux server.
+2. Create a dedicated non-root application service account.
+3. Install Python, PostgreSQL, Redis and Nginx.
+4. Install Node.js for the frontend build.
+5. Install Tesseract and required language packages.
+6. Check out the approved release commit.
+7. Create a Python virtual environment.
+8. Install backend requirements and approved Gunicorn version.
+9. Configure production environment variables.
+10. Create the application database and restricted database user.
+11. Prepare persistent private media and backup directories.
+12. Validate settings and migration plans.
+13. Apply approved database migrations.
+14. Collect Django static files.
+15. Build the React frontend using npm ci and npm run build.
+16. Install reviewed service and reverse proxy configurations.
+17. Configure HTTPS certificates.
+18. Perform staging acceptance testing.
+
+### Backend validation commands
+
+Run using the approved deployment environment:
+
+    python manage.py check
+    python manage.py check --deploy
+    python manage.py makemigrations --check --dry-run
+    python manage.py migrate --plan
+
+After backup and migration approval:
+
+    python manage.py migrate --noinput
+    python manage.py collectstatic --noinput
+
+### Proposed service names
+
+- estateguard-web.service
+- estateguard-worker.service
+- estateguard-beat.service
+
+These services must be configured and installed before use.
+
+### Startup sequence
+
+1. PostgreSQL.
+2. Redis.
+3. Django web service.
+4. Celery Worker.
+5. Celery Beat after explicit automation approval.
+6. Nginx.
+
+### Shutdown sequence
+
+1. Stop Celery Beat to prevent new scheduled tasks.
+2. Allow active worker tasks to finish.
+3. Stop Celery Worker gracefully.
+4. Stop Django web service.
+5. Stop dedicated infrastructure only when required.
+
+Do not stop shared PostgreSQL or Redis services without
+checking other applications.
+
+### Storage and security
+
+- Keep newspaper PDFs and notice crops outside public web roots.
+- Serve sensitive evidence through authorized Django endpoints.
+- Persist media independently of application releases.
+- Use HTTPS and secure session and CSRF cookies.
+- Restrict PostgreSQL and Redis network access.
+- Never commit passwords, secret keys or provider credentials.
+- Keep real WhatsApp and email delivery disabled.
+- Enable mock delivery only in approved isolated staging.
+- Keep automatic recovery disabled until separately approved.
+
+### Outstanding release gates
+
+- Restore or reconcile service-level role authorization.
+- Restore and validate populated end-to-end regression tests.
+- Reconcile missing API contract documentation.
+- Complete joint frontend and backend acceptance testing.
+- Validate production configuration and service startup.
+- Validate database and media backup restoration.
+- Obtain joint release approval.
+
+Deployment preparation does not constitute production approval.
+
