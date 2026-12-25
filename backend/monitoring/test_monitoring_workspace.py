@@ -132,7 +132,7 @@ class MonitoringWorkspaceTests(TestCase):
 
                 self.assertEqual(
                     self.client.post(url, {}).status_code,
-                    405,
+                    403,
                 )
 
             self.client.logout()

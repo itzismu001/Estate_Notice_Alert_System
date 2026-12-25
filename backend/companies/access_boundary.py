@@ -23,13 +23,15 @@ AUTH_VIEWS = frozenset({
 
 
 SECURED_VIEWS = frozenset({
-    ("monitoring.internal_reporting", "InternalMonitoringRunListView"),
     ("monitoring.internal_reporting", "InternalMonitoringScheduleListView"),
-    ("monitoring.internal_reporting", "InternalMonitoringSummaryView"),
-    ("monitoring.internal_reporting", "InternalPendingReviewsView"),
-    ("monitoring.internal_reporting", "InternalCompanyAlertsView"),
-    ("monitoring.internal_reporting", "InternalCompanyDeliveriesView"),
-    ("monitoring.internal_reporting", "InternalReevaluationsView"),
+    ("monitoring.internal_reporting", "MonitoringSummaryView"),
+    ("monitoring.internal_reporting", "MonitoringOverviewView"),
+    ("monitoring.internal_reporting", "MonitoringRunsView"),
+    ("monitoring.internal_reporting", "MonitoringResultsView"),
+    ("monitoring.internal_reporting", "PendingMatchReviewsView"),
+    ("monitoring.internal_reporting", "CompanyAlertsView"),
+    ("monitoring.internal_reporting", "CompanyDeliveriesView"),
+    ("monitoring.internal_reporting", "MonitoringReevaluationsView"),
     ("companies.association_api", "ScheduleAssociationView"),
     ("companies.matching_api", "PropertyMatchListView"),
     ("companies.matching_api", "PropertyMatchDetailView"),

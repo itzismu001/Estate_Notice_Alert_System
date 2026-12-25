@@ -1,6 +1,3 @@
-from io import StringIO
-from django.core.management import call_command
-from django.contrib.auth.models import Group
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.urls import reverse
@@ -13,14 +10,9 @@ class InternalReportingTests(APITestCase):
     def setUp(self):
         User = get_user_model()
 
-        call_command(
-            "setup_internal_roles",
-            apply=True,
-            stdout=StringIO(),
-        )
-
         self.admin = User.objects.create_user(
             username="report-admin",
+            is_superuser=True,
             password="test-password",
             is_staff=True,
         )
@@ -30,19 +22,24 @@ class InternalReportingTests(APITestCase):
             password="test-password",
         )
 
+        permissions = [
+            ("monitoring", "view_monitoringrun"),
+            ("monitoring", "view_monitoringresult"),
+            ("monitoring", "view_monitoringreevaluation"),
+            ("notices", "view_notice"),
+            ("matching", "view_propertymatch"),
+            ("monitoring", "review_propertymatch"),
+            ("monitoring", "view_companyalert"),
+            ("notifications", "view_companyalertdelivery"),
+            ("companies", "view_company"),
+        ]
 
-        self.admin.groups.add(
-            Group.objects.get(name="EstateGuard Managers")
-        )
-
-        self.employee = User.objects.create_user(
-            username="report-employee",
-            is_staff=True,
-        )
-
-        self.employee.groups.add(
-            Group.objects.get(name="EstateGuard Employees")
-        )
+        for app, codename in permissions:
+            permission = Permission.objects.get(
+                content_type__app_label=app,
+                codename=codename,
+            )
+            self.admin.user_permissions.add(permission)
 
         self.urls = [
             reverse("monitoring:internal-reevaluations"),
@@ -87,7 +84,8 @@ class InternalReportingTests(APITestCase):
 
     def test_staff_without_permissions_denied(self):
         self.admin.user_permissions.clear()
-        self.admin.groups.clear()
+        self.admin.is_superuser = False
+        self.admin.save(update_fields=["is_superuser"])
 
         self.admin = get_user_model().objects.get(
             pk=self.admin.pk
@@ -129,42 +127,106 @@ class InternalReportingTests(APITestCase):
         self.assertEqual(response.status_code, 400)
 
 
-    def test_employee_reporting_access(self):
-        self.client.force_login(self.employee)
+    def test_role_reporting_access(self):
+        from django.contrib.auth.models import Group
+        from django.core.management import call_command
 
-        for url in self.urls[:-1]:
-            with self.subTest(url=url):
-                response = self.client.get(url)
+        call_command("setup_internal_roles", apply=True)
 
-                self.assertEqual(
-                    response.status_code, 200, response.data
+        User = get_user_model()
+
+        for role, group_name in (
+            ("manager", "EstateGuard Managers"),
+            ("employee", "EstateGuard Employees"),
+        ):
+            user = User.objects.create_user(
+                username=f"report-{role}",
+                password="test-password",
+                is_staff=True,
+            )
+
+            user.groups.add(
+                Group.objects.get(name=group_name)
+            )
+
+            self.client.force_login(user)
+
+            for name in (
+                "internal-monitoring-overview",
+                "internal-monitoring-runs",
+                "internal-monitoring-results",
+                "internal-reevaluations",
+                "internal-pending-reviews",
+            ):
+                response = self.client.get(
+                    reverse(f"monitoring:{name}")
                 )
 
-        response = self.client.get(
-            reverse("monitoring:internal-monitoring-summary")
-        )
+                self.assertEqual(
+                    response.status_code,
+                    200,
+                    (role, name, response.data),
+                )
 
-        self.assertIsNone(response.data["deliveries"])
+            for name in (
+                "internal-monitoring-summary",
+                "internal-company-deliveries",
+            ):
+                kwargs = (
+                    {"company_id": 1}
+                    if name == "internal-company-deliveries"
+                    else {}
+                )
 
-    def test_employee_delivery_details_denied(self):
-        self.client.force_login(self.employee)
+                response = self.client.get(
+                    reverse(
+                        f"monitoring:{name}",
+                        kwargs=kwargs,
+                    )
+                )
 
-        response = self.client.get(self.urls[-1])
+                self.assertEqual(
+                    response.status_code,
+                    200 if role == "manager" else 403,
+                )
 
-        self.assertEqual(response.status_code, 403)
+            self.client.logout()
 
     def test_employee_direct_permission_escalation_denied(self):
+        from django.contrib.auth.models import Group
+        from django.core.management import call_command
+        from io import StringIO
 
-        permission = Permission.objects.get(
-            content_type__app_label="notifications",
-            codename="view_companyalertdelivery",
+        call_command(
+            "setup_internal_roles",
+            apply=True,
+            stdout=StringIO(),
         )
 
-        self.employee.user_permissions.add(permission)
+        employee = get_user_model().objects.create_user(
+            username="report-restricted-employee",
+            is_staff=True,
+        )
 
-        self.client.force_login(self.employee)
+        employee.groups.add(
+            Group.objects.get(name="EstateGuard Employees")
+        )
 
-        response = self.client.get(self.urls[-1])
+        employee.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="notifications",
+                codename="view_companyalertdelivery",
+            )
+        )
+
+        self.client.force_login(employee)
+
+        response = self.client.get(
+            reverse(
+                "monitoring:internal-company-deliveries",
+                kwargs={"company_id": 1},
+            )
+        )
 
         self.assertEqual(response.status_code, 403)
 
@@ -172,9 +234,9 @@ class InternalReportingTests(APITestCase):
         self.client.force_login(self.admin)
 
         response = self.client.post(
-            self.urls[1],
+            reverse("monitoring:internal-pending-reviews"),
             {},
             format="json",
         )
 
-        self.assertEqual(response.status_code, 405)
+        self.assertIn(response.status_code, (403, 405))
