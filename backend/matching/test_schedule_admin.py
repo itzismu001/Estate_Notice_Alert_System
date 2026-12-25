@@ -8,6 +8,8 @@ from matching.models import ScheduleAssociationReview as Review
 class ScheduleAdminTests(TestCase):
     def setUp(self):
         fixtures.VerifiedAssociationTests.setUp(self)
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
         self.client.force_login(self.user)
         self.url = reverse("admin:matching_schedule_review", args=[self.notice.pk])
         self.queue = reverse("admin:matching_scheduleassociationreview_changelist")

@@ -134,6 +134,8 @@ class OwnerEvidenceTests(TestCase):
 
     def test_admin_check(self):
 
+        self.user.is_superuser = True
+        self.user.save(update_fields=["is_superuser"])
         self.client.force_login(self.user)
 
         url = reverse(
