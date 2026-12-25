@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from monitoring.models import CompanyAlert
 from monitoring.services.alerts import generate_company_alert
 
 from notifications.models import (
@@ -52,11 +53,21 @@ def execute_mock_delivery(delivery_id):
     if result["alert_id"] != reference.alert_id:
         raise ValidationError("Alert identity mismatch")
 
+    alert = CompanyAlert.objects.select_for_update().get(
+        pk=reference.alert_id
+    )
+
+    if alert.status != CompanyAlert.Status.ACTIVE:
+        raise ValidationError("Alert is not active")
+
     delivery = (
         CompanyAlertDelivery.objects
         .select_for_update()
         .get(pk=delivery_id)
     )
+
+    if delivery.alert_id != alert.pk:
+        raise ValidationError("Delivery alert identity mismatch")
 
     if delivery.status not in ["PENDING", "RETRY_WAIT"]:
         return {
@@ -75,7 +86,7 @@ def execute_mock_delivery(delivery_id):
             "Real recipient addresses are prohibited"
         )
 
-    if delivery.message_snapshot != reference.alert.message:
+    if delivery.message_snapshot != alert.message:
         raise ValidationError("Alert message has changed")
 
     if (
