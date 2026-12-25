@@ -155,9 +155,22 @@ class RolePropertyAPITests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-    def test_manager_property_creation_reaches_validation(self):
+    def test_manager_direct_property_creation_denied(self):
         response = self.request(
             Properties, self.manager, "POST"
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_owner_direct_property_creation_reaches_validation(self):
+        owner = get_user_model().objects.create_user(
+            username="property_system_owner",
+            is_staff=True,
+            is_superuser=True,
+        )
+
+        response = self.request(
+            Properties, owner, "POST"
         )
 
         self.assertEqual(response.status_code, 400)

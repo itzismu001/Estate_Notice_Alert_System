@@ -5,6 +5,7 @@ from rest_framework import generics, permissions, serializers
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
@@ -13,7 +14,7 @@ from companies.internal_permissions import (
     has_internal_permission,
     IsInternalManager,
 )
-from companies.services.internal_roles import get_internal_role
+from companies.services.internal_roles import get_internal_role, ROLE_OWNER
 from notices.customer_permissions import IsActiveCustomer
 from notices.api_throttles import CustomerDetailThrottle, CustomerSearchThrottle
 from .models import Property
@@ -82,6 +83,16 @@ class Companies(StaffEndpoint, generics.ListCreateAPIView):
 
 
 class Properties(StaffEndpoint, generics.ListCreateAPIView):
+
+    def post(self, request, *args, **kwargs):
+
+        if get_internal_role(request.user) != ROLE_OWNER:
+            raise PermissionDenied(
+                "Use the property registration approval workflow."
+            )
+
+        return super().post(request, *args, **kwargs)
+
     write_permissions = ("properties.add_property", "properties.add_propertyidentifier")
     queryset = Property.objects.select_related("company").prefetch_related(
         "identifiers"

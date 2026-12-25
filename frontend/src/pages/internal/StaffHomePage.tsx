@@ -20,6 +20,7 @@ import { PROPERTY_LIST_PATH } from '../../api/internalPortfolioPath'
 import logo from '../../assets/estateguard-logo.png'
 
 import CompanyWorkflow from '../../components/internal/CompanyWorkflow'
+import PropertyWorkflow from '../../components/internal/PropertyWorkflow'
 import CompanyManagement from '../../components/internal/CompanyManagement'
 
 import './StaffHomePage.css'
@@ -400,6 +401,14 @@ export default function StaffHomePage() {
                 snapshot.user.role === 'MANAGER'
               }
               onChanged={refresh}
+            />
+          )}
+
+          {!error && snapshot && section === 'properties' && (
+            <PropertyWorkflow
+              user={snapshot.user}
+              onChanged={refresh}
+              refreshKey={revision}
             />
           )}
 

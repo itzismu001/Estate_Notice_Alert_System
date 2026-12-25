@@ -308,3 +308,170 @@ class PropertyIdentifier(models.Model):
 
     def __str__(self):
         return f"{self.get_identifier_type_display()} - {self.value}"
+
+
+class PropertyRegistrationDraft(models.Model):
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        SUBMITTED = "SUBMITTED", "Submitted"
+        RETURNED = "RETURNED", "Returned"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.PROTECT,
+        related_name="property_registration_drafts",
+    )
+
+    payload = models.JSONField(default=dict)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+    )
+
+    revision = models.PositiveIntegerField(default=1)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_registration_drafts",
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="property_registration_reviews",
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    review_reason = models.TextField(blank=True)
+
+    approved_property = models.OneToOneField(
+        Property,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registration_draft",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "property_registration_drafts"
+        ordering = ["-created_at", "-pk"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(revision__gt=0),
+                name="property_draft_positive_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        "DRAFT",
+                        "SUBMITTED",
+                        "RETURNED",
+                        "APPROVED",
+                        "REJECTED",
+                    ]
+                ),
+                name="property_draft_valid_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        status="APPROVED",
+                        approved_property__isnull=False,
+                    )
+                    |
+                    (
+                        ~models.Q(status="APPROVED")
+                        & models.Q(
+                            approved_property__isnull=True
+                        )
+                    )
+                ),
+                name="property_draft_approved_result",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        reviewed_by__isnull=True,
+                        reviewed_at__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        reviewed_by__isnull=False,
+                        reviewed_at__isnull=False,
+                    )
+                ),
+                name="property_draft_review_pair",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Property draft #{self.pk} - {self.status}"
+
+
+class PropertyRegistrationHistory(models.Model):
+
+    draft = models.ForeignKey(
+        PropertyRegistrationDraft,
+        on_delete=models.PROTECT,
+        related_name="history",
+    )
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="property_draft_actions",
+    )
+
+    action = models.CharField(max_length=30)
+
+    previous_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    new_status = models.CharField(max_length=20)
+
+    revision = models.PositiveIntegerField()
+
+    payload_snapshot = models.JSONField(default=dict)
+
+    document_snapshot = models.JSONField(default=list)
+
+    reason = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "property_registration_history"
+        ordering = ["revision"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["draft", "revision"],
+                name="unique_property_draft_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gt=0),
+                name="property_history_positive_revision",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Property draft {self.draft_id}: {self.action}"

@@ -57,3 +57,12 @@ urlpatterns = [
     path("auth/logout/", InternalLogoutView.as_view(),
          name="internal-logout"),
 ] + router.urls
+
+from django.urls import include
+
+urlpatterns += [
+    path(
+        "property-drafts/",
+        include("properties.property_draft_urls"),
+    ),
+]

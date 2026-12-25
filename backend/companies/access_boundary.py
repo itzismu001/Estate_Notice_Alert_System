@@ -23,6 +23,14 @@ AUTH_VIEWS = frozenset({
 
 
 SECURED_VIEWS = frozenset({
+    ("properties.property_draft_api", "PropertyDraftListView"),
+    ("properties.property_draft_api", "PropertyDraftDetailView"),
+    ("properties.property_draft_api", "PropertyDraftSubmitView"),
+    ("properties.property_draft_api", "PropertyDraftReviewView"),
+    ("properties.property_draft_api", "PropertyDraftDocumentsView"),
+    ("properties.property_draft_api", "PropertyDraftDocumentRemoveView"),
+    ("properties.property_draft_api", "PropertyDraftDocumentDownloadView"),
+    ("properties.property_draft_api", "PropertyDraftHistoryView"),
 
     ("companies.company_draft_api", "CompanyDraftListView"),
     ("companies.company_draft_api", "CompanyDraftDetailView"),
