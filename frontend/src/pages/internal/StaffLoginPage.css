@@ -1,0 +1,481 @@
+.estate-login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 40px clamp(40px, 8vw, 140px);
+  box-sizing: border-box;
+
+  background:
+    linear-gradient(
+      90deg,
+      transparent 35%,
+      rgba(5, 15, 24, 0.15) 100%
+    ),
+    url('../../assets/estate-login-hd.webp');
+
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+
+  font-family: Inter, system-ui, sans-serif;
+  color: #f1f5f9;
+}
+
+.estate-login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 36px;
+  box-sizing: border-box;
+
+  background: rgba(15, 30, 43, 0.48);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  border: 1px solid rgba(180, 220, 240, 0.22);
+  border-radius: 24px;
+
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.estate-brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 38px;
+}
+
+.estate-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 49px;
+  height: 49px;
+  border-radius: 14px;
+  background: rgba(118, 212, 226, 0.1);
+  color: #8bdce5;
+  border: 1px solid rgba(139, 220, 229, 0.28);
+}
+
+.estate-brand-name {
+  font-size: 15px;
+  font-weight: 750;
+  letter-spacing: 2px;
+}
+
+.estate-brand-subtitle {
+  font-size: 12px;
+  color: #a4b8c8;
+  margin-top: 3px;
+}
+
+.estate-login-heading {
+  margin-bottom: 30px;
+}
+
+.estate-login-heading h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1.4px;
+  line-height: 1.2;
+  margin: 0 0 10px;
+}
+
+.estate-login-heading p {
+  color: #a8bccb;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.estate-login-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.estate-login-form label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 9px;
+  color: #e2e8f0;
+}
+
+.estate-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-height: 54px;
+  padding: 0 15px;
+  margin-bottom: 23px;
+
+  border: 1px solid rgba(180, 210, 230, 0.22);
+  border-radius: 12px;
+  background: rgba(4, 15, 24, 0.34);
+  color: #94aabb;
+
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+/* Single focus effect */
+.estate-field:focus-within {
+  border-color: #83d7e3;
+  box-shadow: 0 0 0 3px rgba(131, 215, 227, 0.12);
+  color: #83d7e3;
+}
+
+.estate-field input {
+  min-width: 0;
+  flex: 1;
+  height: 52px;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 14px;
+}
+
+.estate-field input::placeholder {
+  color: #8da2b2;
+}
+
+.estate-field svg {
+  flex-shrink: 0;
+}
+
+.estate-password-toggle {
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: #9eb3c3;
+  padding: 5px;
+  cursor: pointer;
+}
+
+.estate-password-toggle:hover {
+  color: #c5f5ff;
+}
+
+.estate-password-toggle:focus-visible,
+.estate-submit:focus-visible {
+  outline: 2px solid #b4f4ff;
+  outline-offset: 4px;
+}
+
+.estate-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  width: 100%;
+
+  background: #93dce5;
+  color: #102b38;
+
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  transition: background 180ms ease;
+}
+
+.estate-submit:hover:not(:disabled) {
+  background: #b9edf2;
+}
+
+.estate-submit:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+
+.estate-submit-success {
+  background: #8edbb5;
+  color: #123d2e;
+  opacity: 1 !important;
+}
+
+.estate-login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+
+  padding: 12px;
+  margin-bottom: 18px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 10px;
+
+  background: rgba(127, 29, 29, 0.22);
+  color: #fecaca;
+
+  font-size: 13px;
+  line-height: 1.5;
+
+  animation: estate-shake 360ms ease;
+}
+
+.estate-login-error svg {
+  flex-shrink: 0;
+}
+
+.estate-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 28px;
+  color: #a4b8c8;
+  font-size: 12px;
+}
+
+.estate-spinner {
+  animation: estate-spin 900ms linear infinite;
+}
+
+@keyframes estate-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-3px); }
+}
+
+@keyframes estate-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 850px) {
+  .estate-login {
+    justify-content: center;
+    padding: 24px;
+    background-position: 65% center;
+  }
+}
+
+@media (max-width: 480px) {
+  .estate-login {
+    padding: 18px;
+  }
+
+  .estate-login-card {
+    padding: 27px;
+    border-radius: 20px;
+    background: rgba(9, 23, 35, 0.76);
+  }
+
+  .estate-login-heading h1 {
+    font-size: 28px;
+  }
+
+  .estate-brand {
+    margin-bottom: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estate-login *,
+  .estate-login *::before,
+  .estate-login *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Dark input and browser autofill correction */
+
+.estate-login {
+  color-scheme: dark;
+}
+
+.estate-login .estate-field {
+  background: #101e2a;
+}
+
+.estate-login .estate-field input {
+  background-color: transparent;
+  color: #f1f5f9;
+  caret-color: #93dce5;
+}
+
+.estate-login .estate-field input:-webkit-autofill,
+.estate-login .estate-field input:-webkit-autofill:hover,
+.estate-login .estate-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f1f5f9 !important;
+  -webkit-box-shadow: 0 0 0 1000px #101e2a inset !important;
+  box-shadow: 0 0 0 1000px #101e2a inset !important;
+  caret-color: #93dce5;
+}
+
+
+/* Login and registration navigation */
+
+.estate-auth-switch {
+  margin-top: 24px;
+  text-align: center;
+  color: #a8bccb;
+  font-size: 13px;
+}
+
+.estate-auth-switch a {
+  color: #93dce5;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.estate-auth-switch a:hover {
+  text-decoration: underline;
+  color: #c5f5ff;
+}
+
+.estate-auth-switch a:focus-visible {
+  outline: 2px solid #93dce5;
+  outline-offset: 4px;
+}
+
+/* Compact registration card */
+
+.estate-register-card {
+  max-width: 460px;
+  padding: 30px;
+}
+
+.estate-register-card .estate-brand {
+  margin-bottom: 22px;
+}
+
+.estate-register-card .estate-login-heading {
+  margin-bottom: 20px;
+}
+
+.estate-register-card .estate-login-heading h1 {
+  font-size: 28px;
+}
+
+.estate-register-card .estate-field {
+  min-height: 44px;
+  margin-bottom: 14px;
+}
+
+.estate-register-card .estate-field input {
+  height: 42px;
+  font-size: 13px;
+}
+
+.estate-register-card .estate-login-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.estate-register-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.estate-registration-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.estate-registration-success > svg {
+  color: #8edbb5;
+}
+
+.estate-registration-success h1 {
+  font-size: 28px;
+  color: #f1f5f9;
+}
+
+.estate-registration-success p {
+  color: #a8bccb;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.estate-registration-success a {
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .estate-register-card {
+    padding: 22px;
+  }
+
+  .estate-register-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+
+/* EstateGuard brand identity */
+
+.estate-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.estate-brand-icon {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.estate-logo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.estate-brand-name {
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+  line-height: 1.2;
+  color: #f1f5f9;
+}
+
+.estate-brand-subtitle {
+  margin-top: 5px;
+  color: #93dce5;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+
+/* Full EstateGuard logo */
+
+.estate-brand {
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 24px;
+}
+
+.estate-logo-lockup {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  object-fit: contain;
+}
+

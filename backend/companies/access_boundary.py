@@ -23,6 +23,12 @@ AUTH_VIEWS = frozenset({
 
 
 SECURED_VIEWS = frozenset({
+
+    ("companies.company_draft_api", "CompanyDraftListView"),
+    ("companies.company_draft_api", "CompanyDraftDetailView"),
+    ("companies.company_draft_api", "CompanyDraftActionView"),
+    ("companies.company_draft_api", "CompanyDraftHistoryView"),
+
     ("companies.internal_api", "InternalCompanyViewSet"),
     ("companies.contact_api", "InternalContactViewSet"),
 

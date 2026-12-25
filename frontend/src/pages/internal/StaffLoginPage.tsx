@@ -1,123 +1,215 @@
-import { useState } from 'react'
+import estateLogo from '../../assets/estateguard-logo.png'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Navigate } from 'react-router-dom'
-import { Building2, ShieldCheck } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
 
-import PasswordInput from '../../components/PasswordInput'
+import {
+  UserRound,
+  LockKeyhole,
+  Eye,
+  EyeOff,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
+  LoaderCircle,
+} from 'lucide-react'
+
 import { useAuth } from '../../hooks/useAuth'
 import { ApiError } from '../../api/client'
+
+import './StaffLoginPage.css'
+
+type Phase = 'idle' | 'submitting' | 'success' | 'done'
 
 export default function StaffLoginPage() {
   const { login, status } = useAuth()
 
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [phase, setPhase] = useState<Phase>('idle')
+
+  const busy = phase !== 'idle'
+
+  useEffect(() => {
+    if (phase !== 'success') return
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
+
+    const timer = window.setTimeout(
+      () => setPhase('done'),
+      reducedMotion ? 0 : 650
+    )
+
+    return () => window.clearTimeout(timer)
+  }, [phase])
+
+  if (
+    status === 'authenticated' &&
+    (phase === 'idle' || phase === 'done')
+  ) {
+    return <Navigate to="/dashboard" replace />
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setBusy(true)
+
+    if (busy || status === 'loading') return
+
     setError('')
+    setPhase('submitting')
 
     try {
-      await login({ username, password })
+      await login({
+        username: username.trim(),
+        password,
+      })
+
+      setPhase('success')
     } catch (err) {
+      setPhase('idle')
+      setAttempt(previous => previous + 1)
+
       if (err instanceof ApiError) {
         if (err.status === 429) {
           setError('Too many login attempts. Please try again later.')
-        } else if (err.status === 401) {
-          setError('Invalid administrator credentials.')
+        } else if ([401, 403].includes(err.status)) {
+          setError('Invalid credentials or unauthorized staff account.')
         } else {
           setError('Unable to sign in. Please try again.')
         }
       } else {
         setError('Unable to connect to the server.')
       }
-    } finally {
-      setBusy(false)
     }
   }
 
-  if (status === 'authenticated') {
-    return <Navigate to="/dashboard" replace />
-  }
-
   return (
-    <main className="min-h-screen bg-slate-100 grid place-items-center p-5">
-      <section className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-xl border border-slate-200">
+    <main className="estate-login">
+      <section className="estate-login-card">
 
-        <header className="bg-slate-950 text-white px-8 py-10">
-          <Building2 size={36} className="mb-5 text-blue-400" />
+        <div className="estate-brand">
+          <img
+            src={estateLogo}
+            alt="EstateGuard - Intelligent Property Protection"
+            className="estate-logo-lockup"
+          />
+        </div>
 
-          <h1 className="text-2xl font-bold">
-            Estate Notice
-          </h1>
 
-          <p className="text-slate-300 mt-1 text-sm">
-            Property Monitoring System
-          </p>
-        </header>
 
-        <div className="p-8">
-          <div className="flex items-center gap-2 text-blue-700 mb-3">
-            <ShieldCheck size={20} />
-            <span className="text-sm font-medium">
-              Staff access
-            </span>
+        <div className="estate-login-heading">
+          <h1>Welcome back.</h1>
+          <p>Sign in to your internal workspace.</p>
+        </div>
+
+        <form
+          className="estate-login-form"
+          onSubmit={handleSubmit}
+        >
+          <label htmlFor="staff-username">
+            Username
+          </label>
+
+          <div className="estate-field">
+            <UserRound size={19} />
+
+            <input
+              id="staff-username"
+              value={username}
+              onChange={e => setUsername(e.target.value)}
+              placeholder="Enter your username"
+              autoComplete="username"
+              required
+              disabled={busy}
+            />
           </div>
 
-          <h2 className="text-2xl font-bold text-slate-900">
-            Administrator sign in
-          </h2>
+          <label htmlFor="staff-password">
+            Password
+          </label>
 
-          <form
-            onSubmit={handleSubmit}
-            className="mt-7 space-y-5"
-          >
-            <label className="block text-sm font-medium text-slate-700">
-              Username
+          <div className="estate-field">
+            <LockKeyhole size={19} />
 
-              <input
-                required
-                autoComplete="username"
-                value={username}
-                onChange={e => setUsername(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-slate-300 p-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Enter your username"
-              />
-            </label>
-
-            <label className="block text-sm font-medium text-slate-700">
-              Password
-
-              <PasswordInput
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className="mt-2 w-full rounded-lg border border-slate-300 p-3"
-              />
-            </label>
-
-            {error && (
-              <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
+            <input
+              id="staff-password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              required
+              disabled={busy}
+            />
 
             <button
-              disabled={busy || status === 'loading'}
-              className="w-full rounded-lg bg-blue-700 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+              type="button"
+              className="estate-password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
+              disabled={busy}
             >
-              {busy ? 'Signing in...' : 'Sign in'}
+              {showPassword
+                ? <EyeOff size={19} />
+                : <Eye size={19} />}
             </button>
-          </form>
+          </div>
 
-          <p className="mt-6 text-center text-xs text-slate-500">
-            Authorized personnel only
-          </p>
+          {error && (
+            <div
+              key={attempt}
+              className="estate-login-error"
+              role="alert"
+            >
+              <AlertCircle size={18} />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            className={`estate-submit ${
+              phase === 'success' || phase === 'done'
+                ? 'estate-submit-success'
+                : ''
+            }`}
+            disabled={busy || status === 'loading'}
+            aria-live="polite"
+          >
+            {phase === 'submitting' ? (
+              <>
+                <LoaderCircle
+                  size={19}
+                  className="estate-spinner"
+                />
+                Signing in...
+              </>
+            ) : phase === 'success' || phase === 'done' ? (
+              <>
+                <CheckCircle2 size={20} />
+                Access granted
+              </>
+            ) : status === 'loading' ? (
+              'Checking session...'
+            ) : (
+              <>
+                Sign in
+                <ArrowRight size={19} />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="estate-auth-switch">
+          New here? <Link to="/register">Create account</Link>
         </div>
+
       </section>
     </main>
   )

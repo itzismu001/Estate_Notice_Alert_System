@@ -14,6 +14,7 @@ export interface StaffUser {
   last_name: string
   is_staff: boolean
   is_superuser: boolean
+  role: "OWNER" | "MANAGER" | "EMPLOYEE"
 }
 
 interface StaffSession {
@@ -23,7 +24,29 @@ interface StaffSession {
 
 const BASE = '/internal/auth'
 
+export interface StaffRegistration {
+  first_name: string
+  last_name: string
+  email: string
+  username: string
+  password: string
+  password_confirm: string
+  invitation_code: string
+}
+
 export const staffAuthApi = {
+  async register(data: StaffRegistration) {
+    await initializeCSRF(`${BASE}/csrf/`)
+
+    return apiRequest<{ message: string }>(
+      `${BASE}/register/`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data),
+      },
+    )
+  },
+
   async login(credentials: LoginCredentials) {
     await initializeCSRF(`${BASE}/csrf/`)
 

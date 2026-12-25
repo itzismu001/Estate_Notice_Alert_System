@@ -687,3 +687,162 @@ class InternalAccountInvitation(models.Model):
 
     def __str__(self):
         return f"Internal invitation #{self.pk}"
+
+
+class CompanyRegistrationDraft(models.Model):
+
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        SUBMITTED = "SUBMITTED", "Submitted"
+        RETURNED = "RETURNED", "Returned"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+
+    payload = models.JSONField(default=dict)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.DRAFT,
+        db_index=True,
+    )
+
+    revision = models.PositiveIntegerField(default=1)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="company_registration_drafts",
+    )
+
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="company_registration_reviews",
+    )
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    review_reason = models.TextField(blank=True)
+
+    approved_company = models.OneToOneField(
+        Company,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="registration_draft",
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "company_registration_drafts"
+
+        ordering = ["-created_at"]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(revision__gt=0),
+                name="company_draft_positive_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    status__in=[
+                        "DRAFT",
+                        "SUBMITTED",
+                        "RETURNED",
+                        "APPROVED",
+                        "REJECTED",
+                    ]
+                ),
+                name="company_draft_valid_status",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        status="APPROVED",
+                        approved_company__isnull=False,
+                    )
+                    |
+                    (
+                        ~models.Q(status="APPROVED")
+                        & models.Q(
+                            approved_company__isnull=True
+                        )
+                    )
+                ),
+                name="company_draft_approved_result",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        reviewed_by__isnull=True,
+                        reviewed_at__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        reviewed_by__isnull=False,
+                        reviewed_at__isnull=False,
+                    )
+                ),
+                name="company_draft_review_pair",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Company registration draft #{self.pk}"
+
+
+class CompanyRegistrationHistory(models.Model):
+
+    draft = models.ForeignKey(
+        CompanyRegistrationDraft,
+        on_delete=models.PROTECT,
+        related_name="history",
+    )
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="company_draft_actions",
+    )
+
+    action = models.CharField(max_length=20)
+
+    previous_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    new_status = models.CharField(max_length=20)
+
+    revision = models.PositiveIntegerField()
+
+    payload_snapshot = models.JSONField(default=dict)
+
+    reason = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "company_registration_history"
+
+        ordering = ["revision"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["draft", "revision"],
+                name="unique_company_draft_revision",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(revision__gt=0),
+                name="company_history_positive_revision",
+            ),
+        ]

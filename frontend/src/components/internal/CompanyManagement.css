@@ -1,0 +1,149 @@
+.eg-company-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 20px 18px;
+}
+
+.eg-primary-action,
+.eg-secondary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 11px 16px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.eg-primary-action {
+  background: #246f78;
+  border: 1px solid #246f78;
+  color: white;
+}
+
+.eg-primary-action:hover {
+  background: #1b5961;
+}
+
+.eg-secondary-action {
+  background: white;
+  border: 1px solid #dce4eb;
+  color: #405666;
+}
+
+.eg-company-form {
+  border-top: 1px solid #e0e7ee;
+  border-bottom: 1px solid #e0e7ee;
+  padding: 24px;
+  background: #f8fafc;
+}
+
+.eg-company-form-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  margin-bottom: 22px;
+}
+
+.eg-company-form-heading h3 {
+  font-size: 19px;
+  font-weight: 650;
+  margin: 0 0 5px;
+}
+
+.eg-company-form-heading p {
+  color: #697c8d;
+  font-size: 13px;
+  margin: 0;
+}
+
+.eg-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.eg-form-grid label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334b5c;
+  display: grid;
+  gap: 8px;
+}
+
+.eg-form-grid input,
+.eg-form-grid textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: white;
+  color: #182b3b;
+  border: 1px solid #d8e2ea;
+  border-radius: 8px;
+  padding: 11px 13px;
+  font-size: 14px;
+}
+
+.eg-form-grid input:focus,
+.eg-form-grid textarea:focus {
+  outline: 2px solid #b4dfe3;
+  border-color: #458d96;
+}
+
+.eg-full-field {
+  grid-column: 1 / -1;
+}
+
+.eg-form-grid textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.eg-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.eg-row-actions,
+.eg-company-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eg-company-name svg {
+  color: #41818b;
+}
+
+.eg-icon-action {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  background: white;
+  color: #316b76;
+  border: 1px solid #dce4eb;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.eg-icon-action:hover {
+  background: #e5f3f4;
+}
+
+.eg-company-management .eg-error {
+  margin: 0 20px 16px;
+}
+
+@media (max-width: 640px) {
+  .eg-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .eg-company-form {
+    padding: 16px;
+  }
+}
