@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
@@ -134,9 +135,13 @@ class OwnerEvidenceTests(TestCase):
 
     def test_admin_check(self):
 
-        self.user.is_superuser = True
-        self.user.save(update_fields=["is_superuser"])
-        self.client.force_login(self.user)
+        admin_owner = get_user_model().objects.create_user(
+            username="owner_evidence_admin",
+            is_staff=True,
+            is_superuser=True,
+        )
+
+        self.client.force_login(admin_owner)
 
         url = reverse(
             "admin:matching_schedule_review",

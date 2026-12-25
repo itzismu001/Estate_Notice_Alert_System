@@ -56,7 +56,7 @@ class InternalReportingTests(APITestCase):
         ]
 
     def test_authorized_staff(self):
-        self.client.force_authenticate(self.admin)
+        self.client.force_login(self.admin)
 
         for url in self.urls:
             with self.subTest(url=url):
@@ -68,7 +68,7 @@ class InternalReportingTests(APITestCase):
                 )
 
     def test_customer_denied(self):
-        self.client.force_authenticate(self.customer)
+        self.client.force_login(self.customer)
 
         for url in self.urls:
             self.assertEqual(
@@ -91,7 +91,7 @@ class InternalReportingTests(APITestCase):
             pk=self.admin.pk
         )
 
-        self.client.force_authenticate(self.admin)
+        self.client.force_login(self.admin)
 
         for url in self.urls:
             self.assertEqual(
@@ -99,7 +99,7 @@ class InternalReportingTests(APITestCase):
             )
 
     def test_invalid_pagination(self):
-        self.client.force_authenticate(self.admin)
+        self.client.force_login(self.admin)
 
         response = self.client.get(
             reverse("monitoring:internal-pending-reviews") + "?limit=101"
@@ -109,7 +109,7 @@ class InternalReportingTests(APITestCase):
 
     def test_reevaluation_status_filter(self):
 
-        self.client.force_authenticate(self.admin)
+        self.client.force_login(self.admin)
 
         url = reverse("monitoring:internal-reevaluations")
 
@@ -149,7 +149,6 @@ class InternalReportingTests(APITestCase):
                 Group.objects.get(name=group_name)
             )
 
-            self.client.force_authenticate(user)
             self.client.force_login(user)
 
             for name in (
@@ -192,4 +191,52 @@ class InternalReportingTests(APITestCase):
                 )
 
             self.client.logout()
-            self.client.force_authenticate(user=None)
+
+    def test_employee_direct_permission_escalation_denied(self):
+        from django.contrib.auth.models import Group
+        from django.core.management import call_command
+        from io import StringIO
+
+        call_command(
+            "setup_internal_roles",
+            apply=True,
+            stdout=StringIO(),
+        )
+
+        employee = get_user_model().objects.create_user(
+            username="report-restricted-employee",
+            is_staff=True,
+        )
+
+        employee.groups.add(
+            Group.objects.get(name="EstateGuard Employees")
+        )
+
+        employee.user_permissions.add(
+            Permission.objects.get(
+                content_type__app_label="notifications",
+                codename="view_companyalertdelivery",
+            )
+        )
+
+        self.client.force_login(employee)
+
+        response = self.client.get(
+            reverse(
+                "monitoring:internal-company-deliveries",
+                kwargs={"company_id": 1},
+            )
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_reporting_is_read_only(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse("monitoring:internal-pending-reviews"),
+            {},
+            format="json",
+        )
+
+        self.assertIn(response.status_code, (403, 405))
