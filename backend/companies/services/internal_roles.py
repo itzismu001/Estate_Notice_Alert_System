@@ -47,6 +47,7 @@ EMPLOYEE_PERMISSIONS = frozenset({
     "monitoring.view_monitoringschedule",
     "monitoring.view_monitoringrun",
     "monitoring.view_monitoringresult",
+    "monitoring.view_monitoringreevaluation",
     "monitoring.view_monitoringrundocument",
     "monitoring.view_companyalert",
     "monitoring.view_monitoringmatchprovenance",
@@ -96,6 +97,7 @@ MANAGER_PERMISSIONS = EMPLOYEE_PERMISSIONS | frozenset({
     "monitoring.view_noticeassociationhistory",
     "monitoring.view_alerthistory",
     "notifications.view_notificationlog",
+    "notifications.view_companyalertdelivery",
 })
 
 

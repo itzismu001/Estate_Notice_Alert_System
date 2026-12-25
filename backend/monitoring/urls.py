@@ -87,3 +87,43 @@ urlpatterns += [
         name="internal-reevaluations",
     ),
 ]
+
+
+from monitoring import internal_reporting as reporting
+
+REPORTING_CLASSES = {
+    "internal-monitoring-summary": reporting.MonitoringSummaryView,
+    "internal-pending-reviews": reporting.PendingMatchReviewsView,
+    "internal-company-alerts": reporting.CompanyAlertsView,
+    "internal-company-deliveries": reporting.CompanyDeliveriesView,
+    "internal-reevaluations": reporting.MonitoringReevaluationsView,
+}
+
+urlpatterns = [
+    path(
+        str(entry.pattern),
+        REPORTING_CLASSES[entry.name].as_view(),
+        name=entry.name,
+    )
+    if getattr(entry, "name", None) in REPORTING_CLASSES
+    else entry
+    for entry in urlpatterns
+]
+
+urlpatterns += [
+    path(
+        "internal/overview/",
+        reporting.MonitoringOverviewView.as_view(),
+        name="internal-monitoring-overview",
+    ),
+    path(
+        "internal/runs/",
+        reporting.MonitoringRunsView.as_view(),
+        name="internal-monitoring-runs",
+    ),
+    path(
+        "internal/results/",
+        reporting.MonitoringResultsView.as_view(),
+        name="internal-monitoring-results",
+    ),
+]

@@ -12,6 +12,7 @@ class InternalReportingTests(APITestCase):
 
         self.admin = User.objects.create_user(
             username="report-admin",
+            is_superuser=True,
             password="test-password",
             is_staff=True,
         )
@@ -83,6 +84,8 @@ class InternalReportingTests(APITestCase):
 
     def test_staff_without_permissions_denied(self):
         self.admin.user_permissions.clear()
+        self.admin.is_superuser = False
+        self.admin.save(update_fields=["is_superuser"])
 
         self.admin = get_user_model().objects.get(
             pk=self.admin.pk
@@ -122,3 +125,71 @@ class InternalReportingTests(APITestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+
+    def test_role_reporting_access(self):
+        from django.contrib.auth.models import Group
+        from django.core.management import call_command
+
+        call_command("setup_internal_roles", apply=True)
+
+        User = get_user_model()
+
+        for role, group_name in (
+            ("manager", "EstateGuard Managers"),
+            ("employee", "EstateGuard Employees"),
+        ):
+            user = User.objects.create_user(
+                username=f"report-{role}",
+                password="test-password",
+                is_staff=True,
+            )
+
+            user.groups.add(
+                Group.objects.get(name=group_name)
+            )
+
+            self.client.force_authenticate(user)
+            self.client.force_login(user)
+
+            for name in (
+                "internal-monitoring-overview",
+                "internal-monitoring-runs",
+                "internal-monitoring-results",
+                "internal-reevaluations",
+                "internal-pending-reviews",
+            ):
+                response = self.client.get(
+                    reverse(f"monitoring:{name}")
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    200,
+                    (role, name, response.data),
+                )
+
+            for name in (
+                "internal-monitoring-summary",
+                "internal-company-deliveries",
+            ):
+                kwargs = (
+                    {"company_id": 1}
+                    if name == "internal-company-deliveries"
+                    else {}
+                )
+
+                response = self.client.get(
+                    reverse(
+                        f"monitoring:{name}",
+                        kwargs=kwargs,
+                    )
+                )
+
+                self.assertEqual(
+                    response.status_code,
+                    200 if role == "manager" else 403,
+                )
+
+            self.client.logout()
+            self.client.force_authenticate(user=None)

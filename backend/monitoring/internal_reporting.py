@@ -1,13 +1,7 @@
-from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.utils.cache import add_never_cache_headers
 
-from rest_framework.decorators import (
-    api_view,
-    permission_classes,
-)
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from matching.models import PropertyMatch
@@ -15,6 +9,7 @@ from monitoring.models import (
     CompanyAlert,
     MonitoringResult,
     MonitoringReevaluation,
+    MonitoringRun,
 )
 from notifications.models import CompanyAlertDelivery
 
@@ -24,14 +19,18 @@ from monitoring.services.dashboard import (
 
 
 def require_permissions(user, *permissions):
-    current = get_user_model().objects.filter(
-        pk=user.pk,
-        is_active=True,
-        is_staff=True,
-    ).first()
+    from companies.internal_permissions import (
+        has_internal_permission,
+    )
 
-    if not current or not current.has_perms(permissions):
-        raise PermissionDenied
+    if not all(
+        has_internal_permission(user, permission)
+        for permission in permissions
+    ):
+        raise PermissionDenied(
+            "Reporting permission required."
+        )
+
 
 
 def private_response(data):
@@ -73,8 +72,6 @@ def paginated_response(request, queryset, fields):
     })
 
 
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
 def internal_monitoring_summary(request):
     require_permissions(
         request.user,
@@ -110,13 +107,11 @@ def internal_monitoring_summary(request):
     })
 
 
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
 def internal_pending_reviews(request):
     require_permissions(
         request.user,
         "matching.view_propertymatch",
-        "monitoring.review_propertymatch",
+        "properties.view_property",
     )
 
     matches = PropertyMatch.objects.filter(
@@ -144,8 +139,6 @@ def internal_pending_reviews(request):
     )
 
 
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
 def internal_company_alerts(request, company_id):
     require_permissions(
         request.user,
@@ -173,8 +166,6 @@ def internal_company_alerts(request, company_id):
     )
 
 
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
 def internal_company_deliveries(request, company_id):
     require_permissions(
         request.user,
@@ -205,8 +196,6 @@ def internal_company_deliveries(request, company_id):
     )
 
 
-@api_view(["GET"])
-@permission_classes([IsAuthenticated])
 def internal_reevaluations(request):
 
     require_permissions(
@@ -250,3 +239,227 @@ def internal_reevaluations(request):
             "updated_at",
         ],
     )
+
+
+from rest_framework.views import APIView
+from rest_framework.authentication import SessionAuthentication
+
+from companies.internal_permissions import (
+    InternalActionPermission,
+    IsInternalManager,
+)
+
+
+class ReportingView(APIView):
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [InternalActionPermission]
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(
+            request, response, *args, **kwargs
+        )
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+def reporting_permissions(*permissions):
+    return {
+        "GET": permissions,
+        "HEAD": permissions,
+        "OPTIONS": permissions,
+    }
+
+
+class MonitoringSummaryView(ReportingView):
+    permission_classes = [
+        InternalActionPermission,
+        IsInternalManager,
+    ]
+
+    internal_permission_map = reporting_permissions(
+        "monitoring.view_monitoringrun",
+        "monitoring.view_monitoringresult",
+        "matching.view_propertymatch",
+        "monitoring.view_companyalert",
+        "notifications.view_companyalertdelivery",
+    )
+
+    def get(self, request):
+        return internal_monitoring_summary(request)
+
+
+class MonitoringOverviewView(ReportingView):
+    internal_permission_map = reporting_permissions(
+        "monitoring.view_monitoringrun",
+    )
+
+    def get(self, request):
+        return private_response(
+            get_admin_monitoring_dashboard()
+        )
+
+
+class PendingMatchReviewsView(ReportingView):
+    internal_permission_map = reporting_permissions(
+        "matching.view_propertymatch",
+        "properties.view_property",
+        "companies.view_company",
+        "notices.view_notice",
+    )
+
+    def get(self, request):
+        return internal_pending_reviews(request)
+
+
+class CompanyAlertsView(ReportingView):
+    internal_permission_map = reporting_permissions(
+        "companies.view_company",
+        "monitoring.view_companyalert",
+    )
+
+    def get(self, request, company_id):
+        return internal_company_alerts(
+            request, company_id
+        )
+
+
+class CompanyDeliveriesView(ReportingView):
+    permission_classes = [
+        InternalActionPermission,
+        IsInternalManager,
+    ]
+
+    internal_permission_map = reporting_permissions(
+        "companies.view_company",
+        "notifications.view_companyalertdelivery",
+    )
+
+    def get(self, request, company_id):
+        return internal_company_deliveries(
+            request, company_id
+        )
+
+
+class MonitoringReevaluationsView(ReportingView):
+    internal_permission_map = reporting_permissions(
+        "monitoring.view_monitoringreevaluation",
+        "monitoring.view_monitoringresult",
+        "matching.view_propertymatch",
+        "notices.view_notice",
+        "properties.view_property",
+        "companies.view_company",
+    )
+
+    def get(self, request):
+        return internal_reevaluations(request)
+
+
+
+
+
+
+
+
+
+
+class MonitoringRunsView(ReportingView):
+    internal_permission_map = reporting_permissions(
+        "monitoring.view_monitoringrun",
+    )
+
+    def get(self, request):
+        queryset = MonitoringRun.objects.order_by(
+            "-monitoring_date", "-pk"
+        )
+
+        status = request.query_params.get("status")
+
+        if status:
+            if status not in MonitoringRun.Status.values:
+                return Response(
+                    {"detail": "Invalid monitoring status."},
+                    status=400,
+                )
+
+            queryset = queryset.filter(status=status)
+
+        return paginated_response(
+            request,
+            queryset,
+            (
+                "id",
+                "monitoring_date",
+                "status",
+                "total_documents",
+                "completed_documents",
+                "failed_documents",
+                "total_properties",
+                "processed_properties",
+                "started_at",
+                "completed_at",
+                "total_candidates",
+            ),
+        )
+
+
+class MonitoringResultsView(ReportingView):
+    internal_permission_map = reporting_permissions(
+        "monitoring.view_monitoringrun",
+        "monitoring.view_monitoringresult",
+        "properties.view_property",
+        "companies.view_company",
+    )
+
+    def get(self, request):
+        queryset = MonitoringResult.objects.order_by("-pk")
+
+        for parameter, field in (
+            ("run_id", "monitoring_run_id"),
+            ("property_id", "property_id"),
+            ("company_id", "property__company_id"),
+        ):
+            value = request.query_params.get(parameter)
+
+            if value is not None:
+                try:
+                    value = int(value)
+
+                    if not 1 <= value <= 9223372036854775807:
+                        raise ValueError
+
+                except (ValueError, TypeError):
+                    return Response(
+                        {"detail": f"Invalid {parameter}."},
+                        status=400,
+                    )
+
+                queryset = queryset.filter(**{field: value})
+
+        status = request.query_params.get("status")
+
+        if status:
+            if status not in MonitoringResult.Status.values:
+                return Response(
+                    {"detail": "Invalid result status."},
+                    status=400,
+                )
+
+            queryset = queryset.filter(status=status)
+
+        return paginated_response(
+            request,
+            queryset,
+            (
+                "id",
+                "monitoring_run_id",
+                "property_id",
+                "property__property_code",
+                "property__company_id",
+                "status",
+                "coverage_status",
+                "notices_checked",
+                "candidate_count",
+                "matching_version",
+                "processed_at",
+            ),
+        )
