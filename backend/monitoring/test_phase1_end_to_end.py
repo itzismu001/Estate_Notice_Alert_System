@@ -11,9 +11,7 @@ from rest_framework.test import APITestCase
 from monitoring.models import CompanyAlert
 from matching.models import PropertyMatch
 
-from notifications.test_recipient_integration import (
-    RecipientIntegrationTests as RecipientFixture,
-)
+from notifications import test_recipient_integration as recipient_fixtures
 
 from notifications.models import CompanyAlertDelivery
 
@@ -35,7 +33,7 @@ from notifications.company_delivery_automation import (
 class Phase1EndToEndTests(APITestCase):
 
     def setUp(self):
-        RecipientFixture.setUp(self)
+        recipient_fixtures.RecipientIntegrationTests.setUp(self)
 
         call_command(
             "setup_internal_roles",
@@ -68,12 +66,12 @@ class Phase1EndToEndTests(APITestCase):
         )
 
     def change(self, *args, **kwargs):
-        return RecipientFixture.change(
+        return recipient_fixtures.RecipientIntegrationTests.change(
             self, *args, **kwargs
         )
 
     def grant(self, *args, **kwargs):
-        return RecipientFixture.grant(
+        return recipient_fixtures.RecipientIntegrationTests.grant(
             self, *args, **kwargs
         )
 

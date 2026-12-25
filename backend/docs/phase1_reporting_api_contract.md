@@ -120,5 +120,64 @@ created_at, updated_at.
 
 - Combined authorization and notification tests: 72 passed.
 - Controlled periodic Celery executions: 16 passed.
-- Full integrated regression and populated end-to-end validation pending.
+- Previous full backend regression: 2225 tests passed.
+- Populated monitoring workflow: passed.
+- Populated mock delivery workflow: passed.
+- Transactional conflict protection: passed.
+- Service-level authorization: 46 focused tests passed.
+- Final backend regression: 2228/2228 tests passed in 318.902 seconds.
+- Frontend completion: pending from Ismail.
 - Employee reporting policy subject to final team approval.
+
+
+## Match review request
+
+POST /api/v1/internal/property-matches/{id}/review/
+
+Request fields:
+
+- decision: CONFIRMED, REJECTED or NEEDS_INFORMATION
+- expected_status: PENDING_REVIEW or NEEDS_INFORMATION
+- remarks: mandatory, maximum 2000 characters
+- confirm: true required for CONFIRMED
+
+Successful response fields:
+
+- match_id
+- review_status
+- history_id
+- alert_id
+- delivery_id
+- automatic_alert_allowed
+
+Conflicting matches cannot be confirmed.
+Duplicate and stale review requests are rejected.
+Employee accounts cannot confirm matches even when
+review permissions are assigned directly.
+
+The delivery_id may reference the initial waiting-contact
+record. Use the company deliveries API for actual
+recipient delivery statuses.
+
+## Summary response
+
+Manager and Owner summary response keys:
+
+- monitoring
+- results
+- coverage
+- match_reviews
+- alerts
+- deliveries
+- disclaimer
+
+Employees use overview/ instead of summary/.
+
+## Integration boundary
+
+This contract describes Poornima's backend branch.
+Ismail's unfinished frontend has not been merged.
+
+The proposed schedules endpoint is not included yet.
+
+Real notification providers remain disabled.

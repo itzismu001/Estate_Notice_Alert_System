@@ -14,6 +14,21 @@ class PropertyMatchReviewTests(TestCase):
 
     def setUp(self):
         VerifiedAssociationTests.setUp(self)
+
+        from django.contrib.auth.models import Group
+        from django.core.management import call_command
+        from io import StringIO
+
+        call_command(
+            "setup_internal_roles",
+            apply=True,
+            stdout=StringIO(),
+        )
+
+        self.user.groups.add(
+            Group.objects.get(name="EstateGuard Managers")
+        )
+
         VerifiedAssociationTests.submit(self)
 
         result = persist_monitoring_candidate(
@@ -53,6 +68,7 @@ class PropertyMatchReviewTests(TestCase):
         self.assertFalse(result["automatic_alert_allowed"])
 
     def test_unauthorized_review(self):
+        self.user.groups.clear()
         self.user.user_permissions.clear()
 
         with self.assertRaises(PermissionDenied):
@@ -85,3 +101,29 @@ class PropertyMatchReviewTests(TestCase):
 
         with self.assertRaises(ValidationError):
             self.review()
+
+    def test_employee_direct_review_permission_blocked(self):
+        from django.contrib.auth.models import Group
+
+        self.user.groups.clear()
+
+        self.user.groups.add(
+            Group.objects.get(name="EstateGuard Employees")
+        )
+
+        self.assertTrue(
+            self.user.user_permissions.filter(
+                codename="review_propertymatch",
+                content_type__app_label="monitoring",
+            ).exists()
+        )
+
+        with self.assertRaises(PermissionDenied):
+            self.review()
+
+        self.assertEqual(
+            PropertyMatch.objects.get(
+                pk=self.match_id
+            ).review_status,
+            "PENDING_REVIEW",
+        )
