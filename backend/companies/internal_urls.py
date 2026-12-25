@@ -7,6 +7,8 @@ from companies.internal_auth import (
     InternalProfileView,
 )
 
+from companies.internal_registration import InternalRegistrationView
+
 from rest_framework.routers import DefaultRouter
 
 from companies.internal_api import InternalCompanyViewSet
@@ -27,6 +29,8 @@ router.register(
 )
 
 urlpatterns = [
+    path("auth/register/", InternalRegistrationView.as_view(),
+         name="internal-register"),
     path("auth/csrf/", InternalCSRFView.as_view(),
          name="internal-csrf"),
     path("auth/login/", InternalLoginView.as_view(),

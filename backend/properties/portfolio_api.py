@@ -9,6 +9,11 @@ from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from companies.models import Company
+from companies.internal_permissions import (
+    has_internal_permission,
+    IsInternalManager,
+)
+from companies.services.internal_roles import get_internal_role
 from notices.customer_permissions import IsActiveCustomer
 from notices.api_throttles import CustomerDetailThrottle, CustomerSearchThrottle
 from .models import Property
@@ -31,12 +36,19 @@ class StaffLimit(UserRateThrottle):
 class StaffAccess(permissions.BasePermission):
     def has_permission(self, request, view):
         user = request.user
-        if not (user.is_authenticated and user.is_active and user.is_staff):
+
+        if get_internal_role(user) is None:
             return False
+
         needed = list(view.read_permissions)
+
         if request.method not in permissions.SAFE_METHODS:
             needed.extend(view.write_permissions)
-        return user.has_perms(needed)
+
+        return bool(needed) and all(
+            has_internal_permission(user, permission)
+            for permission in needed
+        )
 
 
 class StaffEndpoint:
@@ -98,6 +110,8 @@ class PropertyDetail(StaffEndpoint, generics.RetrieveUpdateAPIView):
 
 
 class Monitoring(StaffEndpoint, APIView):
+    permission_classes = [StaffAccess, IsInternalManager]
+
     def post(self, request, pk, action):
         change = {"activate": activate_property_monitoring, "pause": pause_property_monitoring}
         try:

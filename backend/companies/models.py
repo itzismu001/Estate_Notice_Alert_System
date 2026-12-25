@@ -572,3 +572,118 @@ class CompanyContactConsentHistory(models.Model):
     def __str__(self):
 
         return f"Consent {self.consent_id} - {self.action}"
+
+
+class InternalAccountInvitation(models.Model):
+    """Single-use invitation for an internal EstateGuard account."""
+
+    email = models.EmailField(max_length=254)
+
+    token_hash = models.CharField(
+        max_length=64,
+        unique=True,
+        editable=False,
+    )
+
+    group = models.ForeignKey(
+        "auth.Group",
+        on_delete=models.PROTECT,
+        related_name="internal_account_invitations",
+    )
+
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="issued_internal_invitations",
+    )
+
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    expires_at = models.DateTimeField()
+
+    used_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    used_by = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="accepted_internal_invitation",
+    )
+
+    revoked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    revoked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="revoked_internal_invitations",
+    )
+
+    class Meta:
+        db_table = "internal_account_invitations"
+
+        ordering = ["-issued_at"]
+
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower("email"),
+                condition=models.Q(
+                    used_at__isnull=True,
+                    revoked_at__isnull=True,
+                ),
+                name="unique_open_internal_invite_email",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        used_at__isnull=True,
+                        used_by__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        used_at__isnull=False,
+                        used_by__isnull=False,
+                    )
+                ),
+                name="internal_invite_used_pair",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        revoked_at__isnull=True,
+                        revoked_by__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        revoked_at__isnull=False,
+                        revoked_by__isnull=False,
+                    )
+                ),
+                name="internal_invite_revoked_pair",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(used_at__isnull=True)
+                    |
+                    models.Q(revoked_at__isnull=True)
+                ),
+                name="internal_invite_terminal_state",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    expires_at__gt=models.F("issued_at")
+                ),
+                name="internal_invite_valid_expiry",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Internal invitation #{self.pk}"

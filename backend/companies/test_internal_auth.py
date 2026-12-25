@@ -1,4 +1,13 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+
+from companies.services.internal_roles import (
+    MANAGER_GROUP,
+    EMPLOYEE_GROUP,
+    ROLE_OWNER,
+    ROLE_MANAGER,
+    ROLE_EMPLOYEE,
+)
 from django.core.cache import cache
 from django.test import override_settings
 
@@ -43,6 +52,17 @@ class InternalAuthenticationTests(APITestCase):
             is_staff=True,
             is_active=False,
         )
+
+        self.manager_group = Group.objects.create(
+            name=MANAGER_GROUP
+        )
+
+        self.employee_group = Group.objects.create(
+            name=EMPLOYEE_GROUP
+        )
+
+        self.staff.groups.add(self.manager_group)
+        self.inactive.groups.add(self.manager_group)
 
         self.client = APIClient(enforce_csrf_checks=True)
 
@@ -187,3 +207,102 @@ class InternalAuthenticationTests(APITestCase):
                 response.status_code,
                 expected,
             )
+
+    def test_employee_login(self):
+        employee = get_user_model().objects.create_user(
+            username="employee",
+            password=self.password,
+            is_staff=True,
+        )
+
+        employee.groups.add(self.employee_group)
+
+        response = self.staff_login("employee")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["user"]["role"],
+            ROLE_EMPLOYEE,
+        )
+
+    def test_owner_login(self):
+        get_user_model().objects.create_user(
+            username="owner",
+            password=self.password,
+            is_staff=True,
+            is_superuser=True,
+        )
+
+        response = self.staff_login("owner")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["user"]["role"],
+            ROLE_OWNER,
+        )
+
+    def test_unassigned_staff_login_denied(self):
+        get_user_model().objects.create_user(
+            username="unassigned",
+            password=self.password,
+            is_staff=True,
+        )
+
+        response = self.staff_login("unassigned")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_conflicting_roles_denied(self):
+        self.staff.groups.add(self.employee_group)
+
+        response = self.staff_login()
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_role_removed_blocks_existing_session(self):
+        self.staff_login()
+
+        self.staff.groups.clear()
+
+        response = self.client.get(self.base + "me/")
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_role_removed_session_can_logout(self):
+        response = self.staff_login()
+        token = response.data["csrf_token"]
+
+        self.staff.groups.clear()
+
+        response = self.client.post(
+            self.base + "logout/",
+            HTTP_X_CSRFTOKEN=token,
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_nonstaff_group_membership_denied(self):
+        self.customer.groups.add(self.employee_group)
+
+        response = self.staff_login("customer")
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_role_changes_reflected_in_profile(self):
+        response = self.staff_login()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["user"]["role"],
+            ROLE_MANAGER,
+        )
+
+        self.staff.groups.set([self.employee_group])
+
+        response = self.client.get(self.base + "me/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.data["user"]["role"],
+            ROLE_EMPLOYEE,
+        )

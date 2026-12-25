@@ -22,6 +22,9 @@ from rest_framework.exceptions import (
 from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 
+from companies.internal_permissions import has_internal_permission
+from companies.services.internal_roles import get_internal_role
+
 from companies.internal_api import (
     CompanyPagination,
     InternalCompanyPermission,
@@ -50,12 +53,7 @@ class ContactAPIConflict(APIException):
 
 def active_staff(user):
 
-    return bool(
-        user
-        and user.is_authenticated
-        and user.is_active
-        and user.is_staff
-    )
+    return get_internal_role(user) is not None
 
 
 class InternalContactPermission(InternalCompanyPermission):
@@ -67,10 +65,13 @@ class InternalContactPermission(InternalCompanyPermission):
         if not active_staff(user):
             return False
 
-        if not user.has_perms([
-            "companies.view_company",
-            "companies.view_companycontact",
-        ]):
+        if not all(
+            has_internal_permission(user, permission)
+            for permission in [
+                "companies.view_company",
+                "companies.view_companycontact",
+            ]
+        ):
             return False
 
         return super().has_permission(request, view)
@@ -103,7 +104,10 @@ class InternalConsentPermission(BasePermission):
                 "companies.view_companycontactconsenthistory"
             )
 
-        return user.has_perms(permissions)
+        return all(
+            has_internal_permission(user, permission)
+            for permission in permissions
+        )
 
 
 class StrictInputMixin:
