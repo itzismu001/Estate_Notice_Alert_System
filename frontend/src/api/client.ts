@@ -18,9 +18,9 @@ export function setCSRFToken(token: string | null) {
   csrfToken = token
 }
 
-export async function initializeCSRF(): Promise<string> {
+export async function initializeCSRF(endpoint = '/customer/auth/csrf/'): Promise<string> {
   const response = await fetch(
-    `${API_BASE}/customer/auth/csrf/`,
+    `${API_BASE}${endpoint}`,
     {
       credentials: 'same-origin',
       cache: 'no-store',
@@ -60,7 +60,15 @@ export async function apiRequest<T>(
   }
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const token = csrfToken ?? await initializeCSRF()
+    const internal =
+      endpoint.startsWith('/internal/') ||
+      endpoint.startsWith('/api/v1/internal/')
+
+    const token = csrfToken ?? await initializeCSRF(
+      internal
+        ? '/internal/auth/csrf/'
+        : '/customer/auth/csrf/',
+    )
     headers.set('X-CSRFToken', token)
   }
 

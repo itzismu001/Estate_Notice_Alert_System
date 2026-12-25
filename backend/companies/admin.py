@@ -82,3 +82,6 @@ class CompanyAdmin(admin.ModelAdmin):
             obj.created_by = request.user
 
         super().save_model(request, obj, form, change)
+
+
+from . import contact_admin  # noqa: F401

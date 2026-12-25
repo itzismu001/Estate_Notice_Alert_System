@@ -56,8 +56,35 @@ export default function CompanyMonitoring() {
   }, [])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    let active = true
+
+    Promise.all([
+      monitoringApi.dashboard(),
+      monitoringApi.alerts(),
+    ])
+      .then(([summary, records]) => {
+        if (!active) return
+
+        setDashboard(summary)
+        setAlerts(records)
+      })
+      .catch(() => {
+        if (!active) return
+
+        setError(
+          'Unable to load monitoring data. Check your session and backend connection.'
+        )
+      })
+      .finally(() => {
+        if (active) {
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function toggleRead(alert: CompanyAlert) {
     setBusy(true)
