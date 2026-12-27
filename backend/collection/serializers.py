@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import CollectionRun
+from .models import CollectionRun, ScheduledCollectionSource
 
 from sources.models import Source
 
@@ -89,3 +89,20 @@ class CollectionRunSerializer(
         ]
 
         read_only_fields = fields
+
+
+class ScheduledCollectionSourceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ScheduledCollectionSource
+        fields = ["id", "source", "provider", "collection_time", "timezone", "is_enabled", "created_at", "updated_at"]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        instance = self.instance or ScheduledCollectionSource()
+        for field, value in attrs.items():
+            setattr(instance, field, value)
+        try:
+            instance.full_clean()
+        except Exception as error:
+            raise serializers.ValidationError(getattr(error, "message_dict", str(error))) from error
+        return attrs

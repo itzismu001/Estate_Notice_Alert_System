@@ -84,10 +84,8 @@ class DispatchSubmissionTests(TransactionTestCase):
         self.assertEqual(self.dispatch.status, "RETRY_WAIT")
         self.assertEqual(self.dispatch.attempt_count, 1)
         self.assertIsNotNone(self.dispatch.next_retry_at)
-        self.assertIn(
-            "Redis unavailable",
-            self.dispatch.error_message,
-        )
+        self.assertIn("ConnectionError", self.dispatch.error_message)
+        self.assertNotIn("Redis unavailable", self.dispatch.error_message)
 
     def test_queue_failure_preserves_document(self):
 

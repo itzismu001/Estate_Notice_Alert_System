@@ -72,11 +72,11 @@ def dispatch_document_processing(document_id):
                     dispatch_id,
                 )
 
-        except Exception:
-
-            logger.exception(
-                "Unexpected submission error for dispatch %s",
+        except Exception as error:
+            logger.error(
+                "Unexpected submission error for dispatch %s (%s)",
                 dispatch_id,
+                type(error).__name__,
             )
 
     transaction.on_commit(submit_task)

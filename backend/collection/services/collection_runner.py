@@ -108,7 +108,7 @@ def execute_claimed_collection_run(
             failed += 1
 
             errors.append(
-                f'{pdf.get("title", "Unknown PDF")}: {error}'
+                f"Collection step failed ({type(error).__name__})."
             )
 
     return finalize_collection_run(

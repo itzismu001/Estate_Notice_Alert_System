@@ -1,3 +1,5 @@
+from collection.test_execution_attempt_helpers import simulate_replacement_attempt
+
 from datetime import timedelta
 from unittest.mock import patch
 from uuid import uuid4
@@ -155,10 +157,9 @@ class CollectionHeartbeatTests(TestCase):
 
         new_token = uuid4()
 
-        CollectionRun.objects.filter(
-            pk=self.run.id
-        ).update(
-            execution_token=new_token
+        simulate_replacement_attempt(
+            self.run.id,
+            new_token,
         )
 
         result = self.refresh(new_token)

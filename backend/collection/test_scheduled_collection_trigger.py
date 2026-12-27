@@ -10,7 +10,7 @@ from django.db import (
 from django.test import TransactionTestCase
 from django.utils import timezone
 
-from collection.models import CollectionRun
+from collection.models import CollectionRun, CollectionDispatch
 
 from collection.services.collection_lifecycle import (
     claim_collection_run,
@@ -42,7 +42,7 @@ class ScheduledCollectionTriggerTests(
 
         publisher = patch(
             "collection.tasks."
-            "execute_scheduled_collection_task.delay"
+            "execute_scheduled_collection_task.apply_async"
         )
 
         date_patcher = patch(
@@ -98,7 +98,7 @@ class ScheduledCollectionTriggerTests(
 
         self.assertEqual(
             result["publication_outcome"],
-            "RETURNED_SUCCESSFULLY",
+            "SUBMITTED",
         )
 
     def test_publication_uses_only_run_id(self):
@@ -107,8 +107,9 @@ class ScheduledCollectionTriggerTests(
 
         run = CollectionRun.objects.get()
 
+        dispatch = run.dispatches.get()
         self.mock_publish.assert_called_once_with(
-            run.id
+            args=[run.id], task_id=dispatch.celery_task_id,
         )
 
     def test_request_committed_before_publication(self):
@@ -127,7 +128,8 @@ class ScheduledCollectionTriggerTests(
 
                 connections.close_all()
 
-        def publish(run_id):
+        def publish(args, task_id):
+            run_id = args[0]
 
             with ThreadPoolExecutor(
                 max_workers=1
@@ -149,7 +151,7 @@ class ScheduledCollectionTriggerTests(
 
         self.assertEqual(
             result["publication_outcome"],
-            "RETURNED_SUCCESSFULLY",
+            "SUBMITTED",
         )
 
     def test_publication_failure_preserves_request(self):
@@ -168,19 +170,14 @@ class ScheduledCollectionTriggerTests(
 
         self.assertIsNone(run.execution_started_at)
 
-        self.assertIn(
-            "publication outcome unknown",
-            run.error_message,
-        )
+        self.assertEqual(run.dispatches.get().status, "RETRY_WAIT")
 
         self.assertEqual(
             result["publication_outcome"],
-            "UNKNOWN",
+            "RETRY_WAIT",
         )
 
-        self.assertTrue(
-            result["publication_failure_recorded"]
-        )
+        self.assertEqual(result["publication_outcome"], "RETRY_WAIT")
 
         self.assertEqual(
             run.request_payload["source_id"],
@@ -189,9 +186,10 @@ class ScheduledCollectionTriggerTests(
 
     def test_late_failure_preserves_running_request(self):
 
-        def publish(run_id):
+        def publish(args, task_id):
+            run_id = args[0]
 
-            claim_collection_run(run_id)
+            claim_collection_run(run_id, celery_task_id=task_id, dispatch_task_id=task_id)
 
             raise ConnectionError(
                 "Late publication failure"
@@ -207,15 +205,14 @@ class ScheduledCollectionTriggerTests(
 
         self.assertEqual(run.error_message, "")
 
-        self.assertFalse(
-            result["publication_failure_recorded"]
-        )
+        self.assertEqual(result["publication_outcome"], "CONSUMED")
 
     def test_late_failure_preserves_completed_request(self):
 
-        def publish(run_id):
+        def publish(args, task_id):
+            run_id = args[0]
 
-            owned_run, claimed = claim_collection_run(run_id)
+            owned_run, claimed = claim_collection_run(run_id, celery_task_id=task_id, dispatch_task_id=task_id)
             assert claimed
 
             finalize_collection_run(
@@ -244,9 +241,7 @@ class ScheduledCollectionTriggerTests(
 
         self.assertEqual(run.error_message, "")
 
-        self.assertFalse(
-            result["publication_failure_recorded"]
-        )
+        self.assertEqual(result["publication_outcome"], "CONSUMED")
 
     def test_inactive_source_prevents_publication(self):
 
@@ -311,9 +306,10 @@ class ScheduledCollectionTriggerTests(
 
     def test_successful_publication_preserves_claim(self):
 
-        def publish(run_id):
+        def publish(args, task_id):
+            run_id = args[0]
 
-            claim_collection_run(run_id)
+            claim_collection_run(run_id, celery_task_id=task_id, dispatch_task_id=task_id)
 
         self.mock_publish.side_effect = publish
 
@@ -326,5 +322,5 @@ class ScheduledCollectionTriggerTests(
 
         self.assertEqual(
             result["publication_outcome"],
-            "RETURNED_SUCCESSFULLY",
+            "CONSUMED",
         )

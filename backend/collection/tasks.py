@@ -1,6 +1,7 @@
 import logging
 
 from datetime import date
+from zoneinfo import ZoneInfo
 
 from celery import shared_task
 
@@ -26,6 +27,10 @@ from collection.services.collection_runner import (
 from collection.services.collection_lifecycle import (
     claim_collection_run,
     finalize_collection_run,
+)
+from collection.services.collection_dispatch_requests import (
+    create_collection_dispatch,
+    publish_collection_dispatch,
 )
 
 from collection.services.collection_payload_loader import (
@@ -59,6 +64,8 @@ def collection_result(collection_run):
 @shared_task(
     bind=True,
     name="collection.execute_collection_run",
+    acks_late=True,
+    reject_on_worker_lost=True,
 )
 def execute_collection_run_task(
     self,
@@ -124,6 +131,8 @@ def execute_collection_run_task(
             self.request, "id", ""
         ) or "",
         heartbeat_enabled=heartbeat_enabled,
+        dispatch_task_id=getattr(self.request, "id", None),
+        require_dispatch=(collection_run.request_type != CollectionRun.RequestType.LEGACY and not getattr(self.request, "called_directly", False)),
     )
 
     if not claimed:
@@ -228,7 +237,7 @@ def _execute_manual_collection(
             successful=0,
             failed=failed_count,
             error_message=(
-                f"Collection preparation failed: {error}"
+                f"Collection preparation failed ({type(error).__name__})."
             ),
         )
 
@@ -254,13 +263,8 @@ def fetch_and_register_indupaper_daily():
 
     from django.db import connection
 
-    from collection.services.collection_requests import (
-        create_scheduled_collection_request,
-    )
-
-    from collection.services.collection_publication import (
-        record_collection_publication_failure,
-    )
+    from collection.models import ScheduledCollectionSource
+    from collection.services.collection_requests import create_scheduled_collection_request
 
     if (
         connection.in_atomic_block
@@ -271,57 +275,72 @@ def fetch_and_register_indupaper_daily():
             "an autocommit context."
         )
 
-    today = timezone.localdate()
-
     source = Source.objects.get(
         name="Hindustan Times Delhi",
         source_type=Source.SourceType.NEWSPAPER,
         is_active=True,
     )
 
+    schedule, _ = ScheduledCollectionSource.objects.get_or_create(
+        source=source,
+        defaults={"provider": ScheduledCollectionSource.Provider.INDUPAPER},
+    )
+    now = timezone.now()
+    local_now = now.astimezone(ZoneInfo(schedule.timezone))
     collection_run = create_scheduled_collection_request(
         source_id=source.id,
-        publication_date=today,
+        publication_date=local_now.date(),
+        schedule_id=schedule.id,
     )
-
-    try:
-
-        execute_scheduled_collection_task.delay(
-            collection_run.id
-        )
-
-    except Exception as error:
-
-        collection_run, recorded = (
-            record_collection_publication_failure(
-                collection_run.id,
-                error,
-            )
-        )
-
-        logger.warning(
-            "Scheduled collection publication outcome "
-            "unknown for run %s",
-            collection_run.id,
-        )
-
-        return {
-            **collection_result(collection_run),
-            "publication_outcome": "UNKNOWN",
-            "publication_failure_recorded": recorded,
-        }
-
+    dispatch, _ = create_collection_dispatch(collection_run.id)
+    if dispatch is None:
+        return {**collection_result(collection_run), "publication_outcome": "NOT_ELIGIBLE"}
+    dispatch, published = publish_collection_dispatch(dispatch.id, execute_scheduled_collection_task)
+    if not published:
+        logger.warning("Scheduled collection dispatch %s is pending retry", dispatch.id)
     collection_run.refresh_from_db()
-
     return {
         **collection_result(collection_run),
-        "publication_outcome": "RETURNED_SUCCESSFULLY",
+        "publication_outcome": "SUBMITTED" if published else dispatch.status,
+        "dispatch_id": dispatch.id,
     }
+
+
+@shared_task(name="collection.run_configured_scheduled_collections")
+def run_configured_scheduled_collections():
+    """Submit only enabled source schedules whose local collection time is due."""
+    from collection.models import ScheduledCollectionSource
+    now = timezone.now()
+    results = []
+    for schedule in ScheduledCollectionSource.objects.filter(
+        is_enabled=True, source__is_active=True,
+    ).select_related("source").order_by("id"):
+        local_now = now.astimezone(ZoneInfo(schedule.timezone))
+        if local_now.strftime("%H:%M") != schedule.collection_time.strftime("%H:%M"):
+            continue
+        request = create_scheduled_collection_request(
+            source_id=schedule.source_id,
+            publication_date=local_now.date(),
+            schedule_id=schedule.id,
+        )
+        dispatch, _ = create_collection_dispatch(request.id)
+        if dispatch is None:
+            results.append({"collection_run_id": request.id, "publication_outcome": "NOT_ELIGIBLE"})
+            continue
+        dispatch, submitted = publish_collection_dispatch(dispatch.id, execute_scheduled_collection_task)
+        results.append({
+            "collection_run_id": request.id,
+            "dispatch_id": dispatch.id,
+            "publication_outcome": "SUBMITTED" if submitted else dispatch.status,
+        })
+    return {"selected": len(results), "results": results}
 
 
 @shared_task(
     bind=True,
     name="collection.execute_scheduled_collection",
+    acks_late=True,
+    reject_on_worker_lost=True,
 )
 def execute_scheduled_collection_task(
     self,
@@ -360,6 +379,8 @@ def execute_scheduled_collection_task(
             self.request, "id", ""
         ) or "",
         heartbeat_enabled=heartbeat_enabled,
+        dispatch_task_id=getattr(self.request, "id", None),
+        require_dispatch=not getattr(self.request, "called_directly", False),
     )
 
     if not claimed:
@@ -414,7 +435,11 @@ def _execute_scheduled_collection(collection_run):
             payload["publication_date"]
         )
 
-        today = timezone.localdate()
+        schedule = collection_run.scheduled_source if collection_run.scheduled_source_id else None
+        today = (
+            timezone.now().astimezone(ZoneInfo(schedule.timezone)).date()
+            if schedule else timezone.localdate()
+        )
 
         # Never substitute an old edition date
         # for the actual current date.
@@ -467,7 +492,7 @@ def _execute_scheduled_collection(collection_run):
             execution_token=execution_token,
             successful=0,
             failed=1,
-            error_message=str(error),
+            error_message=f"Scheduled collection failed ({type(error).__name__}).",
         )
 
         raise

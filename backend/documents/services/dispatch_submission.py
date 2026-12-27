@@ -162,10 +162,10 @@ def submit_processing_dispatch_detailed(dispatch_id):
     except Exception as error:
 
         logger.warning(
-            "Dispatch %s submission attempt %s failed: %s",
+            "Dispatch %s submission attempt %s failed (%s)",
             dispatch_id,
             current_attempt,
-            error,
+            type(error).__name__,
         )
 
         with transaction.atomic():
@@ -188,7 +188,9 @@ def submit_processing_dispatch_detailed(dispatch_id):
                     attempted_number=current_attempt,
                 )
 
-            dispatch.error_message = str(error)
+            dispatch.error_message = (
+                f"Broker submission failed ({type(error).__name__})."
+            )
 
             if dispatch.attempt_count >= dispatch.max_attempts:
 

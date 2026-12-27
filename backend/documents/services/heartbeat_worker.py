@@ -53,10 +53,11 @@ class ProcessingHeartbeatWorker:
                         self.ownership_lost.set()
                         break
 
-                except DatabaseError:
-                    logger.exception(
-                        "Heartbeat database failure for job %s",
+                except DatabaseError as error:
+                    logger.error(
+                        "Heartbeat database failure for job %s (%s)",
                         self.job_id,
+                        type(error).__name__,
                     )
 
                 finally:

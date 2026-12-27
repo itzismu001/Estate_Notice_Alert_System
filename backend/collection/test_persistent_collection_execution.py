@@ -145,6 +145,18 @@ class PersistentCollectionExecutionTests(TestCase):
 
         mock_download.assert_called_once()
 
+    @patch(
+        "collection.services.collection_runner."
+        "download_and_register_pdf",
+        side_effect=ConnectionError("https://user:secret@example.test/paper.pdf"),
+    )
+    def test_collection_error_message_does_not_expose_request_credentials(self, mock_download):
+        result = execute_collection_run_task.run(self.run.id)
+        self.assertEqual(result["status"], "FAILED")
+        self.run.refresh_from_db()
+        self.assertNotIn("secret", self.run.error_message)
+        self.assertNotIn("example.test", self.run.error_message)
+
     def test_legacy_request_without_payload_skipped(
         self,
     ):

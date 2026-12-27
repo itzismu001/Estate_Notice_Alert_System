@@ -3,7 +3,14 @@ from uuid import uuid4
 from django.db import transaction
 from django.utils import timezone
 
-from collection.models import CollectionRun
+from collection.models import (
+    CollectionRun,
+    CollectionExecutionAttempt,
+)
+
+from collection.services.collection_retry import (
+    get_collection_retry_state,
+)
 
 from collection.services.collection_execution_ownership import (
     CollectionExecutionOwnershipLost,
@@ -22,6 +29,8 @@ def claim_collection_run(
     worker_hostname="",
     celery_task_id="",
     heartbeat_enabled=False,
+    dispatch_task_id=None,
+    require_dispatch=False,
 ):
     """
     Atomically claim a pending collection run.
@@ -35,6 +44,9 @@ def claim_collection_run(
             "Heartbeat monitoring flag must be boolean."
         )
 
+    if type(require_dispatch) is not bool:
+        raise CollectionLifecycleError("Dispatch requirement must be boolean.")
+
     collection_run = (
         CollectionRun.objects
         .select_for_update()
@@ -43,6 +55,51 @@ def claim_collection_run(
 
     if collection_run.status != CollectionRun.Status.PENDING:
 
+        return collection_run, False
+
+    dispatch = None
+    if require_dispatch or collection_run.dispatches.exists():
+        from collection.models import CollectionDispatch
+        from collection.services.collection_dispatch_requests import (
+            has_valid_task_identity,
+        )
+        if not has_valid_task_identity(dispatch_task_id):
+            return collection_run, False
+        dispatch = (
+            CollectionDispatch.objects.select_for_update()
+            .filter(
+                collection_run=collection_run,
+                celery_task_id=dispatch_task_id,
+                status__in=[
+                    CollectionDispatch.Status.SUBMITTED,
+                    CollectionDispatch.Status.SUBMITTING,
+                ],
+            )
+            .first()
+        )
+        if dispatch is None:
+            return collection_run, False
+
+    retry_state = get_collection_retry_state(
+        collection_run
+    )
+
+    if not retry_state["allowed"]:
+        return collection_run, False
+
+    if dispatch is not None and dispatch.execution_retry_count != retry_state["retry_count"]:
+        return collection_run, False
+
+    if retry_state["retry_count"] != 0 and dispatch is None:
+        return collection_run, False
+
+    if (
+        collection_run.heartbeat_enabled
+        or collection_run.heartbeat_at is not None
+        or collection_run.finished_at is not None
+        or collection_run.worker_hostname
+        or collection_run.celery_task_id
+    ):
         return collection_run, False
 
     collection_run.status = (
@@ -87,6 +144,24 @@ def claim_collection_run(
             "error_message",
         ]
     )
+
+    CollectionExecutionAttempt.objects.create(
+        collection_run=collection_run,
+        retry_count=retry_state["retry_count"],
+        max_retries=retry_state["max_retries"],
+        execution_token=collection_run.execution_token,
+        status=CollectionExecutionAttempt.Status.RUNNING,
+        worker_hostname=collection_run.worker_hostname,
+        celery_task_id=collection_run.celery_task_id,
+        heartbeat_enabled=collection_run.heartbeat_enabled,
+        heartbeat_at=collection_run.heartbeat_at,
+        started_at=collection_run.execution_started_at,
+    )
+
+    if dispatch is not None:
+        dispatch.status = CollectionDispatch.Status.CONSUMED
+        dispatch.consumed_at = now
+        dispatch.save(update_fields=["status", "consumed_at", "updated_at"])
 
     return collection_run, True
 
@@ -149,6 +224,15 @@ def finalize_collection_run(
         execution_token=execution_token,
     )
 
+    execution_attempt = (
+        CollectionExecutionAttempt.objects
+        .select_for_update()
+        .get(
+            collection_run_id=collection_run.id,
+            execution_token=execution_token,
+        )
+    )
+
     final_status = determine_collection_status(
         successful,
         failed,
@@ -182,6 +266,38 @@ def finalize_collection_run(
             "failed_documents",
             "finished_at",
             "error_message",
+        ]
+    )
+
+    attempt_status_map = {
+        CollectionRun.Status.COMPLETED:
+            CollectionExecutionAttempt.Status.COMPLETED,
+
+        CollectionRun.Status.FAILED:
+            CollectionExecutionAttempt.Status.FAILED,
+
+        CollectionRun.Status.PARTIAL:
+            CollectionExecutionAttempt.Status.PARTIAL,
+    }
+
+    execution_attempt.status = attempt_status_map[
+        final_status
+    ]
+
+    execution_attempt.finished_at = (
+        collection_run.finished_at
+    )
+
+    execution_attempt.error_message = (
+        collection_run.error_message
+    )
+
+    execution_attempt.save(
+        update_fields=[
+            "status",
+            "finished_at",
+            "error_message",
+            "updated_at",
         ]
     )
 

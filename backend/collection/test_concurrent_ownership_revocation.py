@@ -1,3 +1,5 @@
+from collection.test_execution_attempt_helpers import simulate_replacement_attempt
+
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -367,10 +369,9 @@ class ConcurrentOwnershipRevocationTests(
 
         def replace_owner():
 
-            CollectionRun.objects.filter(
-                pk=self.run_id
-            ).update(
-                execution_token=replacement_token
+            simulate_replacement_attempt(
+                self.run_id,
+                replacement_token,
             )
 
             return replacement_token

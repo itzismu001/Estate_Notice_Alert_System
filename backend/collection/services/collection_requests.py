@@ -4,7 +4,7 @@ from django.db import transaction
 
 from rest_framework.exceptions import ValidationError
 
-from collection.models import CollectionRun
+from collection.models import CollectionRun, ScheduledCollectionSource
 
 from collection.serializers import (
     CollectionRunCreateSerializer,
@@ -142,6 +142,7 @@ def create_scheduled_collection_request(
     *,
     source_id,
     publication_date,
+    schedule_id=None,
 ):
     """
     Persist a validated scheduled collection request.
@@ -154,6 +155,22 @@ def create_scheduled_collection_request(
         publication_date=publication_date,
     )
 
+    schedule = None
+    if schedule_id is not None:
+        schedule = ScheduledCollectionSource.objects.select_for_update().filter(
+            pk=schedule_id, source_id=source_id, is_enabled=True,
+        ).first()
+        if schedule is None:
+            raise ValidationError("Scheduled source is unavailable.")
+        schedule.full_clean()
+
+        existing = CollectionRun.objects.filter(
+            scheduled_source=schedule,
+            scheduled_local_date=publication_date,
+        ).first()
+        if existing is not None:
+            return existing
+
     collection_run = CollectionRun.objects.create(
         request_type=(
             CollectionRun.RequestType.SCHEDULED
@@ -162,6 +179,8 @@ def create_scheduled_collection_request(
         request_schema_version=(
             REQUEST_SCHEMA_VERSION
         ),
+        scheduled_source=schedule,
+        scheduled_local_date=publication_date if schedule else None,
         status=CollectionRun.Status.PENDING,
     )
 

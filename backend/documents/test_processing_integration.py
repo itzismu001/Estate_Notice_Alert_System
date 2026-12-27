@@ -239,10 +239,8 @@ class ProcessingIntegrationTests(TransactionTestCase):
 
         self.assertEqual(dispatch.status, "RETRY_WAIT")
         self.assertIsNotNone(dispatch.next_retry_at)
-        self.assertIn(
-            "Redis unavailable",
-            dispatch.error_message,
-        )
+        self.assertIn("ConnectionError", dispatch.error_message)
+        self.assertNotIn("Redis unavailable", dispatch.error_message)
 
         self.assertEqual(
             document.processing_jobs.count(),

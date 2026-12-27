@@ -183,10 +183,7 @@ def recover_due_dispatches(
             result["action"] = "error"
             result["error"] = type(error).__name__
 
-            logger.exception(
-                "Recovery failed for dispatch %s",
-                dispatch.id,
-            )
+            logger.error("Recovery failed for dispatch %s (%s)", dispatch.id, type(error).__name__)
 
         report["results"].append(result)
 

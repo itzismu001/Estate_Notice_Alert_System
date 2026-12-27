@@ -1,0 +1,18 @@
+from celery import shared_task
+from django.utils import timezone
+
+from notifications.models import NotificationLog
+from notifications.services import deliver_notification
+
+
+@shared_task(bind=True, name="notifications.send_whatsapp_notification", acks_late=True, reject_on_worker_lost=True)
+def send_whatsapp_notification(self, notification_id):
+    record, sent = deliver_notification(notification_id)
+    if record.status == NotificationLog.Status.RETRY_WAIT and record.next_retry_at:
+        countdown = max(0, int((record.next_retry_at - timezone.now()).total_seconds()))
+        try:
+            self.apply_async(args=[notification_id], countdown=countdown)
+        except Exception:
+            # Persistent retry state is recovered by the management command.
+            pass
+    return {"notification_id": record.id, "status": record.status, "sent": sent}

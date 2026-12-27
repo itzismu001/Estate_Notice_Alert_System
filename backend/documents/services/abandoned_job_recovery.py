@@ -290,12 +290,8 @@ def recover_abandoned_jobs(
 
             report["results"].append(result)
 
-        except Exception:
-
-            logger.exception(
-                "Abandoned job recovery failed for job %s",
-                job.id,
-            )
+        except Exception as error:
+            logger.error("Abandoned job recovery failed for job %s (%s)", job.id, type(error).__name__)
 
             report["errors"] += 1
 
