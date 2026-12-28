@@ -8,6 +8,7 @@ import urllib.request
 from django.conf import settings
 
 from notifications.provider import ProviderResult
+from notifications.company_test_templates import build_test_email
 from notifications.company_test_safety import require_test_delivery
 
 
@@ -126,6 +127,9 @@ class CompanyTestWhatsAppProvider:
             },
         }
 
+        if template == "hello_world":
+            payload["template"].pop("components", None)
+
         return submit_request(
             endpoint=(
                 f"https://graph.facebook.com/"
@@ -156,13 +160,7 @@ class CompanyTestEmailProvider:
         payload = {
             "from": sender,
             "to": [recipient],
-            "subject": "[TEST] EstateGuard Property Notice Alert",
-            "text": (
-                "EstateGuard notification integration test.\n\n"
-                f"Test alert reference: {alert.pk}\n\n"
-                "This is a controlled test notification, "
-                "not an actual legal or property warning."
-            ),
+            **build_test_email(alert),
         }
 
         return submit_request(

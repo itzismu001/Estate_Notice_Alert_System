@@ -42,3 +42,32 @@ def require_test_delivery(*, channel, recipient, alert_id):
 
     if not recipient or recipient not in recipients:
         raise ValidationError("Recipient is not allowlisted.")
+
+
+    if any(
+        getattr(settings, flag, False)
+        for flag in [
+            "WHATSAPP_USE_MOCK_PROVIDER",
+            "COMPANY_CONTACT_MOCK_ENABLED",
+            "COMPANY_MOCK_DELIVERY_AUTOMATION_ENABLED",
+        ]
+    ):
+        raise ValidationError(
+            "Mock automation must remain disabled."
+        )
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT current_database()")
+        if cursor.fetchone()[0] != "estate_notice_notification_test":
+            raise ValidationError("Unexpected database.")
+
+    from monitoring.models import CompanyAlert
+
+    if not CompanyAlert.objects.filter(
+        pk=alert_id,
+        status="ACTIVE",
+        company__name__startswith="ESTATEGUARD-SYNTHETIC-",
+    ).exists():
+        raise ValidationError(
+            "Only explicitly marked synthetic companies are allowed."
+        )

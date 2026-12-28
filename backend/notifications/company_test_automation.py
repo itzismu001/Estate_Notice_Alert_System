@@ -17,6 +17,8 @@ def execute_due_test_deliveries(*, limit=10):
     if not (
         settings.SETTINGS_MODULE
         == "config.settings_notification_test"
+        and connection.settings_dict["NAME"]
+        == "estate_notice_notification_test"
         and getattr(
             settings, "COMPANY_TEST_NOTIFICATION_ENABLED", False
         )

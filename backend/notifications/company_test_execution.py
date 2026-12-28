@@ -15,6 +15,9 @@ from notifications.company_test_providers import (
     TestProviderError,
 )
 
+from companies.services.contact_consent import revalidate_recipient
+from monitoring.services.alerts import generate_company_alert
+
 Delivery = CompanyAlertDelivery
 
 
@@ -137,6 +140,51 @@ def execute_test_delivery(delivery_id):
         }
 
     attempt = delivery.attempt_count
+
+    try:
+        with transaction.atomic():
+            result = generate_company_alert(
+                delivery.alert.match_id
+            )
+
+            if result["alert_id"] != delivery.alert_id:
+                raise ValidationError("Alert identity changed.")
+
+            if not revalidate_recipient(
+                **delivery.recipient_snapshot
+            ):
+                raise ValidationError("Consent is no longer valid.")
+
+            require_test_delivery(
+                channel=delivery.channel,
+                recipient=delivery.recipient_address,
+                alert_id=delivery.alert_id,
+            )
+
+    except ValidationError:
+        with transaction.atomic():
+            current = Delivery.objects.select_for_update().get(
+                pk=delivery.pk
+            )
+
+            if (
+                current.status == "SUBMITTING"
+                and current.attempt_count == attempt
+            ):
+                current.next_retry_at = None
+                current.error_message = "Final authorization failed."
+
+                record_transition(
+                    current,
+                    "CANCELLED",
+                    "TEST_AUTHORIZATION_FAILED",
+                )
+
+        return {
+            "delivery_id": delivery.pk,
+            "status": Delivery.objects.get(pk=delivery.pk).status,
+            "executed": False,
+        }
 
     try:
         if delivery.channel == "WHATSAPP":
