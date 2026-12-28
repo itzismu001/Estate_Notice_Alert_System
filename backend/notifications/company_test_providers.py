@@ -26,6 +26,8 @@ def submit_request(
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
+        "User-Agent": "EstateGuard-Test/1.0",
+        "Accept": "application/json",
     }
 
     if idempotency_key:
