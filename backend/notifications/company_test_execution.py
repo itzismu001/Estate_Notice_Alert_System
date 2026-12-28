@@ -205,16 +205,36 @@ def execute_test_delivery(delivery_id):
 
     except TestProviderError as exc:
 
-        status = record_delivery_failure(
-            delivery.pk,
-            expected_attempt=attempt,
-            definitely_not_sent=not exc.outcome_unknown,
-        )
+        with transaction.atomic():
+            status = record_delivery_failure(
+                delivery.pk,
+                expected_attempt=attempt,
+                definitely_not_sent=not exc.outcome_unknown,
+            )
+
+            current = Delivery.objects.select_for_update().get(
+                pk=delivery.pk
+            )
+
+            if (
+                current.attempt_count == attempt
+                and current.status == status
+                and status in ["FAILED", "RETRY_WAIT", "UNKNOWN"]
+            ):
+                current.error_message = str(exc)[:255]
+
+                record_transition(
+                    current,
+                    status,
+                    "TEST_PROVIDER_ERROR",
+                    str(exc)[:255],
+                )
 
         return {
             "delivery_id": delivery.pk,
             "status": status,
             "executed": False,
+            "provider_error": str(exc)[:255],
         }
 
     except Exception:
