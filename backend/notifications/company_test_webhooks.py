@@ -20,13 +20,12 @@ from notifications.company_test_status import (
 def webhook_enabled(channel):
 
     return (
-        settings.SETTINGS_MODULE
-        == "config.settings_notification_test"
+        settings.SETTINGS_MODULE in {
+            "config.settings_notification_test",
+            "config.settings_notification_webhook",
+        }
         and getattr(
-            settings, "COMPANY_TEST_NOTIFICATION_ENABLED", False
-        )
-        and getattr(
-            settings, f"COMPANY_TEST_{channel}_ENABLED", False
+            settings, f"COMPANY_TEST_{channel}_WEBHOOK_ENABLED", False
         )
     )
 

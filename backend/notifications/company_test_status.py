@@ -1,7 +1,7 @@
 """Persistent status updates for controlled test notifications."""
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from notifications.models import CompanyAlertDelivery
@@ -13,15 +13,24 @@ Delivery = CompanyAlertDelivery
 @transaction.atomic
 def update_test_delivery_status(*, channel, message_id, event):
 
-    if settings.SETTINGS_MODULE != "config.settings_notification_test":
+    if settings.SETTINGS_MODULE not in {
+        "config.settings_notification_test",
+        "config.settings_notification_webhook",
+    }:
         return False
 
-    if not settings.COMPANY_TEST_NOTIFICATION_ENABLED:
-        return False
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT current_database()")
+        if cursor.fetchone()[0] != "estate_notice_notification_test":
+            return False
 
     enabled = {
-        "WHATSAPP": settings.COMPANY_TEST_WHATSAPP_ENABLED,
-        "EMAIL": settings.COMPANY_TEST_EMAIL_ENABLED,
+        "WHATSAPP": getattr(
+            settings, "COMPANY_TEST_WHATSAPP_WEBHOOK_ENABLED", False
+        ),
+        "EMAIL": getattr(
+            settings, "COMPANY_TEST_EMAIL_WEBHOOK_ENABLED", False
+        ),
     }
 
     if not enabled.get(channel):
@@ -46,6 +55,19 @@ def update_test_delivery_status(*, channel, message_id, event):
         return False
 
     delivery = matches[0]
+
+    recipients = {
+        "EMAIL": settings.COMPANY_TEST_EMAIL_RECIPIENTS,
+        "WHATSAPP": settings.COMPANY_TEST_WHATSAPP_RECIPIENTS,
+    }
+
+    if delivery.recipient_address not in recipients.get(channel, ()):
+        return False
+
+    if not delivery.alert.company.name.startswith(
+        "ESTATEGUARD-SYNTHETIC-"
+    ):
+        return False
 
     if not delivery.history.filter(
         action="TEST_PROVIDER_ACCEPTED"

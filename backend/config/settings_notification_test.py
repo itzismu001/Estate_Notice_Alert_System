@@ -106,3 +106,14 @@ COMPANY_TEST_META_TEMPLATE_LANGUAGE = os.getenv(
 COMPANY_TEST_RESEND_FROM_EMAIL = os.getenv(
     "COMPANY_TEST_RESEND_FROM_EMAIL", ""
 )
+
+# Independent inbound webhook controls.
+COMPANY_TEST_EMAIL_WEBHOOK_ENABLED = (
+    os.getenv("COMPANY_TEST_EMAIL_WEBHOOK_ENABLED", "false").lower()
+    == "true"
+)
+
+COMPANY_TEST_WHATSAPP_WEBHOOK_ENABLED = (
+    os.getenv("COMPANY_TEST_WHATSAPP_WEBHOOK_ENABLED", "false").lower()
+    == "true"
+)
