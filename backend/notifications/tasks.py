@@ -81,3 +81,17 @@ def execute_recipient_maintenance_task():
         }
 
     return execute_recipient_maintenance(limit=100)
+
+
+@shared_task(
+    name="notifications.execute_due_test_deliveries",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def execute_due_test_deliveries_task():
+
+    from notifications.company_test_automation import (
+        execute_due_test_deliveries,
+    )
+
+    return execute_due_test_deliveries(limit=10)
