@@ -18,16 +18,20 @@ from notifications.company_test_status import (
 
 
 def webhook_enabled(channel):
+    if settings.SETTINGS_MODULE not in {
+        "config.settings_notification_test",
+        "config.settings_notification_webhook",
+    }:
+        return False
 
-    return (
-        settings.SETTINGS_MODULE in {
-            "config.settings_notification_test",
-            "config.settings_notification_webhook",
-        }
-        and getattr(
-            settings, f"COMPANY_TEST_{channel}_WEBHOOK_ENABLED", False
-        )
-    )
+    flags = {
+        "EMAIL": "COMPANY_TEST_EMAIL_WEBHOOK_ENABLED",
+        "WHATSAPP": "COMPANY_TEST_WHATSAPP_WEBHOOK_ENABLED",
+    }
+
+    flag = flags.get(channel)
+
+    return bool(flag and getattr(settings, flag, False))
 
 
 class CompanyTestMetaWebhook(APIView):
