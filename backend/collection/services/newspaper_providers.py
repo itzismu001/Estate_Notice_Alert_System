@@ -22,6 +22,7 @@ class NewspaperProvider:
     name: str
     provider: str
     url_template: str | None = None
+    educational: bool = False
 
     def edition_url(self, publication_date):
         if self.provider != AUTHORIZED_PDF_PROVIDER or not self.url_template:
@@ -80,6 +81,15 @@ def resolve_newspaper_provider(source_name):
     """
     if source_name == LEGACY_SOURCE_NAME:
         return NewspaperProvider(source_name, LEGACY_PROVIDER)
+
+    from collection.services.educational_indupaper import EDITIONS, require_educational_environment
+
+    if isinstance(source_name, str) and source_name in EDITIONS:
+        try:
+            require_educational_environment()
+        except ValueError as error:
+            raise ProviderConfigurationError(str(error)) from error
+        return NewspaperProvider(source_name, LEGACY_PROVIDER, educational=True)
 
     feeds = getattr(settings, "AUTHORIZED_NEWSPAPER_PDF_FEEDS", {})
     if not isinstance(feeds, Mapping):

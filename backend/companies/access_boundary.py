@@ -23,6 +23,8 @@ AUTH_VIEWS = frozenset({
 
 
 SECURED_VIEWS = frozenset({
+    ("companies.collection_catalog", "InternalCollectionSchedules"),
+    ("companies.collection_catalog", "InternalSourceCatalog"),
     ("monitoring.internal_reporting", "InternalMonitoringScheduleListView"),
     ("monitoring.internal_reporting", "MonitoringSummaryView"),
     ("monitoring.internal_reporting", "MonitoringOverviewView"),

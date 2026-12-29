@@ -107,3 +107,22 @@ urlpatterns += [
         name="internal-notice-review",
     ),
 ]
+
+
+from companies.collection_catalog import (
+    InternalSourceCatalog,
+    InternalCollectionSchedules,
+)
+
+urlpatterns += [
+    path(
+        "newspaper-sources/",
+        InternalSourceCatalog.as_view(),
+        name="internal-newspaper-sources",
+    ),
+    path(
+        "collection-schedules/",
+        InternalCollectionSchedules.as_view(),
+        name="internal-collection-schedules",
+    ),
+]

@@ -310,11 +310,16 @@ def fetch_and_register_indupaper_daily():
 def run_configured_scheduled_collections():
     """Submit only enabled source schedules whose local collection time is due."""
     from collection.models import ScheduledCollectionSource
+    from collection.services.educational_indupaper import EDITIONS
+
     now = timezone.now()
     results = []
     for schedule in ScheduledCollectionSource.objects.filter(
         is_enabled=True, source__is_active=True,
     ).select_related("source").order_by("id"):
+        # Educational sources are manual-button only, never periodic jobs.
+        if schedule.source.name in EDITIONS:
+            continue
         local_now = now.astimezone(ZoneInfo(schedule.timezone))
         if local_now.strftime("%H:%M") < schedule.collection_time.strftime("%H:%M"):
             continue
@@ -478,7 +483,16 @@ def _execute_scheduled_collection(collection_run):
                 execution_token=execution_token,
             )
 
-        if definition.provider == AUTHORIZED_PDF_PROVIDER:
+        if definition.educational:
+            from collection.services.educational_indupaper import EDITIONS, fetch_educational_pdf
+
+            source_url = EDITIONS[source.name].url
+            local_pdf_path = fetch_educational_pdf(
+                newspaper=source.name,
+                edition_date=publication_date,
+                today=today,
+            )
+        elif definition.provider == AUTHORIZED_PDF_PROVIDER:
             from collection.services.authorized_pdf_fetcher import fetch_authorized_pdf
 
             source_url = definition.edition_url(publication_date)
