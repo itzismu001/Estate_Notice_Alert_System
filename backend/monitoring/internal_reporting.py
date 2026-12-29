@@ -177,6 +177,83 @@ def internal_company_deliveries(request, company_id):
         alert__company_id=company_id
     ).order_by("-created_at", "-pk")
 
+    channel = request.query_params.get("channel")
+
+    if channel is not None:
+        if channel not in CompanyAlertDelivery.Channel.values:
+            return Response(
+                {"error": "Invalid delivery channel."},
+                status=400,
+            )
+
+        deliveries = deliveries.filter(channel=channel)
+
+    if request.query_params.get("preview") == "1":
+        from types import SimpleNamespace
+        from notifications.company_test_templates import build_test_email
+
+        template = build_test_email(SimpleNamespace(pk="DEMO"))
+
+        return private_response({
+            "subject": template["subject"],
+            "text": template["text"],
+            "synthetic": True,
+            "external_sending_enabled": False,
+        })
+
+    delivery_id = request.query_params.get("delivery_id")
+
+    if delivery_id is not None:
+        try:
+            delivery_id = int(delivery_id)
+            if not 1 <= delivery_id <= 9223372036854775807:
+                raise ValueError
+        except (ValueError, TypeError):
+            return Response(
+                {"error": "Invalid delivery ID."},
+                status=400,
+            )
+
+        delivery = deliveries.filter(
+            pk=delivery_id,
+            channel=CompanyAlertDelivery.Channel.EMAIL,
+        ).first()
+
+        if delivery is None:
+            return Response(
+                {"error": "Email delivery not found."},
+                status=404,
+            )
+
+        history = delivery.history.order_by("-created_at", "-pk")
+
+        return private_response({
+            "id": delivery.pk,
+            "alert_id": delivery.alert_id,
+            "channel": delivery.channel,
+            "status": delivery.status,
+            "recipient_registered": bool(delivery.recipient_address),
+            "recipient_email": delivery.recipient_address,
+            "provider_reference_present": bool(delivery.provider_message_id),
+            "attempt_count": delivery.attempt_count,
+            "max_attempts": delivery.max_attempts,
+            "next_retry_at": delivery.next_retry_at,
+            "sent_at": delivery.sent_at,
+            "delivered_at": delivery.delivered_at,
+            "created_at": delivery.created_at,
+            "updated_at": delivery.updated_at,
+            "failure_recorded": bool(delivery.error_message),
+            "history_count": history.count(),
+            "history": list(history.values(
+                "id",
+                "action",
+                "previous_status",
+                "new_status",
+                "created_at",
+            )[:100]),
+            "external_sending_enabled": False,
+        })
+
     return paginated_response(
         request,
         deliveries,

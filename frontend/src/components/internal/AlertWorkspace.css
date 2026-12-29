@@ -237,3 +237,126 @@
   .aw-workspace .aw-report-heading { padding: 12px; }
   .aw-workspace .mon-pagination { padding-inline: 12px; }
 }
+
+/* Phase 1 email notification workspace */
+.aw-workspace .aw-email-panel {
+  margin: 0;
+  padding: 20px;
+  background: var(--aw-soft);
+  color: var(--aw-ink);
+  border-bottom: 1px solid var(--aw-line);
+}
+
+.aw-workspace .aw-email-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--aw-accent);
+  margin-bottom: 16px;
+}
+
+.aw-workspace .aw-email-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.aw-workspace .aw-email-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--aw-paper);
+  border: 1px solid var(--aw-line);
+  border-radius: 8px;
+}
+
+.aw-workspace .aw-email-grid small {
+  color: var(--aw-muted);
+  font-size: 12px;
+}
+
+.aw-workspace .aw-email-panel p {
+  color: var(--aw-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 12px 0 0;
+}
+
+.aw-workspace .aw-preview-button {
+  margin-bottom: 16px;
+}
+
+.aw-workspace .aw-view-details {
+  margin-top: 10px;
+  font-size: 12px;
+}
+
+.aw-workspace .aw-email-details {
+  padding: 20px;
+  border-bottom: 1px solid var(--aw-line);
+  background: var(--aw-paper);
+  color: var(--aw-ink);
+}
+
+.aw-workspace .aw-email-details-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.aw-workspace .aw-email-preview {
+  max-width: 680px;
+  margin: 0 auto;
+  border: 1px solid var(--aw-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.aw-workspace .aw-email-preview header {
+  background: #14283f;
+  color: #fff;
+  padding: 24px;
+}
+
+.aw-workspace .aw-email-preview header h2 {
+  color: #fff;
+  margin: 8px 0;
+}
+
+.aw-workspace .aw-email-preview-body {
+  background: var(--aw-paper);
+  padding: 24px;
+}
+
+.aw-workspace .aw-email-preview-body pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+
+.aw-workspace .aw-email-warning {
+  color: var(--aw-warn);
+  background: var(--aw-soft);
+  border-left: 3px solid var(--aw-warn);
+  padding: 12px;
+  margin: 12px 0;
+}
+
+.aw-workspace .aw-email-preview footer {
+  background: #14283f;
+  color: #fff;
+  text-align: center;
+  padding: 16px;
+}
+
+.aw-workspace .aw-history-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 12px !important;
+}
