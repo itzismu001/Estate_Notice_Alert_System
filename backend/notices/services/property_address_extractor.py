@@ -99,6 +99,12 @@ COMPONENT_PATTERNS = {
         r"\s*(?:([A-Za-z])\s+)?cross\b"
     ),
 
+    "sector": (
+        r"(?:\bsector|ಸೆಕ್ಟರ್)\s*"
+        r"(?:no\.?|ನಂ\.?|ಸಂ\.?)?\s*[:.]?\s*"
+        r"(?P<number>\d{1,3})(?![A-Za-z\d]|[./-]\d)"
+    ),
+
     "kannada_stage": (
 
         r"(\d{1,2})\s*ನೇ\s*ಹಂತ"
@@ -269,7 +275,7 @@ def extract_address_components(text):
 
         values = [
 
-            match.group().strip()
+            (match.group("number") if field == "sector" else match.group()).strip()
 
             for match in re.finditer(
 
@@ -312,9 +318,9 @@ def extract_kannada_address_context(section_text):
 
         r"(?="
 
-        r"(?:ನಲ್ಲಿರುವ|ದಲ್ಲಿರುವ)"
+        r"(?:ನಲ್ಲಿರುವ|ದಲ್ಲಿರುವ|ರಲ್ಲಿರುವ)"
 
-        r"|(?:ನಿವೇಶನ|ಸೈಟ್)\s*"
+        r"|(?:ನಿವೇಶನ|ನಿವೇಶ|ಸೈಟ್)\s*"
 
         r"(?:ನಂ\.?|ಸಂ\.?|ಸಂಖ್ಯೆ)"
 
@@ -424,6 +430,8 @@ def extract_property_address_candidates(raw_text):
                 "property_location_candidates"
             ]
         ),
+
+        "survey_location_groups": association.get("survey_location_groups", []),
 
         "property_address": None,
 

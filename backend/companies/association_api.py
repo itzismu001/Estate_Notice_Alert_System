@@ -23,6 +23,13 @@ from matching.services.verified_associations import (
 )
 
 from notices.models import Notice
+from notices.services.candidate_review import (
+    CANDIDATE_PERMISSIONS,
+    CandidateReviewConflict,
+    can_review_candidates,
+    candidate_review_snapshot,
+    save_candidate_selection,
+)
 
 
 READ = (
@@ -34,6 +41,23 @@ READ = (
 WRITE = READ + (
     "matching.verify_schedule_associations",
 )
+
+
+class CandidateSelectionSerializer(serializers.Serializer):
+    candidate_key = serializers.CharField(max_length=60)
+    replace_entity_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+
+
+class CandidateReviewSerializer(serializers.Serializer):
+    expected_digest = serializers.RegexField(regex=r"^[a-f0-9]{64}$")
+    selections = CandidateSelectionSerializer(many=True, min_length=1, max_length=200)
+    reason = serializers.CharField(max_length=5000, allow_blank=False)
+    confirm = serializers.BooleanField()
+
+    def validate_confirm(self, value):
+        if not value:
+            raise serializers.ValidationError("Confirm that the original evidence was inspected.")
+        return value
 
 
 class AssignmentSerializer(serializers.Serializer):
@@ -127,6 +151,7 @@ class ScheduleAssociationView(APIView):
         "HEAD": READ,
         "OPTIONS": READ,
         "POST": WRITE,
+        "PATCH": WRITE + CANDIDATE_PERMISSIONS,
     }
 
     def finalize_response(self, request, response, *args, **kwargs):
@@ -191,6 +216,10 @@ class ScheduleAssociationView(APIView):
             "revision": revision,
             "current_associations": current,
             "latest_review": review_data(latest),
+            "candidate_review": (
+                candidate_review_snapshot(notice_id=notice.pk, reviewer=request.user)
+                if can_review_candidates(request.user) else None
+            ),
             "entities": [
                 {
                     "id": entity.pk,
@@ -202,6 +231,21 @@ class ScheduleAssociationView(APIView):
                 for entity in entities
             ],
         })
+
+    def patch(self, request, pk):
+        serializer = CandidateReviewSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            result = save_candidate_selection(
+                notice_id=pk, reviewer=request.user, **serializer.validated_data,
+            )
+        except ObjectDoesNotExist:
+            return Response({"error": "Notice not found."}, status=404)
+        except CandidateReviewConflict as error:
+            return Response({"error": str(error)}, status=409)
+        except DjangoValidationError as error:
+            return Response({"error": error.messages}, status=400)
+        return Response(result)
 
     def post(self, request, pk):
 

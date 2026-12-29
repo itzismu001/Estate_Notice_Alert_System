@@ -1,9 +1,12 @@
 from django.urls import path
 
 from companies import newspaper_api as api
+from companies.newspaper_collection_api import InternalCollectExtractView
 
 
 urlpatterns = [
+
+    path("collect-extract/", InternalCollectExtractView.as_view(), name="internal-collect-extract"),
 
     path(
         "collection-runs/",

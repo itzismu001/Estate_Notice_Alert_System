@@ -422,6 +422,11 @@ def _execute_scheduled_collection(collection_run):
     from collection.services.local_pdf_registrar import (
         register_local_pdf,
     )
+    from collection.services.newspaper_providers import (
+        AUTHORIZED_PDF_PROVIDER,
+        ProviderConfigurationError,
+        resolve_newspaper_provider,
+    )
 
     execution_token = collection_run.execution_token
 
@@ -456,10 +461,16 @@ def _execute_scheduled_collection(collection_run):
 
         source = Source.objects.get(
             pk=payload["source_id"],
-            name="Hindustan Times Delhi",
             source_type=Source.SourceType.NEWSPAPER,
             is_active=True,
         )
+
+        try:
+            definition = resolve_newspaper_provider(source.name)
+        except ProviderConfigurationError as error:
+            raise CollectionPayloadError(str(error)) from error
+        if definition.provider != payload["provider"]:
+            raise CollectionPayloadError("Scheduled provider changed before execution.")
 
         with transaction.atomic():
             lock_collection_execution_owner(
@@ -467,11 +478,21 @@ def _execute_scheduled_collection(collection_run):
                 execution_token=execution_token,
             )
 
-        local_pdf_path = run(
-            newspaper=source.name,
-            edition_date=publication_date,
-            today=today,
-        )
+        if definition.provider == AUTHORIZED_PDF_PROVIDER:
+            from collection.services.authorized_pdf_fetcher import fetch_authorized_pdf
+
+            source_url = definition.edition_url(publication_date)
+            local_pdf_path = fetch_authorized_pdf(
+                newspaper=source.name,
+                edition_date=publication_date,
+            )
+        else:
+            source_url = URL
+            local_pdf_path = run(
+                newspaper=source.name,
+                edition_date=publication_date,
+                today=today,
+            )
 
         document, duplicate = register_local_pdf(
             source=source,
@@ -479,7 +500,7 @@ def _execute_scheduled_collection(collection_run):
             local_pdf_path=local_pdf_path,
             title=f"{source.name} - {publication_date}",
             publication_date=publication_date,
-            source_url=URL,
+            source_url=source_url,
             auto_dispatch=True,
             execution_token=execution_token,
         )

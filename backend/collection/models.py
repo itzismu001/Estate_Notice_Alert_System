@@ -332,6 +332,7 @@ class CollectionExecutionAttempt(models.Model):
 class ScheduledCollectionSource(models.Model):
     class Provider(models.TextChoices):
         INDUPAPER = "INDUPAPER", "Indupaper"
+        AUTHORIZED_PDF = "AUTHORIZED_PDF", "Authorized publisher PDF"
 
     source = models.OneToOneField(
         "sources.Source", on_delete=models.PROTECT, related_name="collection_schedule"
@@ -351,8 +352,16 @@ class ScheduledCollectionSource(models.Model):
         if self.source_id:
             if self.source.source_type != "NEWSPAPER":
                 raise ValidationError({"source": "Scheduled collection requires a newspaper source."})
-            if self.provider != self.Provider.INDUPAPER or self.source.name != "Hindustan Times Delhi":
-                raise ValidationError({"provider": "The configured collector currently supports Indupaper for Hindustan Times Delhi only."})
+            from collection.services.newspaper_providers import (
+                ProviderConfigurationError,
+                resolve_newspaper_provider,
+            )
+            try:
+                definition = resolve_newspaper_provider(self.source.name)
+            except ProviderConfigurationError as error:
+                raise ValidationError({"provider": str(error)}) from error
+            if self.provider != definition.provider:
+                raise ValidationError({"provider": "Provider does not match the configured newspaper edition."})
         try:
             ZoneInfo(self.timezone)
         except (ZoneInfoNotFoundError, TypeError):

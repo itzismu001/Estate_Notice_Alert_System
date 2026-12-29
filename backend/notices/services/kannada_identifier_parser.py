@@ -49,11 +49,12 @@ PATTERNS = {
 
     "survey_numbers": (
         r"ಸರ್ವ[ೆೇ]\s*"
-        r"(?:ನಂ\.?|ಸಂ\.?|ಸಂಖ್ಯೆ|ನಂಬರ್|ಸ|oe|ಜ್)?"
+        r"(?:(?:ನಂ\.?|ಸಂ\.?|ಸಂಖ್ಯೆ|ನಂಬರ್)"
+        r"(?P<plural>\s*ಗಳು)?|ಸ|oe|ಜ್)?"
     ),
 
     "site_numbers": (
-        r"(?<![\w\u0C80-\u0CFF])(?:ನಿವೇಶನ|ಸೈಟ್)\s*"
+        r"(?<![\w\u0C80-\u0CFF])(?:ನಿವೇಶನ|ನಿವೇಶ|ಸೈಟ್)\s*"
         + NUMBER_LABEL
     ),
 
@@ -111,6 +112,30 @@ BOUNDARY_PATTERN = (
 )
 
 
+SCHEDULE_HEADING = re.compile(
+    r"(?:ಅನುಸೂಚಿ|ಅನುಸೂಚಿಯ|ಆಸ್ತಿ\s+ಅನುಸೂಚಿ)"
+    r"\s*(?:ಸ್ವತ್ತು|ಆಸ್ತಿ|ವಿವರ)?\s*[:.]?"
+)
+
+
+def split_explicit_schedule(raw_text):
+    # A reference to a schedule in running prose is not a heading.
+    # Keep line breaks until we have located a standalone heading.
+    lines = (raw_text or "").splitlines()
+    headings = [
+        index for index, line in enumerate(lines)
+        if SCHEDULE_HEADING.fullmatch(normalize_text(line))
+    ]
+    if len(headings) != 1:
+        return "", normalize_text(raw_text), len(headings)
+    index = headings[0]
+    preamble = normalize_text("\n".join(lines[:index]))
+    schedule = normalize_text("\n".join(lines[index:]))
+    if not normalize_text("\n".join(lines[index + 1:])):
+        return "", normalize_text(raw_text), len(headings)
+    return preamble, schedule, len(headings)
+
+
 def split_property_sections(text):
 
     match = re.search(
@@ -142,6 +167,10 @@ def validate_identifier(value, remaining_text=""):
     if value.endswith(("/", "-")):
 
         return False, "INCOMPLETE_IDENTIFIER"
+
+    if re.match(r"\.\d", remaining_text):
+
+        return False, "DECIMAL_NOT_IDENTIFIER"
 
     if remaining_text.startswith(("/", "-")):
 
@@ -193,14 +222,18 @@ def extract_identifier_groups(
 
     evidence = []
 
-    pattern = (
+    prefix = label_pattern + r"\s*[:.]?\s*"
 
-        label_pattern
+    if field == "survey_numbers" and "(?P<plural>" in label_pattern:
+        # A village group is permitted only after an explicit plural
+        # survey label, and must end with its own colon.
+        prefix += (
+            r"(?(plural)(?:(?P<survey_group>"
+            r"[\u0C80-\u0CFF]+(?:\s+[\u0C80-\u0CFF]+){0,2})"
+            r"\s*:\s*)?)"
+        )
 
-        + r"\s*[:.]?\s*"
-
-        + r"(" + IDENTIFIER + r")"
-    )
+    pattern = prefix + r"(?P<identifier>" + IDENTIFIER + r")"
 
     for match in re.finditer(
         pattern,
@@ -220,7 +253,9 @@ def extract_identifier_groups(
 
             continue
 
-        raw_value = match.group(1)
+        raw_value = match.group("identifier")
+        explicit_plural = bool(match.groupdict().get("plural"))
+        survey_group = match.groupdict().get("survey_group")
 
         # Preserve exact OCR evidence.
 
@@ -272,8 +307,19 @@ def extract_identifier_groups(
                 # following comma-separated prose.
 
                 if "/" not in next_value:
-
-                    break
+                    # Plain integer lists require the explicit plural
+                    # label. Do not consume decimal amounts or prose
+                    # numbers with units as survey identifiers.
+                    tail = text[next_position:]
+                    if not explicit_plural or not next_value.isdigit():
+                        break
+                    if re.match(r"\.\d", tail):
+                        break
+                    if not re.match(
+                        r"\s*(?:$|[,;.)]|ಮತ್ತು|and\b|&)", tail,
+                        re.IGNORECASE
+                    ):
+                        break
 
                 candidates.append(
                     (next_value, next_position)
@@ -314,6 +360,9 @@ def extract_identifier_groups(
                 "verified": False
             }
 
+            if survey_group:
+                record["survey_group"] = survey_group
+
             evidence.append(record)
 
             if valid:
@@ -340,7 +389,7 @@ def extract_identifier_groups(
 # EXTRACT IDENTIFIERS FROM A SECTION
 # ==================================================
 
-def extract_section_identifiers(text):
+def extract_section_identifiers(text, *, boundary=False):
 
     identifiers = {}
 
@@ -349,6 +398,11 @@ def extract_section_identifiers(text):
     evidence = []
 
     for field, pattern in PATTERNS.items():
+
+        if boundary and field == "site_numbers":
+            # Observed OCR substitution in a directional boundary.
+            # Do not expand the subject-property pattern with this typo.
+            pattern = pattern.replace("ನಿವೇಶನ|ನಿವೇಶ|ಸೈಟ್", "ನಿವೇಶನ|ನಿವೇಶ|ನಿವೇತ|ಸೈಟ್")
 
         result = extract_identifier_groups(
 
@@ -385,21 +439,33 @@ def extract_section_identifiers(text):
 
 def parse_kannada_identifiers(raw_text):
 
-    text = normalize_text(raw_text)
+    preamble_text, text, schedule_count = split_explicit_schedule(raw_text)
 
     subject_text, boundary_text = (
         split_property_sections(text)
     )
+
+    preamble = extract_section_identifiers(preamble_text)
 
     subject = extract_section_identifiers(
         subject_text
     )
 
     boundary = extract_section_identifiers(
-        boundary_text
+        boundary_text, boundary=True
     )
 
     review_reasons = []
+
+    if preamble["evidence"]:
+        review_reasons.append(
+            "Identifiers outside the explicit property schedule require review"
+        )
+
+    if schedule_count > 1:
+        review_reasons.append(
+            "Multiple schedule headings require property association verification"
+        )
 
     if subject["invalid_identifiers"]:
 
@@ -446,6 +512,10 @@ def parse_kannada_identifiers(raw_text):
         "invalid_boundary_identifiers": (
             boundary["invalid_identifiers"]
         ),
+
+        "non_subject_identifiers": preamble["identifiers"],
+
+        "non_subject_identifier_evidence": preamble["evidence"],
 
         "subject_evidence": subject["evidence"],
 

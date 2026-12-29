@@ -7,7 +7,14 @@ from notices.services.location_extractor import (
 )
 
 from notices.services.location_validator import (
-    validate_location_candidates
+    validate_location_candidates,
+    canonicalize_location,
+)
+
+from notices.services.kannada_identifier_parser import (
+    SCHEDULE_HEADING,
+    split_explicit_schedule,
+    parse_kannada_identifiers,
 )
 
 
@@ -284,6 +291,119 @@ def extract_property_sections(text):
 
 
 # ==================================================
+# EXPLICIT KANNADA PROPERTY / WORKS SECTIONS
+# ==================================================
+
+def trim_subject_section(section):
+    stops = find_markers(section, NON_PROPERTY_MARKERS)
+    boundary = re.search(BOUNDARY_PATTERN, section, re.IGNORECASE)
+    end = len(section)
+    if stops:
+        end = min(end, stops[0].start())
+    if boundary:
+        end = min(end, boundary.start())
+    return section[:end].strip()
+
+
+def extract_kannada_property_sections(raw_text):
+    preamble, schedule, heading_count = split_explicit_schedule(raw_text)
+    nonempty_lines = [
+        normalize_location_text(line) for line in (raw_text or "").splitlines()
+        if normalize_location_text(line)
+    ]
+
+    # A standalone schedule heading, not a reference within prose.
+    if heading_count == 1 and (
+        preamble or (
+            len(nonempty_lines) > 1
+            and SCHEDULE_HEADING.fullmatch(nonempty_lines[0])
+        )
+    ):
+        section = trim_subject_section(schedule)
+        start = len(preamble) + (1 if preamble else 0)
+        return [{
+            "text": section,
+            "start": start,
+            "end": start + len(section),
+            "method": "EXPLICIT_PROPERTY_SECTION",
+            "marker": "KANNADA_SCHEDULE_HEADING",
+            "verified": False,
+        }] if section else []
+
+    # A public works description can contain affected parcels without
+    # an ordinary property schedule. Use only an explicit works heading
+    # plus a labelled village/survey list; do not use generic news text.
+    text = normalize_location_text(raw_text)
+    markers = list(re.finditer(
+        r"(?:ಕಾಮಗಾರಿಯ|ಕಾಮಗಾರಿ|ಯೋಜನೆಯ)\s+ಹೆಸರು\s*:",
+        text,
+    ))
+    sections = []
+    for index, marker in enumerate(markers):
+        end = markers[index + 1].start() if index + 1 < len(markers) else len(text)
+        section = text[marker.start():end]
+        end_marker = re.search(
+            r"ಅಂದಾಜು\s+ವೆಚ್ಚ|ಸಹಿ\s*[:/\-]|"
+            r"ಕಾರ್ಯನಿರ್ವಾಹಕ\s+ಇಂಜಿನಿಯರ್",
+            section,
+        )
+        if end_marker:
+            section = section[:end_marker.start()]
+        section = trim_subject_section(section)
+        parsed = parse_kannada_identifiers(section)
+        if not any(
+            entry.get("valid_format") and entry.get("survey_group")
+            for entry in parsed["subject_evidence"]
+        ):
+            continue
+        sections.append({
+            "text": section,
+            "start": marker.start(),
+            "end": marker.start() + len(section),
+            "method": "EXPLICIT_KANNADA_WORKS_SECTION",
+            "marker": marker.group(),
+            "verified": False,
+        })
+    return sections
+
+
+def extract_survey_location_groups(section, section_candidates):
+    # Keep each labelled group distinct. Administrative values are
+    # section-level context, not verified parcel-to-location links.
+    groups = {}
+    for entry in parse_kannada_identifiers(section["text"])["subject_evidence"]:
+        label = entry.get("survey_group")
+        if (
+            entry.get("field") != "survey_numbers"
+            or not label
+            or not entry.get("valid_format")
+        ):
+            continue
+        village = canonicalize_location(label)
+        if not village:
+            continue
+        key = village.casefold()
+        group = groups.setdefault(key, {
+            "village": village,
+            "original_village_label": label,
+            "survey_numbers": [],
+            "district_candidates": list(section_candidates.get("district", [])),
+            "taluk_candidates": list(section_candidates.get("taluk", [])),
+            "hobli_candidates": list(section_candidates.get("hobli", [])),
+            "source_evidence": [],
+            "requires_review": True,
+            "verified": False,
+            "approved_for_search": False,
+            "eligible_for_alert": False,
+        })
+        value = entry["value"]
+        if value not in group["survey_numbers"]:
+            group["survey_numbers"].append(value)
+        group["source_evidence"].append(entry["source_text"])
+    return list(groups.values())
+
+
+# ==================================================
 # IDENTIFIER PROXIMITY FALLBACK
 # ==================================================
 
@@ -449,11 +569,12 @@ def associate_property_locations(raw_text):
         extract_property_locations(text)
     )
 
-    sections = extract_property_sections(
-        text
-    )
+    sections = extract_kannada_property_sections(raw_text)
 
-    method = "EXPLICIT_PROPERTY_SECTION"
+    if not sections:
+        sections = extract_property_sections(text)
+
+    method = sections[0]["method"] if sections else "EXPLICIT_PROPERTY_SECTION"
 
     if not sections:
 
@@ -471,6 +592,8 @@ def associate_property_locations(raw_text):
 
     evidence = []
 
+    survey_location_groups = []
+
     for section in sections:
 
         section_result = (
@@ -487,6 +610,14 @@ def associate_property_locations(raw_text):
         section_candidates = section_result[
             "normalized_location_candidates"
         ]
+
+        groups = extract_survey_location_groups(section, section_candidates)
+        survey_location_groups.extend(groups)
+
+        for group in groups:
+            values = section_candidates.setdefault("village", [])
+            if group["village"].casefold() not in {v.casefold() for v in values}:
+                values.append(group["village"])
 
         for field, values in section_candidates.items():
 
@@ -546,6 +677,8 @@ def associate_property_locations(raw_text):
         ),
 
         "property_sections": sections,
+
+        "survey_location_groups": survey_location_groups,
 
         "location_association_evidence": evidence,
 

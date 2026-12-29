@@ -249,6 +249,12 @@ def extract_kannada_fields(raw_text):
         parsed["boundary_text"]
     )
 
+    # Non-subject identifiers are evidence, never matching fields.
+    fields["non_subject_identifiers"] = parsed["non_subject_identifiers"]
+    fields["non_subject_identifier_evidence"] = (
+        parsed["non_subject_identifier_evidence"]
+    )
+
     fields["boundary_identifiers"] = (
         parsed["boundary_identifiers"]
     )

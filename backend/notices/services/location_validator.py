@@ -57,7 +57,18 @@ LOCATION_ALIASES = {
 
     "ಕರ್ನಾಟಕ": "Karnataka",
 
-    "karnataka": "Karnataka"
+    "karnataka": "Karnataka",
+
+    # Exact spelling/transliteration aliases, not geographic proof.
+    "ಹಾಸನ": "Hassan",
+    "hassan": "Hassan",
+    "ಬೇಲೂರು": "Belur",
+    "belur": "Belur",
+    "ಚನ್ನಾಪುರ": "Channapura",
+    "channapura": "Channapura",
+    "ಹೆಚ್ಎಸ್ಆರ್": "HSR",
+    "ಎಚ್ಎಸ್ಆರ್": "HSR",
+    "hsr": "HSR",
 }
 
 

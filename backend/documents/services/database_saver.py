@@ -11,6 +11,7 @@ from notices.services.multilingual_entity_persistence import (
 from notices.services.evidence_persistence import (
     save_extraction_evidence,
 )
+from notices.services.notice_summary import build_notice_summary
 
 from documents.models import SourceDocument, DocumentPage
 from notices.models import Notice, NoticeEntity, NoticePage
@@ -613,6 +614,10 @@ def save_document_pages(
                 title=notice_text.splitlines()[0][:500],
 
                 notice_text=notice_text,
+
+                # Display-only draft, generated only for new notices.
+                # Existing/reviewed notices are skipped above.
+                summary=build_notice_summary(notice_result, notice_text) if multilingual else "",
 
                 notice_type=(
                     detection.get("notice_category")

@@ -301,6 +301,36 @@ def extract_suffix_locations(
             "verified": False
         })
 
+    # Parenthesized place names immediately preceding a location label
+    # are common in Kannada property descriptions. Keep the source
+    # spelling, without inferring that any preceding name is an alias.
+    if field in ("village", "layout"):
+        parenthetical_pattern = (
+            r"\(\s*(" + PLACE_TOKEN
+            + r"(?:\s+" + PLACE_TOKEN + r"){0,2})\s*\)"
+            + r"\s+(" + alternatives + r")(?![\w\u0C80-\u0CFF])"
+        )
+        for match in re.finditer(parenthetical_pattern, text, re.IGNORECASE):
+            if field == "village" and re.match(
+                r"\s+(?:ಪಂಚಾಯತ್|ಪಂಚಾಯಿತಿ|panchayat)",
+                text[match.end():],
+                re.IGNORECASE,
+            ):
+                continue
+            value = match.group(1).strip(".")
+            if len(value) < 2 or value.casefold() in STOP_WORDS:
+                continue
+            evidence.append({
+                "field": field,
+                "value": value,
+                "label": match.group(2),
+                "source_text": text[
+                    max(0, match.start() - 30):
+                    min(len(text), match.end() + 30)
+                ],
+                "verified": False,
+            })
+
     return evidence
 
 

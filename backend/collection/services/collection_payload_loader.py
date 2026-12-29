@@ -1,4 +1,5 @@
 from collection.models import CollectionRun
+from collection.services.newspaper_providers import SUPPORTED_PROVIDERS
 
 from collection.services.collection_requests import (
     REQUEST_SCHEMA_VERSION,
@@ -130,7 +131,8 @@ def load_scheduled_collection_payload(collection_run):
             "Scheduled payload request type mismatch."
         )
 
-    if payload.get("provider") != "INDUPAPER":
+    provider = payload.get("provider")
+    if not isinstance(provider, str) or provider not in SUPPORTED_PROVIDERS:
         raise CollectionPayloadError(
             "Unsupported scheduled collection provider."
         )
@@ -172,5 +174,10 @@ def load_scheduled_collection_payload(collection_run):
         raise CollectionPayloadError(
             f"Invalid scheduled collection request: {error}"
         ) from error
+
+    if normalized["provider"] != provider:
+        raise CollectionPayloadError(
+            "Persisted provider does not match the configured newspaper edition."
+        )
 
     return normalized

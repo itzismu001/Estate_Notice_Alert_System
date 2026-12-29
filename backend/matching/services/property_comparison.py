@@ -34,6 +34,8 @@ def compare_property_to_candidates(
     matched_identifiers = []
     conflicting_identifiers = []
     ambiguous_identifiers = []
+    other_group_survey_identifiers = []
+    group_applied = False
 
     registered_by_type = {}
     extracted_by_type = {}
@@ -62,7 +64,26 @@ def compare_property_to_candidates(
             for item in extracted_items
         }
 
-        if len(extracted_values) > 1:
+        group = candidates.get("reviewed_survey_group") or {}
+        explicit_membership = (
+            identifier_type == "SURVEY"
+            and len(registered_items) == 1
+            and len(extracted_values) > 1
+            and {item["entity_id"] for item in extracted_items}
+            == set(group.get("entity_ids", []))
+            and any(
+                typed_identifiers_match(
+                    registered_items[0]["identifier_type"],
+                    registered_items[0]["normalized_value"],
+                    item["identifier_type"], item["normalized_value"],
+                )
+                for item in extracted_items
+            )
+        )
+        if explicit_membership:
+            group_applied = True
+
+        if len(extracted_values) > 1 and not explicit_membership:
             ambiguous_identifiers.append(identifier_type)
 
         for extracted in extracted_items:
@@ -97,7 +118,11 @@ def compare_property_to_candidates(
 
             if not matching_items:
 
-                conflicting_identifiers.append({
+                destination = (
+                    other_group_survey_identifiers if explicit_membership
+                    else conflicting_identifiers
+                )
+                destination.append({
                     "field": identifier_type,
                     "registered": [
                         item["normalized_value"]
@@ -152,6 +177,10 @@ def compare_property_to_candidates(
 
         decision = "NO_MATCH"
 
+    elif group_applied and location_conflicts:
+
+        decision = "CONFLICT"
+
     elif ambiguous_locations or ambiguous_identifiers:
 
         decision = "AMBIGUOUS"
@@ -185,6 +214,8 @@ def compare_property_to_candidates(
         "matched_identifiers": matched_identifiers,
         "conflicting_identifiers": conflicting_identifiers,
         "ambiguous_identifiers": ambiguous_identifiers,
+        "other_group_survey_identifiers": other_group_survey_identifiers,
+        "reviewed_survey_group": candidates.get("reviewed_survey_group") if group_applied else None,
         "matched_locations": location_matches,
         "conflicting_locations": location_conflicts,
         "missing_locations": location_result["missing_fields"],

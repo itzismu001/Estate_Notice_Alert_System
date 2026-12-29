@@ -1,6 +1,10 @@
 
 from copy import deepcopy
 
+from notices.services.notice_intent_guard import (
+    evaluate_editorial_guard,
+)
+
 from notices.services.secured_property_detector import (
     detect_secured_property_notice
 )
@@ -128,6 +132,21 @@ def apply_classification_policy(
 
         final_decision = original_decision
 
+    # Special secured-property and court recovery always takes priority.
+    # Reject only independently supported editorial content; uncertain,
+    # formal, parcel-specific, and conflicting OCR evidence is preserved.
+    intent_evidence = evaluate_editorial_guard(raw_text, secondary_text)
+
+    if (
+        not secured_evidence
+        and not court_evidence
+        and final_decision in ("ACCEPT", "REVIEW")
+        and intent_evidence["reject_editorial"]
+    ):
+        final_decision = "REJECT"
+        detection["confidence"] = "LOW"
+        detection["reason"] = "Clear editorial content without formal notice evidence"
+
     retain_candidate = (
         final_decision in ("ACCEPT", "REVIEW")
     )
@@ -198,6 +217,8 @@ def apply_classification_policy(
         ),
 
         "candidate_categories": categories,
+
+        "notice_intent_guard": intent_evidence,
 
         "secured_property_evidence": (
             secured_evidence

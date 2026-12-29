@@ -12,6 +12,11 @@ from collection.serializers import (
 
 from sources.models import Source
 
+from collection.services.newspaper_providers import (
+    ProviderConfigurationError,
+    resolve_newspaper_provider,
+)
+
 
 REQUEST_SCHEMA_VERSION = 1
 
@@ -93,17 +98,18 @@ def build_scheduled_request(
             "or is inactive."
         )
 
-    if source.name != "Hindustan Times Delhi":
-
+    try:
+        definition = resolve_newspaper_provider(source.name)
+    except ProviderConfigurationError as error:
         raise ValidationError(
-            "Source is not supported by the "
-            "current Indupaper collector."
-        )
+            "Source is not supported by the current Indupaper collector. "
+            "No valid approved publisher feed is configured."
+        ) from error
 
     return {
         "schema_version": REQUEST_SCHEMA_VERSION,
         "request_type": "SCHEDULED",
-        "provider": "INDUPAPER",
+        "provider": definition.provider,
         "source_id": source.id,
         "publication_date": (
             publication_date.isoformat()

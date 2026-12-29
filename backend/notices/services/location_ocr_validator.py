@@ -38,6 +38,7 @@ ADDRESS_COMPONENT_FIELDS = (
     "stage",
     "block",
     "cross",
+    "sector",
     "kannada_stage",
     "kannada_block",
     "kannada_cross"

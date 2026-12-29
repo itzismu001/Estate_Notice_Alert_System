@@ -95,6 +95,25 @@ def convert_identifier(entity):
 
 def convert_location(entity):
 
+    if entity.entity_type == "PROPERTY_ADDRESS":
+        # Only a persisted, approved subject address with an explicitly
+        # selected site and intact extraction history can supply a locality.
+        from matching.services.reviewed_scope import load_reviewed_scope
+
+        notice = getattr(entity, "notice", None)
+        layout = load_reviewed_scope(notice).get("layout")
+        if not layout or layout["entity_id"] != entity.pk:
+            return None
+        original = layout["value"]
+        return {
+            "entity_id": entity.pk,
+            "field": "locality",
+            "original_value": original,
+            "normalized_value": normalize_location_value(original),
+            "confidence": entity.confidence,
+            "source_text": entity.source_text,
+        }
+
     if entity.entity_type != "LOCATION":
         return None
 

@@ -122,6 +122,9 @@ def calculate_match_score(comparison):
 
         priority = "STANDARD_REVIEW"
 
+    if comparison.get("reviewed_survey_group"):
+        reasons.append("Explicit reviewed survey group: compared matching member only; individual property verification required")
+
     if low_confidence:
 
         reasons.append(
