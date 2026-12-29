@@ -912,3 +912,19 @@ class MonitoringReevaluation(models.Model):
             f"Notice {self.notice_id} | "
             f"{self.status}"
         )
+
+
+class AlertValidationState(models.Model):
+    key = models.CharField(
+        max_length=50,
+        unique=True,
+        default="company-alerts",
+    )
+    cursor = models.PositiveBigIntegerField(default=0)
+    completed_cycles = models.PositiveBigIntegerField(default=0)
+    last_report = models.JSONField(default=dict, blank=True)
+    last_checked_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.key

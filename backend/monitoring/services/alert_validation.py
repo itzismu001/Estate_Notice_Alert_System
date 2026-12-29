@@ -79,24 +79,60 @@ def validate_company_alert(alert_id):
     return True
 
 
-def validate_active_alerts():
-    alert_ids = list(
-        CompanyAlert.objects.filter(
-            status="ACTIVE"
-        ).values_list("pk", flat=True)
-    )
+def validate_active_alerts(*, limit=None, after_id=0):
+    if limit is not None and not 1 <= limit <= 500:
+        raise ValueError("Limit must be between 1 and 500.")
 
+    if after_id < 0:
+        raise ValueError("Invalid alert cursor.")
+
+    queryset = CompanyAlert.objects.filter(
+        status="ACTIVE",
+        pk__gt=after_id,
+    ).order_by("pk").values_list("pk", flat=True)
+
+    if limit is not None:
+        queryset = queryset[:limit]
+
+    checked = 0
     valid = 0
     withdrawn = 0
+    errors = []
+    last_id = after_id
 
-    for alert_id in alert_ids:
-        if validate_company_alert(alert_id):
-            valid += 1
-        else:
-            withdrawn += 1
+    for alert_id in queryset.iterator(chunk_size=100):
+        checked += 1
+        last_id = alert_id
+
+        try:
+            from django.db import transaction
+
+            with transaction.atomic():
+                is_valid = validate_company_alert(alert_id)
+
+            if is_valid:
+                valid += 1
+            else:
+                withdrawn += 1
+
+        except Exception as exc:
+            errors.append({
+                "alert_id": alert_id,
+                "error": type(exc).__name__,
+            })
+
+    has_more = CompanyAlert.objects.filter(
+        status="ACTIVE",
+        pk__gt=last_id,
+    ).exists()
 
     return {
-        "checked": len(alert_ids),
+        "status": "PARTIAL" if errors else "COMPLETED",
+        "checked": checked,
         "valid": valid,
         "withdrawn": withdrawn,
+        "failed": len(errors),
+        "errors": errors,
+        "has_more": has_more,
+        "next_cursor": last_id if has_more else None,
     }

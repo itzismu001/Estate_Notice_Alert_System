@@ -55,3 +55,17 @@ CELERY_BEAT_SCHEDULE["monitoring-only-recovery"] = {
         "expires": 240,
     },
 }
+
+
+# Periodic internal alert validation.
+MONITORING_ALERT_VALIDATION_ENABLED = False
+MONITORING_ALERT_VALIDATION_BATCH_SIZE = 100
+
+CELERY_BEAT_SCHEDULE["monitoring-only-alert-validation"] = {
+    "task": "monitoring.validate_active_alerts",
+    "schedule": crontab(minute="*/5"),
+    "options": {
+        "queue": "estate_monitoring_only",
+        "expires": 240,
+    },
+}

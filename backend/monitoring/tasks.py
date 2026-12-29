@@ -58,12 +58,32 @@ def execute_scheduled_monitoring_task():
     return execute_scheduled_monitoring()
 
 
-from monitoring.services.alert_validation import validate_active_alerts
 
 
 @shared_task(name="monitoring.validate_active_alerts")
 def validate_active_alerts_task():
-    return validate_active_alerts()
+    from django.conf import settings
+    from monitoring.services.alert_automation import (
+        execute_periodic_alert_validation,
+    )
+
+    if not getattr(
+        settings,
+        "MONITORING_ALERT_VALIDATION_ENABLED",
+        False,
+    ):
+        return {
+            "status": "DISABLED",
+            "external_delivery": False,
+        }
+
+    return execute_periodic_alert_validation(
+        limit=getattr(
+            settings,
+            "MONITORING_ALERT_VALIDATION_BATCH_SIZE",
+            100,
+        )
+    )
 
 
 from celery import shared_task
