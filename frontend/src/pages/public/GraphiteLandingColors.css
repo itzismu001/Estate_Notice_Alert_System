@@ -1,0 +1,224 @@
+/* EstateGuard — Graphite & Ice; colour-only layer for existing landing sections. */
+.eglp {
+  --egc-graphite: #20252b;
+  --egc-ink: #161c21;
+  --egc-deep: #101418;
+  --egc-steel: #3d5868;
+  --egc-steel-dark: #2b4656;
+  --egc-ice: #c4e4ef;
+  --egc-frost: #f5f7fa;
+  --egc-paper: #ffffff;
+  --egc-mist: #e4e9ed;
+  --egc-border: #ccd6dd;
+  --egc-muted: #53616b;
+  --egc-dark-muted: #c4cfd6;
+  --egc-dark-panel: #2c343b;
+  --egc-dark-border: #586973;
+  --egc-glass: #ffffff0f;
+  --egc-glass-hover: #ffffffeb;
+  --egc-ice-glass: #c4e4ef26;
+  --egc-shadow: #20252b1a;
+  --egc-dark-shadow: #10141845;
+  --navy: var(--egc-graphite);
+  --teal: var(--egc-steel);
+  --aqua: var(--egc-ice);
+  --ink: var(--egc-ink);
+  --muted: var(--egc-muted);
+  --foundation-primary: var(--egc-steel);
+  --foundation-accent: var(--egc-ice);
+  --foundation-steel: var(--egc-steel);
+  --foundation-soft: var(--egc-mist);
+  --foundation-light: var(--egc-frost);
+  --espresso: var(--egc-graphite);
+  --bronze: var(--egc-steel);
+  --mocha: var(--egc-muted);
+  --camel: var(--egc-ice);
+  --taupe: var(--egc-border);
+  background: var(--egc-frost);
+  color: var(--egc-ink);
+}
+
+/* Features — cool white surfaces and restrained steel-blue icon accents. */
+.eglp > #features {
+  background: radial-gradient(ellipse at 10% 10%, var(--egc-ice), transparent 55%),
+              linear-gradient(145deg, var(--egc-paper), var(--egc-frost));
+  box-shadow: 0 -25px 70px var(--egc-shadow);
+  color: var(--egc-ink);
+}
+.eglp > #features .eglp-section-heading h2,
+.eglp > #features .eglp-feature-card h3 { color: var(--egc-ink); }
+.eglp > #features .eglp-section-heading h2 span { color: var(--egc-steel); }
+.eglp > #features .eglp-section-heading p,
+.eglp > #features .eglp-feature-card p { color: var(--egc-muted); }
+.eglp > #features .eglp-feature-card {
+  background: var(--egc-paper);
+  border-color: var(--egc-border);
+  box-shadow: 0 15px 35px var(--egc-shadow);
+}
+.eglp > #features .eglp-feature-card:hover {
+  background: var(--egc-glass-hover);
+  border-color: var(--egc-steel);
+  box-shadow: 0 22px 45px var(--egc-shadow);
+}
+.eglp > #features .eglp-feature-icon {
+  color: var(--egc-steel-dark);
+  background: linear-gradient(135deg, var(--egc-frost), var(--egc-ice));
+  border-color: var(--egc-border);
+  box-shadow: 0 8px 20px var(--egc-shadow);
+}
+
+/* Existing interactive journey — identical tabs, layout, motion and sample data. */
+.eglp > #how-it-works {
+  color: var(--egc-frost);
+  background: linear-gradient(145deg, var(--egc-graphite), var(--egc-deep));
+  box-shadow: 0 -25px 70px var(--egc-dark-shadow);
+}
+.eglp > #how-it-works .eglp-section-heading h2,
+.eglp > #how-it-works .egjourney-stage,
+.eglp > #how-it-works .egjourney-content h3,
+.eglp > #how-it-works .egjourney-visual h4 { color: var(--egc-frost); }
+.eglp > #how-it-works .eglp-section-heading p,
+.eglp > #how-it-works .egjourney-content p,
+.eglp > #how-it-works .egjourney-security p { color: var(--egc-dark-muted); }
+.eglp > #how-it-works .egjourney-tabs button {
+  background: var(--egc-dark-panel);
+  color: var(--egc-frost);
+  border-color: var(--egc-dark-border);
+}
+.eglp > #how-it-works .egjourney-tabs button:hover {
+  background: var(--egc-steel);
+  color: var(--egc-frost);
+  border-color: var(--egc-ice);
+}
+.eglp > #how-it-works .egjourney-tabs button.active,
+.eglp > #how-it-works .egjourney-tabs button.active:hover {
+  background: var(--egc-ice);
+  color: var(--egc-ink);
+  border-color: var(--egc-ice);
+  box-shadow: 0 10px 25px var(--egc-dark-shadow);
+}
+.eglp > #how-it-works .egjourney-stage {
+  background: radial-gradient(ellipse at 80% 20%, var(--egc-ice-glass), transparent 65%),
+              linear-gradient(145deg, var(--egc-deep), var(--egc-dark-panel));
+  border-color: var(--egc-dark-border);
+  box-shadow: 0 24px 60px var(--egc-dark-shadow);
+}
+.eglp > #how-it-works .egjourney-glow { background: var(--egc-ice-glass); }
+.eglp > #how-it-works .egjourney-document,
+.eglp > #how-it-works .egjourney-shield {
+  background: var(--egc-glass);
+  border-color: var(--egc-dark-border);
+  color: var(--egc-frost);
+  box-shadow: 0 24px 45px var(--egc-dark-shadow);
+}
+.eglp > #how-it-works .egjourney-shield,
+.eglp > #how-it-works .egjourney-status,
+.eglp > #how-it-works .egjourney-example-label,
+.eglp > #how-it-works .egjourney-match-note,
+.eglp > #how-it-works .egjourney-security span,
+.eglp > #how-it-works .egjourney-content > svg,
+.eglp > #how-it-works .egjourney-document > svg,
+.eglp > #how-it-works .egjourney-connection {
+  color: var(--egc-ice);
+}
+.eglp > #how-it-works .egjourney-document > div { border-bottom-color: var(--egc-dark-border); }
+.eglp > #how-it-works .egjourney-extracted {
+  background: var(--egc-ice-glass);
+  color: var(--egc-ice);
+}
+.eglp > #how-it-works .egjourney-scan-line {
+  background: var(--egc-ice);
+  box-shadow: 0 0 15px var(--egc-ice);
+}
+.eglp > #how-it-works .egjourney-phone {
+  background: linear-gradient(155deg, var(--egc-dark-panel), var(--egc-deep));
+  border-color: var(--egc-dark-border);
+  box-shadow: 15px 18px 35px var(--egc-dark-shadow);
+}
+.eglp > #how-it-works .egjourney-phone-camera { background: var(--egc-deep); }
+.eglp > #how-it-works .egjourney-message {
+  background: var(--egc-glass);
+  border-color: var(--egc-dark-border);
+  color: var(--egc-frost);
+}
+.eglp > #how-it-works .egjourney-message p { color: var(--egc-dark-muted); }
+.eglp > #how-it-works .egjourney-message small,
+.eglp > #how-it-works .egjourney-message span,
+.eglp > #how-it-works .egjourney-message > svg { color: var(--egc-ice); }
+
+/* Existing audience illustrations and FAQ panels. */
+.eglp > #solutions {
+  background: linear-gradient(140deg, var(--egc-frost), var(--egc-mist));
+  color: var(--egc-ink);
+  box-shadow: 0 -25px 70px var(--egc-shadow);
+}
+.eglp > #solutions .eglp-solutions-panel {
+  background: var(--egc-paper);
+  color: var(--egc-ink);
+  border-color: var(--egc-border);
+  box-shadow: 0 25px 70px var(--egc-shadow);
+}
+.eglp > #solutions .eglp-solutions-panel h2,
+.eglp > #solutions .eglp-audience-card h3 { color: var(--egc-ink); }
+.eglp > #solutions .eglp-solutions-panel > div > p,
+.eglp > #solutions .eglp-audience-card p { color: var(--egc-muted); }
+.eglp > #solutions .eglp-audience-card {
+  --reveal-color: var(--egc-steel);
+  background: var(--egc-frost);
+  border-color: var(--egc-border);
+}
+.eglp > #solutions .eglp-audience-card:hover {
+  background: var(--egc-ice-glass);
+  border-color: var(--egc-steel);
+}
+.eglp > #solutions .eglp-audience-card > svg { color: var(--egc-steel); }
+.eglp > #solutions .eglp-reveal-image { outline-color: var(--egc-shadow); }
+.eglp > #solutions .eglp-audience-card:hover .eglp-reveal-image { outline-color: var(--egc-steel); }
+
+.eglp > #faq {
+  background: linear-gradient(145deg, var(--egc-paper), var(--egc-frost));
+  color: var(--egc-ink);
+  box-shadow: 0 -25px 70px var(--egc-shadow);
+}
+.eglp > #faq .eglp-section-heading h2,
+.eglp > #faq .eglp-faq,
+.eglp > #faq .eglp-faq summary { color: var(--egc-ink); }
+.eglp > #faq .eglp-faq {
+  background: var(--egc-paper);
+  border-color: var(--egc-border);
+}
+.eglp > #faq .eglp-faq[open] {
+  background: var(--egc-paper);
+  border-color: var(--egc-steel);
+  box-shadow: 0 12px 30px var(--egc-shadow);
+}
+.eglp > #faq .eglp-faq p { color: var(--egc-muted); }
+.eglp > #faq .eglp-faq summary svg { color: var(--egc-steel); }
+
+/* Closing workspace link and footer. */
+.eglp > .eglp-cta {
+  background: linear-gradient(135deg, var(--egc-graphite), var(--egc-deep));
+  color: var(--egc-frost);
+}
+.eglp > .eglp-cta h2 { color: var(--egc-frost); }
+.eglp > .eglp-cta > svg { color: var(--egc-ice); }
+.eglp > .eglp-cta p { color: var(--egc-dark-muted); }
+.eglp > .eglp-cta .eglp-button {
+  background: var(--egc-ice);
+  color: var(--egc-ink);
+  border-color: var(--egc-ice);
+  box-shadow: 0 12px 28px var(--egc-dark-shadow);
+}
+.eglp > .eglp-cta .eglp-button:hover { background: var(--egc-frost); color: var(--egc-ink); }
+.eglp > .eglp-footer { background: var(--egc-deep); color: var(--egc-dark-muted); }
+.eglp > .eglp-footer a { color: var(--egc-frost); }
+.eglp > .eglp-footer a:hover { color: var(--egc-ice); }
+.eglp > .eglp-footer .eglp-footer-bottom { border-top-color: var(--egc-dark-border); }
+
+/* Match existing keyboard focus outlines without affecting dashboard or hero. */
+.eglp > :is(#features, #solutions, #faq) :is(a, button, summary):focus-visible {
+  outline-color: var(--egc-steel);
+}
+.eglp > :is(#how-it-works, .eglp-cta, .eglp-footer) :is(a, button, summary):focus-visible {
+  outline-color: var(--egc-ice);
+}

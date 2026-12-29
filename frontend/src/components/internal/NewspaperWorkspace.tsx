@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import {
   Newspaper, Search, FileText, Check, X,
-  RefreshCw, ChevronLeft, ChevronRight,
+  RadioTower, CalendarClock, History, RefreshCw, ChevronLeft, ChevronRight, Download,
 } from 'lucide-react'
 
 import { apiRequest, ApiError } from '../../api/client'
 
 import './CompanyWorkflow.css'
 import ScheduleAssociations from './ScheduleAssociations'
+import CandidateReview from './CandidateReview'
+import CollectExtract from './CollectExtract'
 
 import './NewspaperWorkspace.css'
+import { workspaceDate } from '../../pages/internal/workspacePreferences'
+import type { Preferences } from '../../pages/internal/workspacePreferences'
 
 const BASE = '/internal/'
 
@@ -17,6 +21,7 @@ type Row = Record<string, unknown>
 
 type Page<T> = {
   count: number
+  beat_configured?: boolean
   next: string | null
   previous: string | null
   results: T[]
@@ -89,6 +94,117 @@ function errorMessage(error: unknown) {
   return error instanceof Error
     ? error.message
     : 'Unable to load inspection data.'
+}
+
+function StatusBadge({ value }: { value: unknown }) {
+  const status = display(value).replaceAll('_', ' ').toLowerCase()
+  return (
+    <span className="nw-badge" data-state={status}>
+      {status.charAt(0).toUpperCase() + status.slice(1)}
+    </span>
+  )
+}
+
+function useWorkspacePage<T>(url: string, refreshKey: number, version: number) {
+  const key = JSON.stringify([url, refreshKey, version])
+  const [response, setResponse] = useState<{
+    key: string
+    data?: Page<T>
+    failure?: string
+  } | null>(null)
+
+  useEffect(() => {
+    let active = true
+    apiRequest<Page<T>>(url)
+      .then(data => {
+        if (active) setResponse({ key, data })
+      })
+      .catch(reason => {
+        if (active) setResponse({ key, failure: errorMessage(reason) || 'Unable to load records.' })
+      })
+    return () => { active = false }
+  }, [url, key])
+
+  return response?.key === key ? response : null
+}
+
+function PageControls({ data, page, onPage, unit }: {
+  data: Page<unknown>
+  page: number
+  onPage: (page: number) => void
+  unit: string
+}) {
+  const total = data.count + ' ' + unit + (data.count === 1 ? '' : 's')
+  if (!data.previous && !data.next) {
+    return <p className="nw-count" role="status">{total}</p>
+  }
+
+  return (
+    <div className="eg-pagination">
+      <button disabled={!data.previous} onClick={() => onPage(page - 1)}>
+        <ChevronLeft size={18} /> Previous
+      </button>
+      <span role="status">Page {page} · {total}</span>
+      <button disabled={!data.next} onClick={() => onPage(page + 1)}>
+        Next <ChevronRight size={18} />
+      </button>
+    </div>
+  )
+}
+
+function CollectionHistory({ refreshKey, version, page, onPage, preferences }: {
+  preferences: Preferences
+  refreshKey: number
+  version: number
+  page: number
+  onPage: (page: number) => void
+}) {
+  const result = useWorkspacePage<Row>(
+    BASE + 'collection-runs/?page_size=20&page=' + page, refreshKey, version
+  )
+  const data = result?.data
+
+  return (
+    <div className="cw-body nw-history">
+      <p className="nw-help">
+        Each run is an attempt to collect newspapers. A run can fail before it collects any files.
+      </p>
+      {result?.failure ? (
+        <div className="eg-error" role="alert">{result.failure}</div>
+      ) : !data ? (
+        <p role="status">Loading collection history…</p>
+      ) : !data.results.length ? (
+        <p role="status">No collection runs recorded.</p>
+      ) : (
+        <>
+          <div className="eg-table-scroll">
+            <table className="eg-table" aria-label="Collection history">
+              <thead><tr>
+                <th>Run</th><th>Started ({preferences.zone === 'UTC' ? 'UTC' : preferences.zone === 'Asia/Singapore' ? 'SGT' : 'IST'})</th><th>Run status</th>
+                <th>Files collected</th><th>Successful files</th><th>File failures</th>
+              </tr></thead>
+              <tbody>
+                {data.results.map(row => (
+                  <tr key={String(row.id)}>
+                    <td>#{display(row.id)}</td>
+                    <td>{workspaceDate(row.started_at, preferences, true)}</td>
+                    <td><StatusBadge value={row.status} /></td>
+                    <td>{display(row.total_documents)}</td>
+                    <td>{display(row.successful_documents)}</td>
+                    <td>{display(row.failed_documents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <PageControls data={data} page={page} onPage={onPage} unit="run" />
+        </>
+      )}
+      {page > 1 && (result?.failure || (data && !data.results.length)) && (
+        <button className="cw-link" onClick={() => onPage(1)}>Back to first page</button>
+      )}
+    </div>
+  )
 }
 
 async function allPages<T>(path: string): Promise<T[]> {
@@ -174,20 +290,71 @@ function NoticeCrop({
   )
 }
 
+type CatalogKind = 'sources' | 'schedules'
+
+function CollectionCatalog({ kind, refreshKey, version }: {
+  kind: CatalogKind
+  refreshKey: number
+  version: number
+}) {
+  const [page, setPage] = useState(1)
+  const schedules = kind === 'schedules'
+  const path = schedules ? 'collection-schedules/' : 'newspaper-sources/'
+  const result = useWorkspacePage<Row>(BASE + path + '?page=' + page, refreshKey, version)
+  const data = result?.data
+  if (result?.failure) return <div className="eg-error" role="alert">{result.failure}</div>
+  if (!data) return <p className="eg-loading" role="status">Loading {kind}…</p>
+  const rows = data.results.map(row => schedules ? {
+    id: row.id, source: row.source__name, provider: row.provider,
+    time: String(row.collection_time).slice(0, 5), zone: row.timezone,
+    state: !row.is_enabled ? 'Disabled' : row.source__is_active ? 'Enabled' : 'Source inactive',
+  } : {
+    id: row.id, name: row.name, region: row.region, language: row.language,
+    state: row.is_active ? 'Active' : 'Inactive',
+  })
+
+  return (
+    <div className="cw-body nw-history">
+      <p className="nw-help">
+        {schedules
+          ? data.beat_configured
+            ? 'The collection task is configured in Beat settings. Worker and scheduler health are unknown.'
+            : 'The scheduled collection task is absent from Beat settings. Times are local to each source.'
+          : 'An active source can be used for collection. Automatic downloads require a supported provider and schedule.'}
+      </p>
+      {rows.length ? (
+        <DataTable rows={rows} columns={schedules
+          ? [['source', 'Newspaper'], ['provider', 'Provider'], ['time', 'Time'], ['zone', 'Time zone'], ['state', 'Schedule']]
+          : [['name', 'Newspaper'], ['region', 'Region'], ['language', 'Language'], ['state', 'Source status']]} />
+      ) : (
+        <div className="eg-empty" role="status">
+          {schedules ? 'No collection schedules configured.' : 'No newspaper sources configured.'}
+        </div>
+      )}
+      <PageControls data={data} page={page} onPage={setPage} unit={schedules ? 'schedule' : 'source'} />
+    </div>
+  )
+}
+
 export default function NewspaperWorkspace({
+  isOwner = false,
+  preferences,
   mode,
   canManage,
   refreshKey,
 }: {
+  preferences: Preferences
+  isOwner?: boolean
   mode: 'newspapers' | 'notices'
   canManage: boolean
   refreshKey: number
 }) {
-  const [records, setRecords] = useState<
-    Page<NewspaperRecord | Notice> | null
-  >(null)
-
-  const [runs, setRuns] = useState<Row[]>([])
+  const [view, setView] = useState<'library' | 'history' | CatalogKind>('library')
+  const currentView = mode === 'notices' || (view === 'schedules' && !isOwner) ? 'library' : view
+  const showRuns = currentView === 'history'
+  const [runPage, setRunPage] = useState(1)
+  const [runVersion, setRunVersion] = useState(0)
+  const [collectOpen, setCollectOpen] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
@@ -217,53 +384,16 @@ export default function NewspaperWorkspace({
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
-  useEffect(() => {
-    let active = true
+  const params = new URLSearchParams({ page: String(page), page_size: '20' })
+  if (search) params.set('search', search)
+  if (status) params.set('status', status)
+  if (mode === 'newspapers' && publicationDate) params.set('publication_date', publicationDate)
+  if (mode === 'notices' && confidence) params.set('confidence', confidence)
 
-    const params = new URLSearchParams({
-      page: String(page),
-      page_size: '20',
-    })
-
-    if (search) params.set('search', search)
-    if (status) params.set('status', status)
-
-    if (mode === 'newspapers' && publicationDate) {
-      params.set('publication_date', publicationDate)
-    }
-
-    if (mode === 'notices' && confidence) {
-      params.set('confidence', confidence)
-    }
-
-    apiRequest<Page<NewspaperRecord | Notice>>(
-      `${BASE}${mode}/?${params}`
-    )
-      .then(result => {
-        if (active) setRecords(result)
-      })
-      .catch(error => {
-        if (active) setError(errorMessage(error))
-      })
-
-    if (mode === 'newspapers') {
-      apiRequest<Page<Row>>(
-        `${BASE}collection-runs/?page_size=5`
-      )
-        .then(result => {
-          if (active) setRuns(result.results)
-        })
-        .catch(error => {
-          if (active) setError(errorMessage(error))
-        })
-    }
-
-    return () => { active = false }
-
-  }, [
-    mode, search, status, confidence,
-    publicationDate, page, refreshKey, version,
-  ])
+  const library = useWorkspacePage<NewspaperRecord | Notice>(
+    BASE + mode + '/?' + params.toString(), refreshKey, version
+  )
+  const records = library?.data
 
   async function run(task: () => Promise<void>) {
     setBusy(true)
@@ -391,6 +521,11 @@ export default function NewspaperWorkspace({
     })
   }
 
+  function noticeLabel(value: string) {
+    const text = value.replaceAll('_', ' ').toLowerCase()
+    return text.charAt(0).toUpperCase() + text.slice(1)
+  }
+
   function noticeTable(items: Notice[]) {
     return items.length === 0 ? (
       <p className="nw-help">No property notices detected.</p>
@@ -410,18 +545,22 @@ export default function NewspaperWorkspace({
           <tbody>
             {items.map(item => (
               <tr key={item.id}>
-                <td><strong>{item.title}</strong></td>
+                <td>
+                  <strong>{item.title}</strong>
+                  {mode === 'notices' && <small className="nr-reference">Notice #{item.id}</small>}
+                </td>
                 <td>{item.notice_type.replaceAll('_', ' ')}</td>
                 <td>{item.confidence}</td>
                 <td>
                   <span className={`cw-status ${item.status}`}>
-                    {item.status}
+                    {mode === 'notices' ? noticeLabel(item.status) : item.status}
                   </span>
                 </td>
                 <td>
                   <button
                     className="cw-link"
                     disabled={busy}
+                    aria-label={`Inspect notice ${item.id}: ${item.title}`}
                     onClick={() => void openNotice(item.id)}
                   >
                     Inspect
@@ -441,85 +580,119 @@ export default function NewspaperWorkspace({
 
   return (
     <section className="eg-panel nw-workspace">
-      <div className="cw-body">
-        <div className="cw-heading">
-          <h2>
-            {mode === 'newspapers'
-              ? 'Collected newspapers'
-              : 'Detected property notices'}
-          </h2>
-
-          <button
-            className="cw-link"
-            disabled={busy}
-            onClick={() => setVersion(previous => previous + 1)}
-          >
-            <RefreshCw size={17} /> Refresh
-          </button>
-        </div>
-
-        <div className="nw-filters">
-          <form onSubmit={event => {
-            event.preventDefault()
-            setPage(1)
-            setSearch(searchInput.trim())
-          }}>
-            <input
-              aria-label="Search records"
-              placeholder={mode === 'newspapers'
-                ? 'Search newspapers'
-                : 'Search notices by title or type'}
-              value={searchInput}
-              onChange={event => setSearchInput(event.target.value)}
-            />
-
-            <button className="eg-primary-action" type="submit">
-              <Search size={17} /> Search
+      <div className="nw-toolbar">
+        {mode === 'newspapers' ? (
+          <div className="nw-switch" role="group" aria-label="Newspaper views">
+            <button type="button" aria-pressed={currentView === 'library'} disabled={busy}
+              onClick={() => setView('library')}>
+              <Newspaper size={18} aria-hidden="true" /> Newspaper library
             </button>
-          </form>
+            <button type="button" aria-pressed={showRuns} disabled={busy}
+              onClick={() => setView('history')}>
+              <History size={18} aria-hidden="true" /> Collection history
+            </button>
+            <button type="button" aria-pressed={currentView === 'sources'} disabled={busy}
+              onClick={() => setView('sources')}>
+              <RadioTower size={18} aria-hidden="true" /> Sources
+            </button>
+            {isOwner && (
+              <button type="button" aria-pressed={currentView === 'schedules'} disabled={busy}
+                onClick={() => setView('schedules')}>
+                <CalendarClock size={18} aria-hidden="true" /> Schedules
+              </button>
+            )}
+          </div>
+        ) : <h2>Notice directory</h2>}
+        <div className="nw-toolbar-actions">
+        {mode === 'newspapers' && (canManage || isOwner) && (
+          <button type="button" className="nw-collect-toggle" disabled={busy}
+            aria-expanded={collectOpen} aria-controls="nw-collect-extract"
+            onClick={() => setCollectOpen(previous => !previous)}>
+            <Download size={17} aria-hidden="true" /> Collect &amp; extract
+          </button>
+        )}
+        <button type="button" className="nw-refresh" disabled={busy}
+          onClick={() => {
+            if (currentView !== 'library') setRunVersion(previous => previous + 1)
+            else setVersion(previous => previous + 1)
+          }}>
+          <RefreshCw size={16} aria-hidden="true" /> Refresh
+        </button>
+        </div>
+      </div>
 
-          <select
-            aria-label="Filter by status"
-            value={status}
-            onChange={event => {
+      {mode === 'newspapers' && (canManage || isOwner) && collectOpen && (
+        <CollectExtract
+          onChanged={() => {
+            setRunVersion(previous => previous + 1)
+            setVersion(previous => previous + 1)
+          }}
+          onViewNewspapers={() => {
+            setView('library')
+            setVersion(previous => previous + 1)
+            setCollectOpen(false)
+          }}
+        />
+      )}
+
+      {(currentView === 'sources' || currentView === 'schedules') && (
+        <CollectionCatalog key={currentView} kind={currentView} refreshKey={refreshKey} version={runVersion} />
+      )}
+      {showRuns && (
+        <CollectionHistory preferences={preferences} refreshKey={refreshKey} version={runVersion}
+          page={runPage} onPage={setRunPage} />
+      )}
+
+      <div className="nw-library" hidden={currentView !== 'library'}>
+      <div className="cw-body">
+        <form className="nw-query" onSubmit={event => {
+          event.preventDefault()
+          setPage(1)
+          setSearch(searchInput.trim())
+        }}>
+          <label>
+            {mode === 'newspapers' ? 'Newspaper name' : 'Notice title or type'}
+            <input type="search" placeholder={mode === 'newspapers' ? 'Search by name' : 'Search notices'}
+              value={searchInput} onChange={event => setSearchInput(event.target.value)} />
+          </label>
+          <label>
+            {mode === 'newspapers' ? 'Processing status' : 'Review status'}
+            <select value={status} onChange={event => {
               setStatus(event.target.value)
               setPage(1)
-            }}
-          >
-            <option value="">All statuses</option>
-            {statusChoices.map(value => (
-              <option key={value} value={value}>
-                {value.replaceAll('_', ' ')}
-              </option>
-            ))}
-          </select>
-
+            }}>
+              <option value="">All statuses</option>
+              {statusChoices.map(value => (
+                <option key={value} value={value}>
+                  {value.charAt(0) + value.slice(1).replaceAll('_', ' ').toLowerCase()}
+                </option>
+              ))}
+            </select>
+          </label>
           {mode === 'newspapers' ? (
-            <input
-              aria-label="Publication date"
-              type="date"
-              value={publicationDate}
-              onChange={event => {
+            <label>
+              Publication date
+              <input type="date" value={publicationDate} onChange={event => {
                 setPublicationDate(event.target.value)
                 setPage(1)
-              }}
-            />
+              }} />
+            </label>
           ) : (
-            <select
-              aria-label="Notice confidence"
-              value={confidence}
-              onChange={event => {
+            <label>
+              Notice confidence
+              <select value={confidence} onChange={event => {
                 setConfidence(event.target.value)
                 setPage(1)
-              }}
-            >
-              <option value="">All confidence levels</option>
-              <option>HIGH</option>
-              <option>MEDIUM</option>
-              <option>LOW</option>
-            </select>
+              }}>
+                <option value="">All confidence levels</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+            </label>
           )}
-        </div>
+          <button type="submit"><Search size={17} aria-hidden="true" /> Search</button>
+        </form>
 
         {error && (
           <div className="eg-error" role="alert">{error}</div>
@@ -529,7 +702,12 @@ export default function NewspaperWorkspace({
           <div className="cw-success" role="status">{message}</div>
         )}
 
-        {!records ? (
+        {library?.failure ? (
+          <div className="eg-error" role="alert">
+            {library.failure}
+            {page > 1 && <button className="cw-link" onClick={() => setPage(1)}>Back to first page</button>}
+          </div>
+        ) : !records ? (
           <div className="eg-empty">Loading inspection records…</div>
         ) : records.count === 0 ? (
           <div className="nw-empty">
@@ -541,7 +719,7 @@ export default function NewspaperWorkspace({
                 ? 'No newspapers available'
                 : 'No detected notices available'}
             </h3>
-            <p>Records will appear after newspaper processing.</p>
+            <p>{search || status || confidence || publicationDate ? 'Try different filters.' : 'Records will appear after newspaper processing.'}</p>
           </div>
         ) : mode === 'notices' ? (
           noticeTable(records.results as Notice[])
@@ -551,9 +729,8 @@ export default function NewspaperWorkspace({
               <thead>
                 <tr>
                   <th>Newspaper</th>
-                  <th>Publication date</th>
-                  <th>Type</th>
-                  <th>Status</th>
+                  <th>Published</th>
+                  <th>Processing status</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -561,21 +738,19 @@ export default function NewspaperWorkspace({
               <tbody>
                 {(records.results as NewspaperRecord[]).map(item => (
                   <tr key={item.id}>
-                    <td><strong>{item.title}</strong></td>
-                    <td>{item.publication_date}</td>
-                    <td>{item.document_type}</td>
-                    <td>
-                      <span className={`cw-status ${item.status}`}>
-                        {item.status}
-                      </span>
+                    <td className="nw-title">
+                      <strong>{item.title}</strong>
+                      <small>{item.document_type}</small>
                     </td>
+                    <td>{workspaceDate(item.publication_date, preferences)}</td>
+                    <td><StatusBadge value={item.status} /></td>
                     <td>
                       <button
                         className="cw-link"
                         disabled={busy}
                         onClick={() => void openDocument(item.id)}
                       >
-                        Inspect
+                        Inspect {item.document_type}
                       </button>
                     </td>
                   </tr>
@@ -585,44 +760,11 @@ export default function NewspaperWorkspace({
           </div>
         )}
 
-        {records && (
-          <div className="eg-pagination">
-            <button
-              disabled={!records.previous}
-              onClick={() => setPage(previous => previous - 1)}
-            >
-              <ChevronLeft size={18} /> Previous
-            </button>
-
-            <span>Page {page} · {records.count} records</span>
-
-            <button
-              disabled={!records.next}
-              onClick={() => setPage(previous => previous + 1)}
-            >
-              Next <ChevronRight size={18} />
-            </button>
-          </div>
+        {records && records.count > 0 && (
+          <PageControls data={records} page={page} onPage={setPage}
+            unit={mode === 'newspapers' ? 'newspaper' : 'notice'} />
         )}
       </div>
-
-      {mode === 'newspapers' && (
-        <div className="cw-body">
-          <h2>Recent collection runs</h2>
-
-          <DataTable
-            rows={runs}
-            columns={[
-              ['id', 'Run ID'],
-              ['started_at', 'Started at'],
-              ['status', 'Status'],
-              ['total_documents', 'Documents'],
-              ['successful_documents', 'Successful'],
-              ['failed_documents', 'Failed'],
-            ]}
-          />
-        </div>
-      )}
 
       {document && mode === 'newspapers' && (
         <div className="cw-body">
@@ -645,7 +787,7 @@ export default function NewspaperWorkspace({
           <div className="nw-summary">
             <div>
               <span>Publication date</span>
-              <strong>{document.publication_date}</strong>
+              <strong>{workspaceDate(document.publication_date, preferences)}</strong>
             </div>
             <div>
               <span>Processing status</span>
@@ -725,16 +867,21 @@ export default function NewspaperWorkspace({
       )}
 
       {notice && (
-        <div className="cw-body">
+        <div className="cw-body nr-inspection" key={notice.id}
+          ref={node => { if (node && mode === 'notices' && !node.hasAttribute('data-opened')) {
+            node.setAttribute('data-opened', 'true')
+            node.querySelector('h2')?.focus()
+          } }}>
           <div className="cw-heading">
-            <h2>{notice.title}</h2>
+            <h2 tabIndex={-1}>{notice.title}</h2>
 
             <button
               className="cw-link"
               disabled={busy}
+              aria-label="Close notice inspection"
               onClick={() => setNotice(null)}
             >
-              <X size={18} />
+              <X size={16} aria-hidden="true" /> {mode === 'notices' && 'Close'}
             </button>
           </div>
 
@@ -751,7 +898,7 @@ export default function NewspaperWorkspace({
 
             <div>
               <span>Review status</span>
-              <strong>{notice.status}</strong>
+              <strong>{mode === 'notices' ? noticeLabel(notice.status) : notice.status}</strong>
             </div>
           </div>
 
@@ -799,6 +946,20 @@ export default function NewspaperWorkspace({
             </details>
           </div>
 
+          {canManage && notice.status === 'NEEDS_REVIEW' && (
+            <CandidateReview
+              key={`${notice.id}-${imageVersion}`}
+              noticeId={notice.id}
+              sourceReady={allCropsLoaded}
+              disabled={busy}
+              onBusyChange={setBusy}
+              onSaved={async () => {
+                await loadNotice(notice.id)
+                setMessage('Candidates saved. Notice and property association still require review.')
+              }}
+            />
+          )}
+
           <div className="nw-section">
             <h3>Extracted property entities</h3>
 
@@ -824,7 +985,7 @@ export default function NewspaperWorkspace({
 
           {canManage && notice.status === 'NEEDS_REVIEW' && (
             <div className="nw-section">
-              <h3>Manager notice review</h3>
+              <h3>Review decision</h3>
 
               {!allCropsLoaded && (
                 <div className="cw-returned">
@@ -891,7 +1052,7 @@ export default function NewspaperWorkspace({
           )}
 
           <ScheduleAssociations
-            key={`${notice.id}-${notice.status}`}
+            key={`${notice.id}-${notice.status}-${imageVersion}`}
             noticeId={notice.id}
           />
 
@@ -909,6 +1070,7 @@ export default function NewspaperWorkspace({
           </div>
         </div>
       )}
+      </div>
     </section>
   )
 }

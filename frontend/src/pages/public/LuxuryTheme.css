@@ -1,0 +1,702 @@
+/* EstateGuard — Foundations Theme */
+
+.eglp {
+  --foundation-primary: #865D36;
+  --foundation-accent: #AC8968;
+  --foundation-steel: #93785B;
+  --foundation-soft: #DCC7B4;
+  --foundation-light: #F5EFE8;
+
+  --navy: #865D36;
+  --teal: #865D36;
+  --aqua: #AC8968;
+  --ink: #3E362E;
+  --muted: #655344;
+
+  color: #3E362E;
+  background: #F5EFE8;
+}
+
+/* Premium light hero */
+
+.eglp > .eglp-masthead {
+  background:
+    radial-gradient(
+      ellipse at 85% 15%,
+      #AC896855,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 10% 80%,
+      #DCC7B499,
+      transparent 55%
+    ),
+    linear-gradient(
+      135deg,
+      #F5EFE8,
+      #EDE0D2,
+      #DCC7B4
+    );
+
+  color: #3E362E;
+}
+
+/* Frosted glass navigation */
+
+.eglp .eglp-nav {
+  background: rgba(255,255,255,.48);
+  border: 1px solid rgba(255,255,255,.85);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  box-shadow:
+    0 12px 35px #865D3614,
+    inset 0 1px 0 #FFFFFF;
+}
+
+.eglp .eglp-nav img {
+  background: #865D36;
+  border-radius: 12px;
+  padding: 5px 12px;
+}
+
+.eglp .eglp-nav-links a {
+  color: #533D2B;
+}
+
+.eglp .eglp-nav-links a:hover {
+  color: #865D36;
+}
+
+/* Animated navigation icons */
+
+.eglp .eglp-animated-nav li a {
+  background: rgba(255,255,255,.65);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 6px 18px #865D3618;
+}
+
+.eglp .eglp-animated-nav li {
+  --i: #865D36;
+  --j: #865D36;
+}
+
+.eglp .eglp-nav-icon {
+  color: #865D36;
+}
+
+.eglp .eglp-nav-title {
+  color: #FFFFFF;
+}
+
+.eglp .eglp-menu-button {
+  background: #FFFFFF70;
+  color: #865D36;
+  border-color: #DCC7B4;
+}
+
+/* Hero typography */
+
+.eglp .eglp-hero h1 {
+  color: #3E362E;
+  font-weight: 750;
+  letter-spacing: -.055em;
+}
+
+.eglp .eglp-hero h1 span {
+  background: linear-gradient(
+    110deg,
+    #865D36,
+    #93704D
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.eglp .eglp-eyebrow {
+  color: #865D36;
+}
+
+.eglp .eglp-hero-content > p {
+  color: #655344;
+}
+
+.eglp .eglp-hero-benefits span {
+  color: #584536;
+}
+
+.eglp .eglp-hero-benefits svg {
+  color: #865D36;
+}
+
+/* Premium buttons */
+
+.eglp .eglp-button {
+  background: linear-gradient(
+    135deg,
+    #865D36,
+    #865D36
+  );
+  color: white;
+  border: 1px solid #FFFFFF30;
+  box-shadow:
+    0 10px 25px #865D3635,
+    inset 0 1px 0 #FFFFFF30;
+}
+
+.eglp .eglp-button:hover {
+  background: #694628;
+  box-shadow: 0 16px 35px #865D3645;
+  transform: translateY(-3px);
+}
+
+.eglp .eglp-button-secondary {
+  background: #FFFFFF60;
+  color: #865D36;
+  border: 1px solid #93785B70;
+  backdrop-filter: blur(18px);
+}
+
+.eglp .eglp-button-secondary:hover {
+  background: #FFFFFFbb;
+}
+
+/* 3D Newspaper showcase */
+
+.eglp .egpaper-scene {
+  background:
+    radial-gradient(
+      ellipse at 45% 45%,
+      #FFFFFF,
+      transparent 68%
+    ),
+    linear-gradient(
+      145deg,
+      #F5EFE8,
+      #DCC7B4
+    );
+
+  border: 1px solid #FFFFFFcc;
+
+  box-shadow:
+    0 35px 75px #865D3630,
+    inset 0 2px 0 #FFFFFF;
+}
+
+.eglp .egpaper-ambient-light {
+  background: #AC896845;
+}
+
+.eglp .egpaper-preview-label {
+  background: #FFFFFF80;
+  border: 1px solid #FFFFFF;
+  color: #865D36;
+}
+
+.eglp .egpaper-front {
+  box-shadow:
+    0 30px 55px #865D3645,
+    3px 4px 0 #DCC7B4;
+}
+
+.eglp .egpaper-highlight {
+  background: #E6CCA5;
+  color: #3E362E;
+  border-color: #AC8968;
+}
+
+.eglp .egpaper-controls {
+  background: #FFFFFF70;
+  border: 1px solid #FFFFFFbb;
+  backdrop-filter: blur(25px);
+}
+
+.eglp .egpaper-controls button {
+  background: #865D36;
+  color: white;
+  border-color: transparent;
+}
+
+.eglp .egpaper-controls button:hover {
+  background: #694628;
+}
+
+.eglp .egpaper-zoom-control,
+.eglp .egpaper-instruction {
+  color: #584536;
+}
+
+.eglp .egpaper-zoom-control input {
+  accent-color: #865D36;
+}
+
+/* Features */
+
+.eglp > #features {
+  background:
+    radial-gradient(
+      ellipse at 10% 10%,
+      #DCC7B480,
+      transparent 55%
+    ),
+    linear-gradient(
+      145deg,
+      #FBF8F4,
+      #F5EFE8
+    );
+}
+
+.eglp .eglp-section-heading h2 {
+  color: #3E362E;
+}
+
+.eglp .eglp-section-heading h2 span {
+  color: #865D36;
+}
+
+.eglp .eglp-section-heading p {
+  color: #655344;
+}
+
+.eglp .eglp-feature-card {
+  background: #FFFFFF85;
+  border: 1px solid #FFFFFF;
+  backdrop-filter: blur(24px);
+  box-shadow:
+    0 15px 35px #865D3610,
+    inset 0 1px 0 #FFFFFF;
+}
+
+.eglp .eglp-feature-card:hover {
+  background: #FFFFFFcb;
+  box-shadow: 0 22px 45px #865D3625;
+  transform: translateY(-7px);
+}
+
+.eglp .eglp-feature-icon {
+  background: linear-gradient(
+    135deg,
+    #F5EFE8,
+    #E4CEB9
+  );
+  color: #865D36;
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 8px 20px #AC896825;
+}
+
+.eglp .eglp-feature-card h3 {
+  color: #3E362E;
+}
+
+.eglp .eglp-feature-card p {
+  color: #655344;
+}
+
+/* Interactive monitoring workflow */
+
+.eglp > #how-it-works {
+  background: linear-gradient(
+    145deg,
+    #F0E4D7,
+    #DCC7B4
+  );
+}
+
+.eglp > #how-it-works .eglp-section-heading h2 {
+  color: #3E362E;
+}
+
+.eglp > #how-it-works .eglp-section-heading p {
+  color: #584536;
+}
+
+.eglp .egjourney-tabs button {
+  background: #FFFFFF80;
+  color: #865D36;
+  border: 1px solid #FFFFFF;
+}
+
+.eglp .egjourney-tabs button.active {
+  background: #865D36;
+  color: white;
+  box-shadow: 0 10px 25px #865D3635;
+}
+
+.eglp .egjourney-stage {
+  background:
+    radial-gradient(
+      ellipse at 85% 30%,
+      #AC896880,
+      transparent 60%
+    ),
+    linear-gradient(
+      145deg,
+      #49382D,
+      #865D36
+    );
+  border: 1px solid #FFFFFF65;
+}
+
+.eglp .egjourney-document,
+.eglp .egjourney-shield {
+  background: #FFFFFF15;
+  border-color: #FFFFFF45;
+}
+
+.eglp .egjourney-content > svg,
+.eglp .egjourney-document > svg,
+.eglp .egjourney-shield {
+  color: #F5EFE8;
+}
+
+/* Audience section */
+
+.eglp > #solutions {
+  background: linear-gradient(
+    140deg,
+    #F5EFE8,
+    #E8D8C7
+  );
+}
+
+.eglp > #solutions .eglp-solutions-panel {
+  background: #FFFFFF60;
+  color: #3E362E;
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 25px 70px #865D3620;
+  backdrop-filter: blur(30px);
+}
+
+.eglp .eglp-solutions-panel > div > p {
+  color: #655344;
+}
+
+.eglp .eglp-audience-card {
+  background: #FFFFFF80;
+  border: 1px solid #FFFFFF;
+}
+
+.eglp .eglp-audience-card:hover {
+  background: #FFFFFFcc;
+  border-color: #AC8968;
+}
+
+.eglp .eglp-audience-card h3 {
+  color: #3E362E;
+}
+
+.eglp .eglp-audience-card p {
+  color: #655344;
+}
+
+.eglp .eglp-audience-card > svg {
+  color: #865D36;
+}
+
+.eglp .eglp-audience-card {
+  --reveal-color: #AC8968;
+}
+
+/* FAQ */
+
+.eglp > #faq {
+  background: linear-gradient(
+    145deg,
+    #FCF9F5,
+    #F5EFE8
+  );
+}
+
+.eglp .eglp-faq {
+  background: #FFFFFF95;
+  border: 1px solid #DCC7B470;
+  color: #3E362E;
+}
+
+.eglp .eglp-faq[open] {
+  background: white;
+  border-color: #AC8968;
+  box-shadow: 0 12px 30px #865D3612;
+}
+
+.eglp .eglp-faq p {
+  color: #655344;
+}
+
+/* CTA and footer */
+
+.eglp > .eglp-cta {
+  background: linear-gradient(
+    135deg,
+    #865D36,
+    #3E362E
+  );
+  color: white;
+}
+
+.eglp .eglp-cta > svg {
+  color: #F5EFE8;
+}
+
+.eglp .eglp-cta p {
+  color: #F5EFE8;
+}
+
+.eglp .eglp-cta .eglp-button {
+  background: #F5EFE8;
+  color: #865D36;
+}
+
+.eglp > .eglp-footer {
+  background: #3E362E;
+  color: #F5EFE8;
+}
+
+.eglp .eglp-footer a {
+  color: #F5EFE8;
+}
+
+.eglp .eglp-footer a:hover {
+  color: #DCC7B4;
+}
+
+/* Sliding mobile menu */
+
+.eglp .eglp-drawer {
+  background: linear-gradient(
+    160deg,
+    #49382D,
+    #865D36
+  );
+}
+
+.eglp .eglp-drawer-header > span {
+  color: #FFFFFF;
+}
+
+.eglp .eglp-drawer li a {
+  color: #FFFFFF;
+}
+
+.eglp .eglp-drawer li a:hover {
+  color: #F5EFE8;
+}
+
+.eglp .eglp-drawer li a svg {
+  color: #F5EFE8;
+}
+
+.eglp .eglp-drawer .eglp-button {
+  background: #F5EFE8;
+  color: #865D36;
+}
+
+/* EstateGuard — Luxury Bronze Edition */
+
+.eglp {
+  --espresso: #3E362E;
+  --bronze: #865D36;
+  --mocha: #93785B;
+  --camel: #AC8968;
+  --taupe: #A69080;
+
+  --ink: #3E362E;
+  --muted: #655344;
+  --teal: #865D36;
+  --aqua: #AC8968;
+}
+
+.eglp > .eglp-masthead {
+  background:
+    radial-gradient(
+      ellipse at 85% 15%,
+      #AC896865,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 15% 85%,
+      #A6908045,
+      transparent 50%
+    ),
+    linear-gradient(
+      135deg,
+      #FAF6F0,
+      #F0E4D8,
+      #DDC6B1
+    );
+}
+
+.eglp .eglp-nav {
+  background: rgba(255, 250, 244, .55);
+  border: 1px solid #ffffffaa;
+  backdrop-filter: blur(30px);
+  box-shadow: 0 12px 40px #3E362E15;
+}
+
+.eglp .eglp-nav img {
+  background: #3E362E;
+}
+
+.eglp .eglp-hero h1 {
+  color: #3E362E;
+}
+
+.eglp .eglp-hero h1 span {
+  background: linear-gradient(
+    110deg,
+    #865D36,
+    #76502F,
+    #93785B
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.eglp .eglp-button {
+  background: linear-gradient(
+    135deg,
+    #865D36,
+    #624329
+  );
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px #865D3635;
+}
+
+.eglp .eglp-button:hover {
+  background: #3E362E;
+  box-shadow: 0 16px 32px #3E362E35;
+}
+
+.eglp .eglp-animated-nav li {
+  --i: #865D36;
+  --j: #3E362E;
+}
+
+.eglp .eglp-nav-icon {
+  color: #865D36;
+}
+
+.eglp .egpaper-scene {
+  background:
+    radial-gradient(
+      ellipse at center,
+      #FFFDF8,
+      transparent 65%
+    ),
+    linear-gradient(
+      145deg,
+      #F5EFE8,
+      #D7BDA4
+    );
+
+  border: 1px solid #ffffffbb;
+
+  box-shadow:
+    0 35px 75px #3E362E25,
+    inset 0 2px 0 #ffffff;
+}
+
+.eglp .egpaper-ambient-light {
+  background: #AC896860;
+}
+
+.eglp .egpaper-sheet {
+  background-color: #F8F0DF;
+}
+
+.eglp .egpaper-highlight {
+  background: #EAD1A7;
+  border-color: #AC8968;
+}
+
+.eglp .egpaper-lens {
+  box-shadow:
+    0 15px 28px #3E362E65,
+    0 0 0 5px #3E362E,
+    0 0 0 8px #AC8968,
+    0 0 0 10px #865D36;
+}
+
+.eglp .egpaper-lens::after {
+  background: linear-gradient(
+    90deg,
+    #3E362E,
+    #93785B,
+    #3E362E
+  );
+  border-color: #AC8968;
+}
+
+.eglp .eglp-feature-icon {
+  background: linear-gradient(
+    135deg,
+    #F7F0E8,
+    #E3CDB7
+  );
+  color: #865D36;
+}
+
+.eglp .egjourney-stage {
+  background:
+    radial-gradient(
+      ellipse at 80% 20%,
+      #93785B65,
+      transparent 65%
+    ),
+    linear-gradient(
+      145deg,
+      #3E362E,
+      #62452E
+    );
+}
+
+.eglp .egjourney-glow {
+  background: #AC896840;
+}
+
+.eglp .egjourney-status,
+.eglp .egjourney-example-label,
+.eglp .egjourney-security span,
+.eglp .egjourney-match-note,
+.eglp .egjourney-connection {
+  color: #F1D6AF;
+}
+
+.eglp .egjourney-phone {
+  background: linear-gradient(
+    155deg,
+    #865D36,
+    #3E362E
+  );
+  border-color: #AC8968;
+}
+
+.eglp .egjourney-message small,
+.eglp .egjourney-message span,
+.eglp .egjourney-message > svg {
+  color: #F5DFC5;
+}
+
+.eglp .eglp-audience-card {
+  --reveal-color: #865D36;
+}
+
+.eglp > .eglp-footer {
+  background: #3E362E;
+  color: #F5EFE8;
+}
+
+.eglp .eglp-footer a {
+  color: #F5EFE8;
+}
+
+.eglp .eglp-footer a:hover {
+  color: #E3CDB7;
+}
+
+.eglp a:focus-visible,
+.eglp button:focus-visible,
+.eglp summary:focus-visible {
+  outline-color: #AC8968;
+}

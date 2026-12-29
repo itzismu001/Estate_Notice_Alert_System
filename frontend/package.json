@@ -10,6 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
+    "@fontsource/instrument-serif": "6.0.0",
+    "@fontsource/manrope": "6.0.0",
+    "@stylexjs/stylex": "0.19.2",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",

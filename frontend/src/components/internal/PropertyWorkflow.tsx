@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  FilePlus2, FileText, ClipboardCheck,
+  ArrowLeft, Search, FileText, ShieldCheck,
   Save, Send, Plus, X, Upload, Download,
-  Check, RotateCcw, ShieldCheck,
+  Check, RotateCcw,
 } from 'lucide-react'
 
 import { apiRequest, ApiError } from '../../api/client'
@@ -203,8 +203,9 @@ export default function PropertyWorkflow({
     user.role === 'OWNER' || user.role === 'MANAGER'
 
   const [tab, setTab] = useState<Tab>('mine')
+  const [returnTab, setReturnTab] = useState<Tab>('mine')
   const [companies, setCompanies] = useState<Company[]>([])
-  const [rows, setRows] = useState<Draft[]>([])
+  const [rows, setRows] = useState<Draft[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [company, setCompany] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({
@@ -227,6 +228,7 @@ export default function PropertyWorkflow({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [search, setSearch] = useState('')
   const [listVersion, setListVersion] = useState(0)
 
   const editable = !draft || (
@@ -299,9 +301,12 @@ export default function PropertyWorkflow({
       !window.confirm('Discard unsaved property changes?')
     ) return
 
+    if (next === tab) setListVersion(value => value + 1)
+    if (next !== tab) setSearch('')
+    if (next === 'new') setReturnTab(tab)
     setTab(next)
     setDraft(null)
-    setRows([])
+    setRows(null)
     setDocuments([])
     setHistory([])
     setCompany('')
@@ -607,41 +612,38 @@ export default function PropertyWorkflow({
 
   const showDetails = tab === 'new' || draft !== null
 
+  const term = search.trim().toLowerCase()
+  const visibleRows = term ? (rows ?? []).filter(row =>
+    [row.payload.project_name, row.payload.property_code, row.company_name,
+      row.payload.village, row.payload.locality, row.payload.district]
+      .some(value => String(value ?? '').toLowerCase().includes(term))
+  ) : (rows ?? [])
+
   return (
     <section className="eg-panel cw-workflow pw-workflow">
-      <div className="cw-tabs">
-        <button
-          disabled={busy}
-          className={tab === 'new' ? 'selected' : ''}
-          onClick={() => changeTab('new')}
-        >
-          <FilePlus2 size={18} /> New registration
-        </button>
-
-        <button
-          disabled={busy}
-          className={tab === 'mine' ? 'selected' : ''}
-          onClick={() => changeTab('mine')}
-        >
-          <FileText size={18} /> My drafts
-        </button>
-
-        {canManage && (
+      <div className="pw-nav">
+        {showDetails ? (
+          <button type="button" className="cw-link" disabled={busy}
+            onClick={() => changeTab(tab === 'new' ? returnTab : tab)}>
+            <ArrowLeft size={16} aria-hidden="true" /> Back to registrations
+          </button>
+        ) : (
           <>
-            <button
-              disabled={busy}
-              className={tab === 'pending' ? 'selected' : ''}
-              onClick={() => changeTab('pending')}
-            >
-              <ClipboardCheck size={18} /> Pending approvals
-            </button>
-
-            <button
-              disabled={busy}
-              className={tab === 'approved' ? 'selected' : ''}
-              onClick={() => changeTab('approved')}
-            >
-              <ShieldCheck size={18} /> Approved registrations
+            <div className="pw-views" role="group" aria-label="Registration list">
+              <button disabled={busy} aria-pressed={tab === 'mine'}
+                onClick={() => changeTab('mine')}>My registrations</button>
+              {canManage && (
+                <>
+                  <button disabled={busy} aria-pressed={tab === 'pending'}
+                    onClick={() => changeTab('pending')}>Pending approval</button>
+                  <button disabled={busy} aria-pressed={tab === 'approved'}
+                    onClick={() => changeTab('approved')}>Approved</button>
+                </>
+              )}
+            </div>
+            <button className="eg-primary-action" disabled={busy}
+              onClick={() => changeTab('new')}>
+              <Plus size={17} aria-hidden="true" /> Register property
             </button>
           </>
         )}
@@ -655,24 +657,35 @@ export default function PropertyWorkflow({
         <div className="cw-success" role="status">{message}</div>
       )}
 
-      {tab !== 'new' && (
+      {!showDetails && (
         <div className="cw-body">
-          <div className="cw-heading">
-            <h2>Property registrations</h2>
-            <button
-              className="cw-link"
-              disabled={busy}
-              onClick={() => setListVersion(value => value + 1)}
-            >
-              Refresh
-            </button>
+          <div className="pw-tools">
+            <label className="pw-search">
+              <Search size={17} aria-hidden="true" />
+              <input type="search" aria-label="Search by property, code, company or location"
+                placeholder="Property, code, company or location"
+                value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+            <span role="status">
+              {rows ? `${visibleRows.length} ${visibleRows.length === 1 ? "registration" : "registrations"}` : null}
+            </span>
           </div>
 
-          {rows.length === 0 ? (
-            <div className="eg-empty">No registrations found.</div>
+          {rows === null ? (
+            <div role="status">{error ? "Registration list unavailable." : "Loading registrations…" }</div>
+          ) : visibleRows.length === 0 ? (
+            <div className="eg-empty">
+              {term ? (
+                <>No matching registrations.{' '}
+                  <button className="cw-link" onClick={() => setSearch('')}>Clear search</button>
+                </>
+              ) : tab === 'pending' ? 'No registrations awaiting approval.'
+                : tab === 'approved' ? 'No approved registrations yet.'
+                  : 'You have no property registrations yet.'}
+            </div>
           ) : (
             <div className="eg-table-scroll">
-              <table className="eg-table">
+              <table className="eg-table" aria-label="Property registrations">
                 <thead>
                   <tr>
                     <th>Property</th>
@@ -683,22 +696,26 @@ export default function PropertyWorkflow({
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map(row => (
+                  {visibleRows.map(row => (
                     <tr key={row.id}>
                       <td>
-                        {String(row.payload.project_name || 'Untitled draft')}
+                        <strong>{String(row.payload.project_name || row.payload.property_code || `Registration #${row.id}`)}</strong>
+                        <small>{[row.payload.project_name && row.payload.property_code,
+                          row.payload.village || row.payload.locality, row.payload.district]
+                          .filter(Boolean).join(' · ')}</small>
                       </td>
                       <td>{row.company_name}</td>
                       <td>{row.created_by_username}</td>
                       <td>
-                        <span className={`cw-status ${row.status}`}>
-                          {row.status}
+                        <span className={`cw-status ${row.status.replaceAll('_', ' ')}`}>
+                          {row.status.replaceAll('_', ' ')}
                         </span>
                       </td>
                       <td>
                         <button
                           className="cw-link"
                           disabled={busy}
+                          aria-label={`Open registration ${row.id} for ${row.company_name}`}
                           onClick={() => void openDraft(row.id)}
                         >
                           Open
@@ -716,7 +733,7 @@ export default function PropertyWorkflow({
       {showDetails && (
         <div className="cw-body">
           <div className="cw-heading">
-            <h2>{draft ? 'Registration details' : 'Register property'}</h2>
+            <h2>{draft ? String(draft.payload.project_name || draft.payload.property_code || 'Registration details') : 'Register property'}</h2>
 
             {draft && (
               <span className={`cw-status ${draft.status}`}>
@@ -888,7 +905,7 @@ export default function PropertyWorkflow({
           {editable && (
             <div className="cw-actions">
               <button
-                className="eg-primary-action"
+                className="eg-primary-action pw-save"
                 disabled={busy || !company}
                 onClick={() => void save()}
               >

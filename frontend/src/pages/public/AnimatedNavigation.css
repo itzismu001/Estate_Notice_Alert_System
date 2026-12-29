@@ -1,0 +1,160 @@
+.eglp .eglp-animated-nav {
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.eglp-animated-nav li:nth-child(1) {
+  --i: #9333ea;
+  --j: #a21caf;
+}
+
+.eglp-animated-nav li:nth-child(2) {
+  --i: #0575bc;
+  --j: #254ed0;
+}
+
+.eglp-animated-nav li:nth-child(3) {
+  --i: #c2410c;
+  --j: #be343d;
+}
+
+.eglp-animated-nav li:nth-child(4) {
+  --i: #047857;
+  --j: #0e7490;
+}
+
+.eglp-animated-nav li:nth-child(5) {
+  --i: #be185d;
+  --j: #a21caf;
+}
+
+.eglp .eglp-animated-nav li {
+  position: relative;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.eglp .eglp-animated-nav li a {
+  position: relative;
+  isolation: isolate;
+  width: 50px;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15);
+  color: #e4eaff;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    width 0.45s cubic-bezier(.22, 1, .36, 1),
+    background 0.35s,
+    box-shadow 0.35s;
+}
+
+.eglp .eglp-animated-nav li a::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50px;
+  background: linear-gradient(
+    45deg,
+    var(--i),
+    var(--j)
+  );
+  opacity: 0;
+  transition: opacity 0.4s;
+  z-index: -1;
+}
+
+.eglp .eglp-animated-nav li a::after {
+  content: "";
+  position: absolute;
+  inset: 5px 0 -5px;
+  border-radius: 50px;
+  background: linear-gradient(
+    45deg,
+    var(--i),
+    var(--j)
+  );
+  filter: blur(16px);
+  opacity: 0;
+  z-index: -2;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+.eglp .eglp-animated-nav li a:is(:hover, :focus-visible) {
+  width: 158px;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.eglp .eglp-animated-nav li a:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+.eglp .eglp-animated-nav li a:is(:hover, :focus-visible)::after {
+  opacity: 0.55;
+}
+
+.eglp .eglp-nav-icon {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: #e4eaff;
+  transition: transform 0.3s, opacity 0.3s;
+  transition-delay: 0.12s;
+}
+
+.eglp .eglp-animated-nav li a:is(:hover, :focus-visible)
+.eglp-nav-icon {
+  transform: scale(0) rotate(-15deg);
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+.eglp .eglp-nav-title {
+  position: absolute;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  transform: scale(0.5);
+  opacity: 0;
+  transition: transform 0.3s, opacity 0.3s;
+  pointer-events: none;
+}
+
+.eglp .eglp-animated-nav li a:is(:hover, :focus-visible)
+.eglp-nav-title {
+  transform: scale(1);
+  opacity: 1;
+  transition-delay: 0.15s;
+}
+
+@media (max-width: 1024px) {
+  .eglp .eglp-animated-nav {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eglp .eglp-animated-nav *,
+  .eglp .eglp-animated-nav *::before,
+  .eglp .eglp-animated-nav *::after {
+    transition: none !important;
+  }
+}

@@ -1,0 +1,195 @@
+/* EstateGuard cinematic stacking sections */
+
+.eglp {
+  overflow: visible !important;
+  overflow-x: clip !important;
+  isolation: isolate;
+  position: relative;
+  background: #0b1020;
+}
+
+.eglp > .eglp-masthead,
+.eglp > #features,
+.eglp > #how-it-works,
+.eglp > #solutions {
+  position: sticky;
+  top: var(--stack-top, 0px);
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.eglp > .eglp-masthead {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.eglp > .eglp-masthead main {
+  flex: 1;
+  display: grid;
+  align-items: center;
+}
+
+.eglp > #features,
+.eglp > #how-it-works,
+.eglp > #solutions {
+  display: flex;
+  align-items: center;
+  padding: 65px 0;
+  border-radius: 40px 40px 0 0;
+  box-shadow: 0 -25px 70px #00000030;
+}
+
+/* Slide 2 — Features */
+
+.eglp > #features {
+  z-index: 2;
+  background:
+    radial-gradient(
+      ellipse at 15% 10%,
+      #dcd4ff,
+      transparent 55%
+    ),
+    linear-gradient(
+      140deg,
+      #faf9ff,
+      #e5edff
+    );
+}
+
+/* Slide 3 — Interactive workflow */
+
+.eglp > #how-it-works {
+  z-index: 3;
+  background:
+    radial-gradient(
+      ellipse at 80% 20%,
+      #51477d,
+      transparent 65%
+    ),
+    linear-gradient(
+      145deg,
+      #10172c,
+      #24294c
+    );
+}
+
+.eglp > #how-it-works .eglp-section-heading h2 {
+  color: #ffffff;
+}
+
+.eglp > #how-it-works .eglp-section-heading p {
+  color: #ced5ee;
+}
+
+/* Slide 4 — Audience */
+
+.eglp > #solutions {
+  z-index: 4;
+  background:
+    radial-gradient(
+      ellipse at 20% 15%,
+      #494477,
+      transparent 65%
+    ),
+    linear-gradient(
+      135deg,
+      #192543,
+      #0b1020
+    );
+}
+
+.eglp > #solutions .eglp-solutions-panel {
+  background: #ffffff09;
+  border: 1px solid #ffffff25;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  box-shadow: 0 25px 70px #00000025;
+}
+
+/* Slide 5 — FAQ */
+
+.eglp > #faq {
+  position: relative;
+  z-index: 5;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(145deg, #ffffff, #f0efff);
+  border-radius: 40px 40px 0 0;
+  box-shadow: 0 -25px 70px #00000025;
+}
+
+/* Final CTA and footer */
+
+.eglp > .eglp-cta {
+  position: relative;
+  z-index: 6;
+  margin-bottom: 0;
+  width: 100%;
+  max-width: none;
+  border-radius: 0;
+}
+
+.eglp > .eglp-footer {
+  position: relative;
+  z-index: 7;
+  background: #0b1020;
+}
+
+/* Laptop optimization */
+
+@media (min-width: 769px) and (max-height: 850px) {
+  .eglp .eglp-hero {
+    padding-top: 35px;
+    padding-bottom: 45px;
+  }
+
+  .eglp > #features,
+  .eglp > #how-it-works,
+  .eglp > #solutions {
+    padding: 45px 0;
+  }
+
+  .eglp .eglp-section-heading {
+    margin-bottom: 30px;
+  }
+
+  .eglp .eglp-feature-card {
+    padding: 24px;
+  }
+}
+
+/* Mobile scrolling */
+
+@media (max-width: 768px) {
+  .eglp > .eglp-masthead,
+  .eglp > #features,
+  .eglp > #how-it-works,
+  .eglp > #solutions,
+  .eglp > #faq {
+    position: relative;
+    top: auto;
+    min-height: auto;
+  }
+
+  .eglp > #features,
+  .eglp > #how-it-works,
+  .eglp > #solutions,
+  .eglp > #faq {
+    border-radius: 24px 24px 0 0;
+    padding: 55px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eglp > .eglp-masthead,
+  .eglp > #features,
+  .eglp > #how-it-works,
+  .eglp > #solutions {
+    position: relative;
+    top: auto;
+  }
+}

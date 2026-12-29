@@ -1,0 +1,105 @@
+/* EstateGuard soft gold v1 | Load after the existing authentication styles. */
+.estate-login .estate-login-card:is(.estate-login-card, .estate-register-card) {
+  --eg-gold: #f8ce91;
+  --eg-ivory: #fff9ef;
+  --eg-well: #291d16;
+  --eg-recess: inset 5px 6px 11px #0c0705aa,
+               inset -4px -4px 8px #ffdaa41c,
+               0 1px 1px #ffdbab1a;
+  background: linear-gradient(140deg, #38281ef5, #281b14fa 75%);
+  border: 1px solid #f8ce9138;
+  box-shadow: 16px 20px 44px #0e080762, -5px -6px 24px #ffdaab0a,
+              inset 1px 1px 1px #fff0cc16;
+  color: var(--eg-ivory);
+  font-family: 'LoginSans', 'DM Sans', system-ui, sans-serif;
+}
+.estate-login .estate-login-card .estate-login-heading h1 {
+  font-family: 'LoginLora', Lora, Georgia, serif;
+  color: var(--eg-ivory);
+  font-weight: 400;
+}
+.estate-login .estate-login-card .estate-logo-lockup {
+  filter: grayscale(1) sepia(.65) saturate(1.6) brightness(1.05);
+}
+.estate-login .estate-login-card .estate-login-form label {
+  color: #f8ecdc;
+  padding-inline-start: 4px;
+}
+.estate-login .estate-login-card .estate-login-form .estate-field {
+  border-radius: 16px;
+  border: 1px solid #eec69620;
+  background: var(--eg-well);
+  box-shadow: var(--eg-recess);
+  color: var(--eg-gold);
+  min-width: 0;
+  transition: box-shadow .2s ease, border-color .2s ease;
+}
+.estate-login .estate-login-card .estate-login-form .estate-field:hover {
+  border-color: #f8ce9166;
+}
+.estate-login .estate-login-card .estate-login-form .estate-field:focus-within {
+  border-color: var(--eg-gold);
+  box-shadow: inset 3px 4px 7px #100804a0, inset -3px -3px 6px #ffdaa418,
+              0 0 0 3px #f8ce9129;
+}
+.estate-login .estate-login-card .estate-login-form .estate-field:has(input[aria-invalid="true"]) {
+  border-color: #ffa99a;
+}
+.estate-login .estate-login-card .estate-field input {
+  color: var(--eg-ivory);
+  caret-color: var(--eg-gold);
+  background: transparent;
+  min-width: 0;
+}
+.estate-login .estate-login-card .estate-field input::placeholder {
+  color: #c9b7a6;
+  opacity: 1;
+}
+.estate-login .estate-login-card .estate-field input:-webkit-autofill {
+  -webkit-text-fill-color: var(--eg-ivory) !important;
+  -webkit-box-shadow: inset 0 0 0 1000px var(--eg-well) !important;
+  box-shadow: inset 0 0 0 1000px var(--eg-well) !important;
+  border-radius: 10px;
+}
+.estate-login .estate-login-card .estate-field svg,
+.estate-login .estate-login-card .estate-auth-switch a {
+  color: var(--eg-gold);
+}
+.estate-login .estate-login-card .estate-field .estate-password-toggle:hover svg,
+.estate-login .estate-login-card .estate-auth-switch a:hover {
+  color: var(--eg-ivory);
+}
+.estate-login .estate-login-card .estate-login-heading p,
+.estate-login .estate-login-card .estate-auth-switch {
+  color: #ddcdbd;
+}
+.estate-login .estate-login-card .estate-login-form .estate-submit:not(.estate-submit-success) {
+  color: var(--eg-gold);
+  background: linear-gradient(145deg, #453125, #322219);
+  border: 1px solid #efc78f38;
+  border-radius: 16px;
+  box-shadow: 7px 8px 15px #100906a6, -5px -5px 14px #ffc38316,
+              inset 1px 1px 1px #fff1d31f;
+  font-weight: 600;
+  transition: color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.estate-login .estate-login-card .estate-login-form .estate-submit:not(.estate-submit-success):enabled:hover {
+  color: #ffe6bc;
+  transform: translateY(-1px);
+  border-color: #f8ce917d;
+}
+.estate-login .estate-login-card .estate-login-form .estate-submit:not(.estate-submit-success):enabled:active {
+  transform: translateY(1px);
+  box-shadow: var(--eg-recess);
+  background: var(--eg-well);
+}
+.estate-login .estate-login-card :is(button, a):focus-visible {
+  outline: 2px solid var(--eg-gold);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .estate-login .estate-login-card .estate-login-form :is(.estate-field, .estate-submit) {
+    transition: none !important;
+    transform: none !important;
+  }
+}

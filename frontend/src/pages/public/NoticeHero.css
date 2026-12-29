@@ -1,0 +1,216 @@
+/* Hallmark: custom / atmospheric / hero component; photo-led EstateGuard. */
+/* Critique: keep the interface quiet; let the notice and parcel photo carry the scene. */
+/* Waiver 38ii/38iii: the approved three-line editorial headline uses a distinct final phrase. */
+:root {
+  --ei-graphite: #20252b;
+  --ei-dark: #101418;
+  --ei-steel: #3d5868;
+  --ei-ice: #c4e4ef;
+  --ei-porcelain: #f5f7fa;
+  --ei-pearl: #e4e9ed;
+  --ei-ink: #161c21;
+  --ei-slate: #5c6871;
+  --ei-glass: rgb(20 25 29 / 68%);
+  --ei-line: rgb(228 233 237 / 28%);
+  --ei-shade: rgb(16 20 24 / 82%);
+  --ei-shade-mid: rgb(16 20 24 / 48%);
+  --ei-clear: rgb(16 20 24 / 0%);
+  --ei-serif: 'Instrument Serif', Georgia, serif;
+  --ei-sans: Manrope, system-ui, sans-serif;
+  --ei-content: 1440px;
+  --ei-space: clamp(22px, 6.2vw, 104px);
+}
+.eglp .eglp-masthead.eg-graphite {
+  --color-accent: var(--ei-ice);
+  --font-family-body: var(--ei-sans);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(610px, 84svh, 900px);
+  height: auto;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  padding: 20px var(--ei-space) 24px;
+  background: var(--ei-graphite);
+  color: var(--ei-porcelain);
+  color-scheme: dark;
+  font-family: var(--ei-sans);
+  overflow: clip;
+}
+.eglp .eg-graphite::before,
+.eglp .eg-graphite::after { content: none; }
+.eglp .eg-graphite .ei-image {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: clip;
+}
+.eglp .eg-graphite .ei-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 57%;
+  animation: ei-camera 24s ease-in-out infinite alternate;
+}
+.eglp .eg-graphite .ei-image img.ei-paused { animation-play-state: paused; }
+.eglp .eg-graphite .ei-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ei-shade) 0%, var(--ei-shade-mid) 33%, var(--ei-clear) 68%),
+              linear-gradient(180deg, var(--ei-shade-mid), var(--ei-clear) 34%);
+}
+.eglp .eg-graphite .ei-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+  max-width: var(--ei-content);
+  margin: 0 auto;
+  padding: 12px 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--ei-line);
+  border-radius: 12px;
+  background: var(--ei-glass);
+  backdrop-filter: blur(14px);
+}
+.eglp .eg-graphite a {
+  color: var(--ei-porcelain);
+  text-decoration: none;
+}
+.eglp .eg-graphite .ei-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  font: 600 clamp(18px, 2vw, 26px)/1.15 var(--ei-sans);
+  letter-spacing: -.045em;
+}
+.eglp .eg-graphite .ei-brand svg { width: 32px; height: 40px; flex: none; }
+.eglp .eg-graphite .ei-nav-links { display: flex; gap: clamp(20px, 3.6vw, 56px); align-items: center; }
+.eglp .eg-graphite .ei-nav-links a { font: 400 15px/1.5 var(--ei-sans); }
+.eglp .eg-graphite .ei-main {
+  display: block;
+  width: 100%;
+  max-width: var(--ei-content);
+  min-width: 0;
+  flex: 1;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: clamp(60px, 8svh, 120px) 0 32px;
+  background: none;
+}
+.eglp .eg-graphite .ei-main h1 {
+  max-width: 10em;
+  min-width: 0;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  font: 400 clamp(58px, 6.05vw, 102px)/.96 var(--ei-serif);
+  letter-spacing: -.025em;
+  color: var(--ei-porcelain);
+  margin: 0 0 28px;
+}
+.eglp .eg-graphite .ei-main h1 .ei-headline-close {
+  font-style: italic;
+  color: var(--ei-ice);
+}
+.eglp .eg-graphite .ei-main p {
+  max-width: 34ch;
+  margin: 0 0 28px;
+  color: var(--ei-pearl);
+  font: 400 clamp(16px, 1.36vw, 20px)/1.65 var(--ei-sans);
+}
+.eglp .eg-graphite .ei-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+}
+.eglp .eg-graphite .ei-actions > a:not(.ei-open) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 400 15px/1.4 var(--ei-sans);
+}
+.eglp .eg-graphite .ei-open,
+.eglp .eg-graphite .ei-sign-in,
+.eglp .eg-graphite .ei-motion {
+  font: 600 15px/1.35 var(--ei-sans);
+  border: 1px solid var(--ei-line);
+  border-radius: 9px;
+  box-shadow: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.eglp .eg-graphite .ei-open {
+  min-height: 54px;
+  padding: 0 20px;
+  background: var(--ei-ice);
+  color: var(--ei-ink);
+}
+.eglp .eg-graphite .ei-sign-in {
+  justify-self: end;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--ei-porcelain);
+  color: var(--ei-ink);
+}
+.eglp .eg-graphite .ei-open:hover,
+.eglp .eg-graphite .ei-sign-in:hover { background: var(--ei-pearl); color: var(--ei-ink); }
+.eglp .eg-graphite .ei-nav-links a:hover,
+.eglp .eg-graphite .ei-actions > a:not(.ei-open):hover { color: var(--ei-ice); }
+.eglp .eg-graphite .ei-controls {
+  display: flex;
+  justify-content: end;
+  width: 100%;
+  max-width: var(--ei-content);
+  margin: 0 auto;
+}
+.eglp .eg-graphite .ei-motion {
+  width: 44px;
+  min-height: 44px;
+  background: var(--ei-glass);
+  color: var(--ei-porcelain);
+}
+.eglp .eg-graphite .ei-motion:hover { background: var(--ei-graphite); }
+.eglp .eg-graphite :is(a, button):focus-visible {
+  outline: 3px solid var(--ei-ice);
+  outline-offset: 4px;
+}
+.eglp .eg-graphite :is(.ei-open, .ei-sign-in):active { background: var(--ei-ice); }
+.eglp .eg-graphite :is(.ei-motion):active { background: var(--ei-steel); }
+.eglp .eg-graphite :is(button:disabled, [aria-disabled="true"]) { opacity: .6; cursor: not-allowed; }
+@keyframes ei-camera {
+  from { transform: scale(1); }
+  to { transform: scale(1.075) translate(-1%, -.55%); }
+}
+@media (max-width: 760px) {
+  .eglp .eglp-masthead.eg-graphite { min-height: 100svh; padding: 16px 20px 20px; }
+  .eglp .eg-graphite .ei-nav { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 12px; }
+  .eglp .eg-graphite .ei-nav-links { display: none; }
+  .eglp .eg-graphite .ei-image img { object-position: 69% center; }
+  .eglp .eg-graphite .ei-image::after {
+    background: linear-gradient(180deg, var(--ei-shade-mid) 0%, var(--ei-clear) 23%, var(--ei-shade) 62%, var(--ei-dark) 100%);
+  }
+  .eglp .eg-graphite .ei-main { flex: 1; display: flex; flex-direction: column; justify-content: end; padding: 31svh 0 20px; }
+  .eglp .eg-graphite .ei-main h1 { font-size: clamp(50px, 12vw, 76px); margin-bottom: 16px; }
+  .eglp .eg-graphite .ei-main p { margin-bottom: 20px; }
+  .eglp .eg-graphite .ei-actions { gap: 12px 20px; }
+  .eglp .eg-graphite .ei-open { min-height: 48px; }
+}
+@media (max-width: 360px) {
+  .eglp .eg-graphite .ei-brand { font-size: 17px; gap: 8px; }
+  .eglp .eg-graphite .ei-brand svg { width: 25px; }
+  .eglp .eg-graphite .ei-sign-in { padding: 0 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eglp .eg-graphite .ei-image img { animation: none; transform: none; }
+  .eglp .eg-graphite .ei-motion { display: none; }
+  .eglp .eg-graphite :is(a, button) { transition: none; }
+}

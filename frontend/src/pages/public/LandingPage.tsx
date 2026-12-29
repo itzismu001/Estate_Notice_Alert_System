@@ -1,4 +1,7 @@
-import { useState } from 'react'
+import NoticeHero from './NoticeHero'
+import './SlidingNavigation.css'
+import './AnimatedNavigation.css'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -7,16 +10,11 @@ import {
   ScanText,
   MapPin,
   Bell,
-  CheckCircle2,
   Building2,
-  Search,
-  Menu,
-  X,
   ChevronDown,
 } from 'lucide-react'
 
 import logo from '../../assets/estateguard-logo.png'
-import NewspaperLens from './NewspaperLens'
 
 const features = [
   {
@@ -84,113 +82,83 @@ const navigation = [
 import MonitoringJourney from './MonitoringJourney'
 import './LandingPage.css'
 import './LandingPalette.css'
+import './StackedSections.css'
+import './LandingTypography.css'
+import './ImageReveal.css'
+import './LuxuryTheme.css'
+import './GraphiteLandingColors.css'
+import audiencePhoto from '../../assets/estate-audience.webp'
 
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
 
+  useEffect(() => {
+    const sections = document.querySelectorAll<HTMLElement>(
+      '.eglp > .eglp-masthead, ' +
+      '.eglp > #features, ' +
+      '.eglp > #how-it-works, ' +
+      '.eglp > #solutions'
+    )
+
+    const updateSections = () => {
+      sections.forEach(section => {
+        const offset = Math.min(
+          0,
+          window.innerHeight - section.offsetHeight
+        )
+
+        section.style.setProperty(
+          '--stack-top',
+          offset + 'px'
+        )
+      })
+    }
+
+    const observer = new ResizeObserver(updateSections)
+
+    sections.forEach(section => observer.observe(section))
+
+    window.addEventListener('resize', updateSections)
+
+    updateSections()
+
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateSections)
+      sections.forEach(section =>
+        section.style.removeProperty('--stack-top')
+      )
+    }
+  }, [])
+
+
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+
+    const media = window.matchMedia('(min-width: 1025px)')
+
+    const closeOnResize = () => {
+      if (media.matches) setMenuOpen(false)
+    }
+
+    document.addEventListener('keydown', closeOnEscape)
+    media.addEventListener('change', closeOnResize)
+
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      media.removeEventListener('change', closeOnResize)
+    }
+  }, [menuOpen])
+
+
   return (
     <div className="eglp" id="top">
 
-      <div className="eglp-masthead">
-
-        <header className="eglp-header">
-          <nav className="eglp-nav" aria-label="Main navigation">
-
-            <a href="#top" aria-label="EstateGuard home">
-              <img src={logo} alt="EstateGuard" />
-            </a>
-
-            <div className="eglp-nav-links">
-              {navigation.map(([label, href]) => (
-                <a key={href} href={href}>{label}</a>
-              ))}
-            </div>
-
-            <Link to="/login" className="eglp-button eglp-nav-login">
-              Sign in <ArrowRight size={17} />
-            </Link>
-
-            <button
-              type="button"
-              className="eglp-menu-button"
-              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen(!menuOpen)}
-            >
-              {menuOpen ? <X /> : <Menu />}
-            </button>
-
-          </nav>
-
-          {menuOpen && (
-            <div className="eglp-mobile-nav">
-              {navigation.map(([label, href]) => (
-                <a
-                  key={href}
-                  href={href}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  {label}
-                </a>
-              ))}
-
-              <Link to="/login" className="eglp-button">
-                Sign in
-              </Link>
-            </div>
-          )}
-
-        </header>
-
-        <main>
-          <section className="eglp-container eglp-hero">
-
-            <div className="eglp-hero-content">
-
-              <div className="eglp-eyebrow">
-                <ShieldCheck size={17} />
-                Intelligent property protection
-              </div>
-
-              <h1>
-                Protect what
-                <br />
-                <span>you have built.</span>
-              </h1>
-
-              <p>
-                Discover potentially relevant property notices, examine
-                original evidence and manage your property portfolio
-                with greater confidence.
-              </p>
-
-              <div className="eglp-actions">
-                <Link to="/login" className="eglp-button">
-                  Sign in <ArrowRight size={19} />
-                </Link>
-
-                <a href="#how-it-works" className="eglp-button-secondary">
-                  Explore platform
-                </a>
-              </div>
-
-              <div className="eglp-hero-benefits">
-                <span>
-                  <CheckCircle2 size={17} /> Evidence-based review
-                </span>
-                <span>
-                  <CheckCircle2 size={17} /> Secure workspace
-                </span>
-              </div>
-
-            </div>
-
-            <NewspaperLens />
-
-          </section>
-        </main>
-
-      </div>
+      <NoticeHero />
 
       <section id="features" className="eglp-features eglp-section">
 
@@ -260,24 +228,31 @@ export default function LandingPage() {
 
             {[
               {
-                icon: Building2,
+                position: 'left',
                 title: 'Real estate developers',
                 text: 'Monitor land and development portfolios.',
               },
               {
-                icon: MapPin,
+                position: 'center',
                 title: 'Property owners',
                 text: 'Identify potentially relevant public notices.',
               },
               {
-                icon: Search,
+                position: 'right',
                 title: 'Legal and compliance teams',
                 text: 'Inspect notice evidence and review decisions.',
               },
-            ].map(({ icon: Icon, title, text }) => (
+            ].map(({ position, title, text }) => (
               <article key={title} className="eglp-audience-card">
 
-                <Icon size={26} />
+                <img
+                    src={audiencePhoto}
+                    alt=""
+                    className="eglp-reveal-image"
+                    loading="lazy"
+                    decoding="async"
+                    style={{ objectPosition: position }}
+                  />
 
                 <div>
                   <h3>{title}</h3>

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  UserPlus, Search, Save, RefreshCw,
+  ArrowLeft, UserPlus, Search, Save, RefreshCw,
   Mail, MessageCircle, ShieldCheck,
   ChevronLeft, ChevronRight,
 } from 'lucide-react'
@@ -98,6 +98,11 @@ const actionLabels: Record<ConsentAction, string> = {
   VERIFICATION_REVOKED: 'Revoke verification',
 }
 
+function statusLabel(status: string) {
+  const label = status.replace(/_/g, ' ').toLowerCase()
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
 function contactForm(record: Contact): ContactForm {
   return {
     company: String(record.company),
@@ -161,7 +166,7 @@ export default function ContactManagement({
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState<ContactForm>(blankForm)
 
-  const [consents, setConsents] = useState<Consent[]>([])
+  const [consents, setConsents] = useState<Consent[] | null>(null)
   const [history, setHistory] = useState<Page<History> | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
 
@@ -173,6 +178,28 @@ export default function ContactManagement({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+
+  const actionRef = useRef<HTMLDivElement>(null)
+  const errorRef = useRef<HTMLDivElement>(null)
+  const detailHeadingRef = useRef<HTMLHeadingElement>(null)
+  const listHeadingRef = useRef<HTMLDivElement>(null)
+  const returnFocus = useRef(false)
+
+  useEffect(() => {
+    if (action) actionRef.current?.focus()
+  }, [action])
+
+  useEffect(() => {
+    if (error) errorRef.current?.focus()
+  }, [error])
+
+  useEffect(() => {
+    if (editing) detailHeadingRef.current?.focus()
+    else if (returnFocus.current) {
+      listHeadingRef.current?.focus()
+      returnFocus.current = false
+    }
+  }, [editing])
 
   const dirty = JSON.stringify(form) !== JSON.stringify(
     selected ? contactForm(selected) : blankForm
@@ -236,7 +263,9 @@ export default function ContactManagement({
   }
 
   function discardAllowed() {
-    return !dirty || window.confirm('Discard unsaved contact changes?')
+    if (dirty && !window.confirm('Discard unsaved contact changes?')) return false
+    return !(action && (reason.trim() || evidence.trim() || confirmed))
+      || window.confirm('Discard the unfinished consent action?')
   }
 
   function resetAction() {
@@ -252,12 +281,26 @@ export default function ContactManagement({
     setSelected(null)
     setForm({ ...blankForm })
     setEditing(true)
-    setConsents([])
+    setConsents(null)
     setHistory(null)
     setHistoryPage(1)
     setError('')
     setMessage('')
     resetAction()
+  }
+
+  function closeContact() {
+    if (busy || !discardAllowed()) return
+    returnFocus.current = true
+    setEditing(false)
+    setSelected(null)
+    setForm({ ...blankForm })
+    setConsents(null)
+    setHistory(null)
+    setHistoryPage(1)
+    resetAction()
+    setError('')
+    setMessage('')
   }
 
   async function readHistory(id: number, nextPage = 1) {
@@ -270,7 +313,7 @@ export default function ContactManagement({
   }
 
   async function loadConsent(id: number) {
-    setConsents([])
+    setConsents(null)
     setHistory(null)
 
     if (!canManage) return
@@ -504,151 +547,191 @@ export default function ContactManagement({
 
   return (
     <section className="eg-panel ct-management">
-      <div className="cw-body">
-        <div className="cw-heading">
-          <h2>Company contacts</h2>
+      {editing && (
+        <div className="ct-back">
+          <button type="button" className="cw-link" disabled={busy} onClick={closeContact}>
+            <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
+            Back to contacts
+          </button>
+        </div>
+      )}
 
-          {canManage && (
-            <button
-              className="eg-primary-action"
-              disabled={busy}
-              onClick={newContact}
-            >
-              <UserPlus size={18} /> Add contact
-            </button>
+      {(error || message) && (
+        <div className="ct-feedback">
+          {error && (
+            <div className="eg-error" role="alert" ref={errorRef} tabIndex={-1}>{error}</div>
+          )}
+          {message && (
+            <div className="cw-success" role="status">{message}</div>
           )}
         </div>
+      )}
 
-        <div className="ct-filters">
-          <form onSubmit={event => {
-            event.preventDefault()
-            setPage(1)
-            setSearch(searchInput.trim())
-          }}>
-            <input
-              aria-label="Search contacts"
-              placeholder="Search name, company, email or phone"
-              value={searchInput}
-              onChange={event => setSearchInput(event.target.value)}
-            />
+      {!editing && (
+        <div className="cw-body">
+          <div className="cw-heading ct-toolbar">
+            <div ref={listHeadingRef} tabIndex={-1} className="ct-count">
+              {records ? `${records.count} ${records.count === 1 ? 'contact' : 'contacts'}` : 'Contact directory'}
+            </div>
 
-            <button className="eg-primary-action" type="submit">
-              <Search size={17} /> Search
-            </button>
-          </form>
+            {canManage && (
+              <button
+                className="eg-primary-action"
+                disabled={busy}
+                onClick={newContact}
+              >
+                <UserPlus size={16} strokeWidth={1.5} aria-hidden="true" /> Add contact
+              </button>
+            )}
+          </div>
 
-          <select
-            aria-label="Filter by company"
-            value={companyFilter}
-            onChange={event => {
-              setCompanyFilter(event.target.value)
+          <div className="ct-filters">
+            <form onSubmit={event => {
+              event.preventDefault()
               setPage(1)
-            }}
-          >
-            <option value="">All companies</option>
+              setSearch(searchInput.trim())
+            }}>
+              <input
+                type="search"
+                aria-label="Search contacts by name, company, email or phone"
+                placeholder="Name, company, email or phone"
+                value={searchInput}
+                onChange={event => setSearchInput(event.target.value)}
+              />
 
-            {companies.map(company => (
-              <option key={company.id} value={company.id}>
-                {company.name}
-              </option>
-            ))}
-          </select>
-        </div>
+              <button className="ct-secondary" type="submit">
+                <Search size={16} strokeWidth={1.5} aria-hidden="true" /> Search
+              </button>
+            </form>
 
-        {error && (
-          <div className="eg-error" role="alert">{error}</div>
-        )}
+            <select
+              aria-label="Filter by company"
+              value={companyFilter}
+              onChange={event => {
+                setCompanyFilter(event.target.value)
+                setPage(1)
+              }}
+            >
+              <option value="">All companies</option>
 
-        {message && (
-          <div className="cw-success" role="status">{message}</div>
-        )}
+              {companies.map(company => (
+                <option key={company.id} value={company.id}>
+                  {company.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        {!records ? (
-          <p className="ct-help">Loading contacts…</p>
-        ) : (
-          <>
-            <div className="eg-table-scroll">
-              <table className="eg-table">
-                <thead>
-                  <tr>
-                    <th>Name / Designation</th>
-                    <th>Company</th>
-                    <th>Contact details</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {records.results.map(record => (
-                    <tr key={record.id}>
-                      <td>
-                        <strong>{record.name}</strong>
-                        <small className="ct-muted">
-                          {record.designation || '—'}
-                        </small>
-                      </td>
-                      <td>
-                        {companies.find(
-                          item => item.id === record.company
-                        )?.name ?? `Company #${record.company}`}
-                      </td>
-                      <td>
-                        {record.email || '—'}
-                        <small className="ct-muted">
-                          {record.phone_number || '—'}
-                        </small>
-                      </td>
-                      <td>
-                        <span className={`cw-status ${
-                          record.is_active ? 'APPROVED' : 'REJECTED'
-                        }`}>
-                          {record.is_active ? 'ACTIVE' : 'INACTIVE'}
-                        </span>
-                      </td>
-                      <td>
-                        <button
-                          className="cw-link"
-                          disabled={busy}
-                          onClick={() => void openContact(record.id)}
-                        >
-                          {canManage ? 'Manage' : 'View'}
-                        </button>
-                      </td>
+          {!records ? (
+            <p className="ct-help" role="status">
+              {error ? 'Contacts could not be loaded' : 'Loading contacts…'}
+            </p>
+          ) : (
+            <>
+              <div className="eg-table-scroll">
+                <table className="eg-table" aria-label="Company contacts">
+                  <thead>
+                    <tr>
+                      <th>Contact</th>
+                      <th>Company</th>
+                      <th>Destinations</th>
+                      <th>Status</th>
+                      <th>Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {records.results.map(record => (
+                      <tr key={record.id}>
+                        <td>
+                          <strong>{record.name}</strong>
+                          <small className="ct-muted">
+                            {record.designation}
+                          </small>
+                        </td>
+                        <td>
+                          {companies.find(
+                            item => item.id === record.company
+                          )?.name ?? `Company #${record.company}`}
+                        </td>
+                        <td>
+                          {record.email || '—'}
+                          <small className="ct-muted">
+                            {record.phone_number || '—'}
+                          </small>
+                        </td>
+                        <td>
+                          <span className="ct-state" data-state={record.is_active ? 'positive' : 'muted'}>
+                            {record.is_active ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td>
+                          <button
+                            className="cw-link"
+                            disabled={busy}
+                            aria-label={`${canManage ? 'Manage' : 'View'} ${record.name}`}
+                            onClick={() => void openContact(record.id)}
+                          >
+                            {canManage ? 'Manage' : 'View'}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
 
-              {records.count === 0 && (
-                <div className="eg-empty">No company contacts found.</div>
-              )}
-            </div>
+                {records.count === 0 && (
+                  <div className="eg-empty">
+                    {search || companyFilter ? 'No contacts match these filters' : 'No company contacts registered'}
+                    {(search || companyFilter) && (
+                      <button type="button" className="cw-link ct-clear" onClick={() => {
+                        setSearchInput('')
+                        setSearch('')
+                        setCompanyFilter('')
+                        setPage(1)
+                      }}>Clear filters</button>
+                    )}
+                  </div>
+                )}
+              </div>
 
-            <div className="eg-pagination">
-              <button
-                disabled={!records.previous}
-                onClick={() => setPage(previous => previous - 1)}
-              >
-                <ChevronLeft size={18} /> Previous
-              </button>
+              <div className="eg-pagination">
+                <button
+                  disabled={!records.previous}
+                  onClick={() => setPage(previous => previous - 1)}
+                >
+                  <ChevronLeft size={16} strokeWidth={1.5} aria-hidden="true" /> Previous
+                </button>
 
-              <span>Page {page}</span>
+                <span>{records.results.length > 0
+                  ? `${(page - 1) * 20 + 1}–${(page - 1) * 20 + records.results.length} of ${records.count}`
+                  : `Page ${page} · ${records.count} contacts`}</span>
 
-              <button
-                disabled={!records.next}
-                onClick={() => setPage(previous => previous + 1)}
-              >
-                Next <ChevronRight size={18} />
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+                <button
+                  disabled={!records.next}
+                  onClick={() => setPage(previous => previous + 1)}
+                >
+                  Next <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {editing && (
         <div className="cw-body">
-          <div className="cw-heading">
-            <h2>{selected ? 'Contact details' : 'Register contact'}</h2>
+          <div className="cw-heading ct-detail-heading">
+            <div>
+              <h2 ref={detailHeadingRef} tabIndex={-1}>{selected ? selected.name : 'Register contact'}</h2>
+              {selected && (
+                <p className="ct-contact-meta">
+                  {selectedCompany?.name ?? `Company #${selected.company}`}
+                  <span className="ct-state" data-state={selected.is_active ? 'positive' : 'muted'}>
+                    {selected.is_active ? 'Active' : 'Inactive'}
+                  </span>
+                </p>
+              )}
+            </div>
 
             {selected && (
               <button
@@ -656,7 +739,7 @@ export default function ContactManagement({
                 disabled={busy}
                 onClick={() => void openContact(selected.id)}
               >
-                <RefreshCw size={16} /> Reload contact
+                <RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" /> Reload contact
               </button>
             )}
           </div>
@@ -704,7 +787,7 @@ export default function ContactManagement({
                 </label>
               ))}
 
-              <label>
+              <label className="ct-notes">
                 <span>Notes</span>
                 <textarea
                   value={form.notes}
@@ -733,7 +816,7 @@ export default function ContactManagement({
                 disabled={busy}
                 onClick={() => void saveContact()}
               >
-                <Save size={17} /> Save contact
+                <Save size={16} strokeWidth={1.5} aria-hidden="true" /> Save contact
               </button>
             </div>
           )}
@@ -753,125 +836,137 @@ export default function ContactManagement({
                   </p>
                 )}
 
-                <div className="ct-grid">
-                  {(['WHATSAPP', 'EMAIL'] as Channel[]).map(channel => {
-                    const consent = consents.find(
-                      record => record.channel === channel
-                    )
+                {consents === null ? (
+                  <p className="ct-help" role="status">
+                    {busy ? 'Loading consent records…' : 'Consent records unavailable. Reload the contact to retry.'}
+                  </p>
+                ) : (
+                  <div className="ct-grid ct-channel-grid">
+                    {(['WHATSAPP', 'EMAIL'] as Channel[]).map(channel => {
+                      const consent = consents.find(
+                        record => record.channel === channel
+                      )
 
-                    const destination = channel === 'WHATSAPP'
-                      ? selected.phone_number
-                      : selected.email
+                      const destination = channel === 'WHATSAPP'
+                        ? selected.phone_number
+                        : selected.email
 
-                    const active =
-                      selected.is_active &&
-                      selectedCompany?.status === 'ACTIVE'
+                      const active =
+                        selected.is_active &&
+                        selectedCompany?.status === 'ACTIVE'
 
-                    const verified = Boolean(
-                      consent?.verified_at &&
-                      consent.destination === destination
-                    )
+                      const verified = Boolean(
+                        consent?.verified_at &&
+                        consent.destination === destination
+                      )
 
-                    const granted =
-                      consent?.status === 'GRANTED' &&
-                      consent.destination === destination
+                      const granted =
+                        consent?.status === 'GRANTED' &&
+                        consent.destination === destination
 
-                    const blocked = busy || dirty
+                      const blocked = busy || dirty
 
-                    return (
-                      <div className="ct-consent-card" key={channel}>
-                        <h3>
-                          {channel === 'WHATSAPP'
-                            ? <MessageCircle size={20} />
-                            : <Mail size={20} />}
-                          {channel === 'WHATSAPP' ? 'WhatsApp' : 'Email'}
-                        </h3>
+                      return (
+                        <div className="ct-consent-card" key={channel}>
+                          <div className="ct-channel-heading">
+                            <h3>
+                              {channel === 'WHATSAPP'
+                                ? <MessageCircle size={16} strokeWidth={1.5} aria-hidden="true" />
+                                : <Mail size={16} strokeWidth={1.5} aria-hidden="true" />}
+                              {channel === 'WHATSAPP' ? 'WhatsApp' : 'Email'}
+                            </h3>
+                            {consent && <small className="ct-revision">Rev. {consent.revision}</small>}
+                          </div>
 
-                        <p>{destination || 'No destination configured'}</p>
+                          <p className="ct-destination">{destination || 'No destination configured'}</p>
 
-                        <span className={`cw-status ${
-                          granted ? 'APPROVED' : 'SUBMITTED'
-                        }`}>
-                          {consent?.status ?? 'NOT RECORDED'}
-                        </span>
+                          <dl className="ct-channel-states">
+                            <div>
+                              <dt>Consent</dt>
+                              <dd className="ct-state" data-state={granted ? 'positive' : 'muted'}>
+                                {consent ? statusLabel(consent.status) : 'Not recorded'}
+                              </dd>
+                            </div>
+                            <div>
+                              <dt>Verification</dt>
+                              <dd className="ct-state" data-state={verified ? 'positive' : 'muted'}>
+                                {verified ? 'Verified' : 'Not verified'}
+                              </dd>
+                            </div>
+                          </dl>
 
-                        <span className={`cw-status ${
-                          verified ? 'APPROVED' : 'SUBMITTED'
-                        }`}>
-                          {verified ? 'VERIFIED' : 'NOT VERIFIED'}
-                        </span>
-
-                        <p className="ct-help">
-                          {active && granted && verified
-                            ? 'Consent and verification recorded. Final delivery eligibility is checked by the backend.'
-                            : 'Delivery requirements are not complete.'}
-                        </p>
-
-                        {consent && (
-                          <small>Consent revision {consent.revision}</small>
-                        )}
-
-                        <div className="ct-consent-actions">
-                          {consent?.status !== 'GRANTED' && (
-                            <button
-                              className="eg-primary-action"
-                              disabled={blocked || !active || !destination}
-                              onClick={() => startAction(
-                                channel, 'GRANTED', consent
-                              )}
-                            >
-                              Record consent
-                            </button>
+                          {consent && consent.destination !== destination && (
+                            <p className="ct-help">Recorded consent belongs to a different destination.</p>
                           )}
 
-                          {consent?.status === 'GRANTED' && !verified && (
-                            <button
-                              className="eg-primary-action"
-                              disabled={blocked || !active || !destination}
-                              onClick={() => startAction(
-                                channel, 'VERIFIED', consent
-                              )}
-                            >
-                              <ShieldCheck size={16} /> Record verification
-                            </button>
-                          )}
+                          <p className="ct-help ct-eligibility">
+                            {active && granted && verified
+                              ? 'Consent and verification recorded. The backend checks final delivery eligibility.'
+                              : 'Delivery requirements are not complete.'}
+                          </p>
 
-                          {consent && consent.status !== 'WITHDRAWN' && (
-                            <button
-                              className="cw-reject"
-                              disabled={blocked}
-                              onClick={() => startAction(
-                                channel, 'WITHDRAWN', consent
-                              )}
-                            >
-                              Withdraw consent
-                            </button>
-                          )}
+                          <div className="ct-consent-actions">
+                            {consent?.status !== 'GRANTED' && (
+                              <button
+                                className="ct-secondary"
+                                disabled={blocked || !active || !destination}
+                                onClick={() => startAction(
+                                  channel, 'GRANTED', consent
+                                )}
+                              >
+                                Record consent
+                              </button>
+                            )}
 
-                          {consent?.verified_at && (
-                            <button
-                              className="cw-return"
-                              disabled={blocked}
-                              onClick={() => startAction(
-                                channel, 'VERIFICATION_REVOKED', consent
-                              )}
-                            >
-                              Revoke verification
-                            </button>
-                          )}
+                            {consent?.status === 'GRANTED' && !verified && (
+                              <button
+                                className="ct-secondary"
+                                disabled={blocked || !active || !destination}
+                                onClick={() => startAction(
+                                  channel, 'VERIFIED', consent
+                                )}
+                              >
+                                <ShieldCheck size={16} strokeWidth={1.5} aria-hidden="true" /> Record verification
+                              </button>
+                            )}
+
+                            {consent && consent.status !== 'WITHDRAWN' && (
+                              <button
+                                className="cw-reject"
+                                disabled={blocked}
+                                onClick={() => startAction(
+                                  channel, 'WITHDRAWN', consent
+                                )}
+                              >
+                                Withdraw consent
+                              </button>
+                            )}
+
+                            {consent?.verified_at && (
+                              <button
+                                className="cw-return"
+                                disabled={blocked}
+                                onClick={() => startAction(
+                                  channel, 'VERIFICATION_REVOKED', consent
+                                )}
+                              >
+                                Revoke verification
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    )
-                  })}
-                </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
 
               {action && (
-                <div className="ct-section">
+                <div className="ct-section ct-action-form" ref={actionRef} tabIndex={-1}>
                   <h3>{actionLabels[action.action]}</h3>
 
-                  <p>
-                    {action.channel} · {action.destination}
+                  <p className="ct-help">
+                    {action.channel === 'WHATSAPP' ? 'WhatsApp' : 'Email'} · {action.destination}
                   </p>
 
                   <label className="cw-reason">
@@ -933,28 +1028,29 @@ export default function ContactManagement({
               <div className="ct-section">
                 <h3>Consent audit history</h3>
 
-                {!history?.results.length && (
-                  <p className="ct-help">No consent history recorded.</p>
+                {history === null ? (
+                  <p className="ct-help" role="status">
+                    {busy ? 'Loading consent history…' : 'Consent history unavailable'}
+                  </p>
+                ) : history.results.length === 0 && (
+                  <p className="ct-help">No consent history recorded</p>
                 )}
 
-                {history?.results.map(item => (
-                  <div className="ct-history" key={item.id}>
-                    <strong>
-                      {item.channel} · {item.action.replaceAll('_', ' ')}
-                    </strong>
-
-                    <small>
-                      Revision {item.revision} · Actor #{item.actor ?? '—'}
-                    </small>
-
-                    <small>
-                      {new Date(item.created_at).toLocaleString()}
-                    </small>
-
-                    <span>{item.destination}</span>
-                    <p>{item.reason}</p>
-                  </div>
-                ))}
+                {history && history.results.length > 0 && (
+                  <ol className="ct-history-list">
+                    {history.results.map(item => (
+                      <li className="ct-history" key={item.id}>
+                        <div className="ct-history-heading">
+                          <strong>{item.channel === 'WHATSAPP' ? 'WhatsApp' : 'Email'} · {statusLabel(item.action)}</strong>
+                          <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString()}</time>
+                        </div>
+                        <small>Revision {item.revision} · Actor #{item.actor ?? '—'}</small>
+                        <span>{item.destination}</span>
+                        <p>{item.reason}</p>
+                      </li>
+                    ))}
+                  </ol>
+                )}
 
                 {history && (
                   <div className="eg-pagination">

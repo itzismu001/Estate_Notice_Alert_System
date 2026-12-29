@@ -1,71 +1,239 @@
-.aw-search {
-  display: flex;
-  gap: 12px;
-  margin: 20px 0;
-}
-
-.aw-search input,
-.aw-select {
-  border: 1px solid #d7e2e7;
-  background: #fff;
-  color: #132936;
-  border-radius: 9px;
-  padding: 14px;
-  font: inherit;
-  box-sizing: border-box;
-}
-
-.aw-search input {
-  flex: 1;
+/* Company alerts — Unslop design guidelines by Damir Sokolovsky
+   https://github.com/heydamir/unslop (CC BY 4.0). */
+.mon-workspace.aw-workspace {
+  --aw-paper: #fff;
+  --aw-soft: #f7f6f3;
+  --aw-line: #e1dfd9;
+  --aw-control: #aaa8a2;
+  --aw-ink: #242321;
+  --aw-muted: #62615b;
+  --aw-accent: var(--desk-bronze, #816234);
+  --aw-good: #286144;
+  --aw-warn: #865908;
+  --aw-bad: #a13b38;
+  color: var(--aw-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  gap: 20px;
   min-width: 0;
 }
-
-.aw-select {
-  width: 100%;
+.eg-workspace[data-theme="dark"] .aw-workspace {
+  color-scheme: dark;
+  --aw-paper: #202429;
+  --aw-soft: #292e34;
+  --aw-line: #41464c;
+  --aw-control: #787e85;
+  --aw-ink: #ededed;
+  --aw-muted: #b4b5b7;
+  --aw-accent: var(--desk-gold, #ebcd91);
+  --aw-good: #8bd8b1;
+  --aw-warn: #f3d093;
+  --aw-bad: #ffb6ad;
 }
-
-.aw-table {
-  margin-top: 22px;
+.aw-workspace .mon-card {
+  background: var(--aw-paper);
+  border: 1px solid var(--aw-line);
+  border-radius: 12px;
+  padding: 20px;
 }
-
-.aw-details {
-  margin-top: 9px;
-  color: #647985;
+.aw-workspace .mon-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 550;
+  color: var(--aw-ink);
 }
-
-.aw-details summary {
+.aw-workspace .aw-company-controls {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: start;
+  gap: 12px;
+  margin-top: 12px;
+}
+.aw-workspace .aw-search {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+}
+.aw-workspace :is(.aw-search input,.aw-select) {
+  border: 1px solid var(--aw-control);
+  background: var(--aw-paper);
+  color: var(--aw-ink);
+  font: inherit;
+  border-radius: 8px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  min-width: 0;
+}
+.aw-workspace .aw-search input { width: 100%; flex: 1; }
+.aw-workspace .aw-search input::placeholder { color: var(--aw-muted); }
+.aw-workspace .aw-select { width: 100%; }
+.aw-workspace :is(.mon-button,.mon-tabs button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--aw-ink);
+  background: var(--aw-paper);
+  font: inherit;
+  font-weight: 500;
+  padding: 8px 12px;
+  border: 1px solid var(--aw-line);
+  border-radius: 8px;
+  min-height: 40px;
   cursor: pointer;
-  color: #216e76;
 }
-
-.aw-details p {
-  max-width: 450px;
-  white-space: pre-wrap;
+.aw-workspace .mon-button:enabled:hover { background: var(--aw-soft); border-color: var(--aw-accent); }
+.aw-workspace .mon-button:disabled { opacity: .55; cursor: not-allowed; }
+.aw-workspace :is(button,input,select,summary):focus-visible {
+  outline: 2px solid var(--aw-accent);
+  outline-offset: 3px;
+}
+.aw-workspace .aw-company-controls > :is(.mon-muted,.mon-error,.aw-empty-companies,.aw-company-pagination) {
+  grid-column: 1 / -1;
+}
+.aw-workspace .aw-empty-companies p,
+.aw-workspace .aw-company-controls .mon-muted { margin: 0; }
+.aw-workspace .aw-empty-companies button { margin-top: 8px; }
+.aw-workspace .mon-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--aw-muted);
+  padding: 12px 20px;
+  border-top: 1px solid var(--aw-line);
+  margin: 0;
+}
+.aw-workspace .aw-company-pagination { padding: 12px 0 0; }
+.aw-workspace .mon-pagination[hidden] { display: none; }
+.aw-workspace .mon-reports { padding: 0; }
+.aw-workspace .mon-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: 4px 20px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--aw-line);
+}
+.aw-workspace .mon-tabs button {
+  margin-bottom: -1px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 12px 2px;
+  color: var(--aw-muted);
+}
+.aw-workspace .mon-tabs button.active {
+  background: transparent;
+  color: var(--aw-accent);
+  border-bottom-color: var(--aw-accent);
+}
+.aw-workspace .mon-tabs button:hover { background: transparent; color: var(--aw-accent); }
+.aw-workspace .aw-report-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 20px;
+}
+.aw-workspace :is(.aw-report-heading small,.mon-muted,.aw-secondary,.mon-disclaimer) {
+  color: var(--aw-muted);
+}
+.aw-workspace .aw-report-heading small { display: block; margin-top: 4px; }
+.aw-workspace .aw-secondary { display: block; margin-top: 4px; font-size: 12px; }
+.aw-workspace .mon-info {
+  border-radius: 0;
+  color: var(--aw-muted);
+  background: var(--aw-soft);
+  border-bottom: 1px solid var(--aw-line);
+  padding: 12px 20px;
+  margin: 0;
+}
+.aw-workspace .mon-empty {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--aw-muted);
+  margin: 0;
+}
+.aw-workspace .mon-empty p { margin: 0; }
+.aw-workspace .mon-empty button { margin-top: 12px; }
+.aw-workspace .mon-table-scroll { overflow-x: auto; margin: 0; }
+.aw-workspace .mon-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font: inherit;
+}
+.aw-workspace .mon-table :is(th,td) {
+  text-align: left;
+  vertical-align: top;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--aw-line);
   overflow-wrap: anywhere;
-  line-height: 1.7;
+  color: var(--aw-ink);
 }
-
-.mon-mock_sent,
-.mon-mock_delivered,
-.mon-delivered {
-  background: #dcf3e7;
-  color: #176744;
+.aw-workspace .mon-table th {
+  background: var(--aw-soft);
+  color: var(--aw-muted);
+  font-size: 13px;
+  font-weight: 500;
 }
-
-.mon-retry,
-.mon-retry_scheduled {
-  background: #fff1d3;
-  color: #916714;
+.aw-workspace .mon-table tbody tr:hover { background: var(--aw-soft); }
+.aw-workspace .mon-table tbody tr:last-child td { border-bottom: 0; }
+.aw-workspace .aw-details { margin-top: 6px; color: var(--aw-muted); }
+.aw-workspace .aw-details summary { cursor: pointer; color: var(--aw-accent); width: fit-content; }
+.aw-workspace .aw-details p { max-width: 420px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.aw-workspace .mon-status {
+  background: none;
+  border-radius: 0;
+  padding: 0;
+  color: var(--aw-muted);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font: inherit;
+  font-weight: 500;
 }
-
-.mon-cancelled,
-.mon-exhausted {
-  background: #fce5e5;
-  color: #a43131;
+.aw-workspace .mon-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translateY(-1px);
 }
-
-@media (max-width: 600px) {
-  .aw-search {
-    flex-wrap: wrap;
-  }
+.aw-workspace :is(.mon-active,.mon-confirmed,.mon-delivered,.mon-completed) { color: var(--aw-good); }
+.aw-workspace :is(.mon-mock_sent,.mon-mock_delivered,.mon-sent,.mon-submitting) { color: var(--aw-accent); }
+.aw-workspace :is(.mon-pending,.mon-waiting_contact,.mon-retry,.mon-retry_wait,.mon-retry_scheduled,.mon-unknown) { color: var(--aw-warn); }
+.aw-workspace :is(.mon-failed,.mon-cancelled,.mon-exhausted,.mon-rejected,.mon-error) { color: var(--aw-bad); }
+.aw-workspace .mon-error {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  border-left: 3px solid var(--aw-bad);
+  background: var(--aw-soft);
+  border-radius: 0;
+  padding: 12px 20px;
+}
+.aw-workspace .mon-disclaimer { margin: 0; padding: 0 4px; font-size: 13px; }
+.eg-workspace[data-density="compact"] .aw-workspace .mon-table td { padding: 8px 12px; }
+.eg-workspace[data-large="true"] .aw-workspace { font-size: 16px; }
+@media (max-width: 1160px) {
+  .aw-workspace .aw-company-controls { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 560px) {
+  .aw-workspace .mon-card { padding: 16px; }
+  .aw-workspace .mon-reports { padding: 0; }
+  .aw-workspace .mon-tabs { padding-inline: 12px; gap: 0 12px; }
+  .aw-workspace .aw-report-heading { padding: 12px; }
+  .aw-workspace .mon-pagination { padding-inline: 12px; }
 }

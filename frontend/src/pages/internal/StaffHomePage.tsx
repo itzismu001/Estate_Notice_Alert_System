@@ -8,8 +8,8 @@ import {
   Newspaper,
   FileCheck2,
   RefreshCw,
-  LogOut,
-  ShieldCheck,
+  ArrowRight,
+  LayoutPanelLeft,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react'
@@ -34,6 +34,9 @@ import { GitCompareArrows as MatchIcon } from 'lucide-react'
 import CompanyManagement from '../../components/internal/CompanyManagement'
 
 import './StaffHomePage.css'
+import './NoticeReview.css'
+import WorkspaceSettings from './WorkspaceSettings'
+import { useWorkspacePreferences } from './workspacePreferences'
 
 type RecordRow = Record<string, unknown>
 
@@ -54,16 +57,18 @@ type Snapshot = {
 }
 
 const navigation = [
-  { key: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { key: 'companies', label: 'Companies', icon: Building2 },
-  { key: 'properties', label: 'Properties', icon: MapPinned },
-  { key: 'contacts', label: 'Company Contacts', icon: UsersRound },
-  { key: 'newspapers', label: 'Newspapers', icon: Newspaper },
-  { key: 'matches', label: 'Property Matches', icon: MatchIcon },
-  { key: 'monitoring', label: 'Monitoring', icon: MonitoringIcon },
-  { key: 'alerts', label: 'Company Alerts', icon: AlertIcon },
-  { key: 'notices', label: 'Notices', icon: FileCheck2 },
+  { key: 'overview', group: 'Workspace', label: 'Overview', icon: LayoutDashboard },
+  { key: 'companies', group: 'Portfolio Management', label: 'Companies', icon: Building2 },
+  { key: 'properties', group: 'Portfolio Management', label: 'Properties', icon: MapPinned },
+  { key: 'contacts', group: 'Portfolio Management', label: 'Company Contacts', icon: UsersRound },
+  { key: 'newspapers', group: 'Notice Processing', label: 'Newspapers', icon: Newspaper },
+  { key: 'notices', group: 'Notice Processing', label: 'Notices', icon: FileCheck2 },
+  { key: 'matches', group: 'Verification', label: 'Property Matches', icon: MatchIcon },
+  { key: 'monitoring', group: 'Operations', label: 'Monitoring', icon: MonitoringIcon },
+  { key: 'alerts', group: 'Operations', label: 'Company Alerts', icon: AlertIcon },
 ] as const
+
+const navigationGroups = [...new Set(navigation.map(item => item.group))]
 
 const roleLabels = {
   OWNER: 'System Owner',
@@ -107,7 +112,7 @@ function RecordsTable({
               {columns.map(([key]) => (
                 <td key={key}>
                   {key === 'status' || key === 'monitoring_status' ? (
-                    <span className="eg-record-status">
+                    <span className="eg-record-status" data-status={String(display(record[key])).toLowerCase()}>
                       {display(record[key])}
                     </span>
                   ) : (
@@ -231,6 +236,8 @@ export default function StaffHomePage() {
     }
   }
 
+  const preferences = useWorkspacePreferences(snapshot?.user.username)
+  const { values } = preferences
   const name = snapshot
     ? snapshot.user.first_name || snapshot.user.username
     : 'EstateGuard'
@@ -249,8 +256,18 @@ export default function StaffHomePage() {
       ? propertyColumns
       : contactColumns
 
+  const localRefresh = section === 'newspapers' || section === 'notices'
+  const currentSection = navigation.find(item => item.key === section)
+
   return (
-    <div className="eg-workspace">
+    <div className="eg-workspace"
+      data-theme={values.darkMode ? 'dark' : 'light'}
+      data-accent={values.accent}
+      data-density={values.density}
+      data-large={values.largeText}
+      data-motion={values.reduceMotion ? 'reduce' : 'system'}
+      data-skyline={values.illustration}
+    >
 
       <aside className="eg-sidebar">
         <img
@@ -260,26 +277,41 @@ export default function StaffHomePage() {
         />
 
         <nav className="eg-navigation" aria-label="Workspace">
-          {navigation.map(item => (
-            <button
-              key={item.key}
-              onClick={() => navigate(item.key)}
-              className={section === item.key ? 'active' : ''}
-              aria-current={section === item.key ? 'page' : undefined}
-            >
-              <item.icon size={20} />
-              <span>{item.label}</span>
-            </button>
+          {navigationGroups.map(group => (
+            <div className="eg-nav-group" role="group" aria-label={group} key={group}>
+              <span className="eg-nav-label">{group}</span>
+              {navigation.filter(item => item.group === group).map(item => (
+                <button
+                  key={item.key}
+                  onClick={() => navigate(item.key)}
+                  className={section === item.key ? 'active' : ''}
+                  aria-current={section === item.key ? 'page' : undefined}
+                >
+                  <item.icon size={20} aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
+        <WorkspaceSettings
+          key={snapshot?.user.username}
+          user={snapshot?.user}
+          role={snapshot ? roleLabels[snapshot.user.role] : ''}
+          navigate={navigate}
+          logout={logout}
+          loggingOut={loggingOut}
+          {...preferences}
+        />
+
         <div className="eg-sidebar-user">
           <div className="eg-avatar">
-            {name.charAt(0).toUpperCase()}
+            {values.maskName ? '•' : name.charAt(0).toUpperCase()}
           </div>
 
           <div>
-            <strong>{name}</strong>
+            <strong>{values.maskName ? 'My account' : name}</strong>
             <small>
               {snapshot
                 ? roleLabels[snapshot.user.role]
@@ -288,39 +320,30 @@ export default function StaffHomePage() {
           </div>
         </div>
 
-        <button
-          className="eg-logout"
-          onClick={() => void logout()}
-          disabled={loggingOut}
-        >
-          <LogOut size={18} />
-          {loggingOut ? 'Signing out…' : 'Sign out'}
-        </button>
       </aside>
 
       <main className="eg-main">
 
         <header className="eg-topbar">
-          <div>
-            <h1>
-              {section === 'overview'
-                ? 'Overview'
-                : navigation.find(item => item.key === section)?.label}
-            </h1>
-            <span>EstateGuard internal workspace</span>
+          <div className="eg-breadcrumb">
+            <LayoutPanelLeft size={20} aria-hidden="true" />
+            <span>{currentSection?.group}</span>
+            <ChevronRight size={15} aria-hidden="true" />
+            <h1>{currentSection?.label}</h1>
           </div>
-
-          <button
-            className="eg-refresh"
-            disabled={loading}
-            onClick={refresh}
-          >
-            <RefreshCw size={17} />
-            Refresh
-          </button>
+          {(!localRefresh || error || !snapshot) && (
+            <button
+              className="eg-refresh"
+              disabled={loading}
+              onClick={refresh}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              {error ? 'Retry' : section === 'companies' ? 'Reload directory' : 'Refresh'}
+            </button>
+          )}
         </header>
 
-        <div className="eg-content">
+        <div className="eg-content" data-page={section}>
 
           {error && (
             <div className="eg-error" role="alert">
@@ -338,32 +361,31 @@ export default function StaffHomePage() {
             <>
               <div className="eg-welcome">
                 <div>
-                  <h2>Welcome, {name}.</h2>
-                  <p>Manage your registered property portfolio.</p>
+                  <h2>{values.maskName ? 'Welcome.' : 'Welcome, ' + name + '.'}</h2>
+                  <p>
+                    <button type="button" className="eg-review-link" onClick={() => navigate('matches')}>
+                      Review property matches <ArrowRight size={16} aria-hidden="true" />
+                    </button>
+                  </p>
                 </div>
-
-                <span className="eg-role">
-                  <ShieldCheck size={17} />
-                  {roleLabels[snapshot.user.role]}
-                </span>
               </div>
 
               <div className="eg-stat-grid">
                 {[
                   {
-                    label: 'Registered Companies',
+                    label: 'Companies',
                     count: snapshot.companies.count,
                     icon: Building2,
                     destination: 'companies' as const,
                   },
                   {
-                    label: 'Registered Properties',
+                    label: 'Properties',
                     count: snapshot.properties.count,
                     icon: MapPinned,
                     destination: 'properties' as const,
                   },
                   {
-                    label: 'Company Contacts',
+                    label: 'Contacts',
                     count: snapshot.contacts.count,
                     icon: UsersRound,
                     destination: 'contacts' as const,
@@ -375,10 +397,10 @@ export default function StaffHomePage() {
                     onClick={() => navigate(item.destination)}
                   >
                     <div className="eg-stat-icon">
-                      <item.icon size={23} />
+                      <item.icon size={20} aria-hidden="true" />
                     </div>
                     <span>{item.label}</span>
-                    <strong>{item.count}</strong>
+                    <strong>{item.count.toLocaleString('en-IN')}</strong>
                   </button>
                 ))}
               </div>
@@ -386,8 +408,8 @@ export default function StaffHomePage() {
               <section className="eg-panel">
                 <div className="eg-panel-heading">
                   <h2>Companies</h2>
-                  <button onClick={() => navigate('companies')}>
-                    View all
+                  <button aria-label="View all companies" onClick={() => navigate('companies')}>
+                    View all <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -399,9 +421,9 @@ export default function StaffHomePage() {
 
               <section className="eg-panel">
                 <div className="eg-panel-heading">
-                  <h2>Recent Properties</h2>
-                  <button onClick={() => navigate('properties')}>
-                    View all
+                  <h2>Properties</h2>
+                  <button aria-label="View all properties" onClick={() => navigate('properties')}>
+                    View all <ArrowRight size={16} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -435,6 +457,8 @@ export default function StaffHomePage() {
             section === 'newspapers' || section === 'notices'
           ) && (
             <NewspaperWorkspace
+              isOwner={snapshot.user.role === 'OWNER'}
+              preferences={values}
               key={section}
               mode={section}
               canManage={
@@ -499,23 +523,25 @@ export default function StaffHomePage() {
                 />
               )}
 
-              <div className="eg-pagination">
-                <button
-                  disabled={!currentData.previous}
-                  onClick={() => changePage(page - 1)}
-                >
-                  <ChevronLeft size={18} /> Previous
-                </button>
+              {(currentData.previous || currentData.next) && (
+                <div className="eg-pagination">
+                  <button
+                    disabled={!currentData.previous}
+                    onClick={() => changePage(page - 1)}
+                  >
+                    <ChevronLeft size={18} /> Previous
+                  </button>
 
-                <span>Page {page}</span>
+                  <span>Page {page}</span>
 
-                <button
-                  disabled={!currentData.next}
-                  onClick={() => changePage(page + 1)}
-                >
-                  Next <ChevronRight size={18} />
-                </button>
-              </div>
+                  <button
+                    disabled={!currentData.next}
+                    onClick={() => changePage(page + 1)}
+                  >
+                    Next <ChevronRight size={18} />
+                  </button>
+                </div>
+              )}
             </section>
           )}
 

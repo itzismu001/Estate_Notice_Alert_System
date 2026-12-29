@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Search, RefreshCw, CheckCircle2,
-  XCircle, MessageSquare, X,
+  XCircle, MessageSquare, ArrowLeft,
   ChevronLeft, ChevronRight,
   GitCompareArrows,
 } from 'lucide-react'
@@ -98,9 +98,10 @@ function errorMessage(error: unknown): string {
 }
 
 function Status({ value }: { value: string }) {
+  const label = value.replaceAll('_', ' ').toLowerCase()
   return (
     <span className={`mw-status mw-${value.toLowerCase()}`}>
-      {value.replaceAll('_', ' ')}
+      {label.charAt(0).toUpperCase() + label.slice(1)}
     </span>
   )
 }
@@ -205,6 +206,33 @@ export default function MatchingWorkspace({
     return () => controller.abort()
   }, [selectedId, revision, refreshKey])
 
+  const workspace = useRef<HTMLElement>(null)
+  const lastMatch = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (selectedId !== null) {
+      lastMatch.current = selectedId
+      workspace.current?.querySelector<HTMLElement>('.mw-inspection h2')?.focus()
+    } else if (lastMatch.current !== null) {
+      const button = workspace.current?.querySelector<HTMLButtonElement>(
+        `[data-match-id="${lastMatch.current}"]`
+      )
+      const target = button ?? workspace.current
+      target?.focus()
+      lastMatch.current = null
+    }
+  }, [selectedId])
+
+  function closeInspection() {
+    if (busy) return
+    if ((remarks.trim() || acknowledged) &&
+        !window.confirm('Discard this unfinished review?')) return
+    setSelectedId(null)
+    setInspection(null)
+    setRemarks('')
+    setAcknowledged(false)
+  }
+
   function openMatch(id: number) {
     if (busy) return
 
@@ -294,22 +322,13 @@ export default function MatchingWorkspace({
     inspection.evidence.count === inspection.evidence.results.length
 
   return (
-    <section className="mw-workspace">
-
-      <div className="mw-card">
+    <section className="mw-workspace" ref={workspace} tabIndex={-1} aria-label="Property matches">
+      <div className="mw-card" hidden={selectedId !== null}>
         <div className="mw-heading">
-          <div>
-            <h2>Property matches</h2>
-            <p>{records?.count ?? 0} matching records</p>
-          </div>
-
-          <button
-            className="mw-button"
-            onClick={reload}
-            disabled={busy}
-          >
-            <RefreshCw size={17} /> Refresh
-          </button>
+          <h2>Match records</h2>
+          {!loading && !listError && records && (
+            <span className="mw-count">{records.count} {records.count === 1 ? 'match' : 'matches'}</span>
+          )}
         </div>
 
         <form
@@ -365,15 +384,28 @@ export default function MatchingWorkspace({
           </button>
         </form>
 
-        {listError && <div className="mw-error">{listError}</div>}
-
-        {loading ? (
+        {listError && !loading ? (
+          <div className="mw-error" role="alert">
+            {listError}
+            <button className="mw-link" onClick={reload}>Try again</button>
+          </div>
+        ) : loading ? (
           <div className="mw-empty">Loading property matches…</div>
         ) : !records?.results.length ? (
           <div className="mw-empty">
             <GitCompareArrows size={35} />
             <strong>No property matches found</strong>
-            <span>Matching results will appear after monitoring runs.</span>
+            {query || status || level ? (
+              <button className="mw-link" onClick={() => {
+                setSearch('')
+                setQuery('')
+                setStatus('')
+                setLevel('')
+                setPage(1)
+                setLoading(true)
+                setRevision(value => value + 1)
+              }}>Clear filters</button>
+            ) : <span>Matches will appear here after monitoring finds candidates.</span>}
           </div>
         ) : (
           <div className="eg-table-scroll">
@@ -410,6 +442,8 @@ export default function MatchingWorkspace({
                     <td>
                       <button
                         className="mw-link"
+                        data-match-id={item.id}
+                        aria-label={`Inspect ${item.property_code}, notice ${item.notice_id}`}
                         onClick={() => openMatch(item.id)}
                         disabled={busy}
                       >
@@ -423,7 +457,7 @@ export default function MatchingWorkspace({
           </div>
         )}
 
-        <div className="mw-pagination">
+        <div className="mw-pagination" hidden={Boolean(listError) || !(records?.next || records?.previous)}>
           <button
             className="mw-button"
             disabled={!records?.previous || loading}
@@ -449,21 +483,28 @@ export default function MatchingWorkspace({
       </div>
 
       {selectedId !== null && (
-        <div className="mw-card">
+        <div className="mw-card mw-inspection">
           <div className="mw-heading">
-            <h2>Match inspection #{selectedId}</h2>
-            <button
-              className="mw-button"
-              aria-label="Close inspection"
-              disabled={busy}
-              onClick={() => setSelectedId(null)}
-            >
-              <X size={20} />
+            <button className="mw-link" disabled={busy} onClick={closeInspection}>
+              <ArrowLeft size={16} aria-hidden="true" /> Back to matches
             </button>
+            <span className="mw-count">Match #{selectedId}</span>
           </div>
+          <h2 tabIndex={-1}>{detail?.property_code || 'Match inspection'}</h2>
+          {detail && <p className="mw-meta">{detail.company_name} · Notice #{detail.notice_id}</p>}
 
-          {message && <div className="mw-success">{message}</div>}
-          {detailError && <div className="mw-error">{detailError}</div>}
+          {message && <div className="mw-success" role="status">{message}</div>}
+          {detailError && (
+            <div className="mw-error" role="alert">
+              {detailError}
+              <button className="mw-link" disabled={busy} onClick={() => {
+                setDetailError('')
+                reload()
+              }}>
+                <RefreshCw size={16} aria-hidden="true" /> Reload evidence
+              </button>
+            </div>
+          )}
 
           {!inspection || !detail ? (
             !detailError && <div className="mw-empty">Loading evidence…</div>
@@ -500,10 +541,11 @@ export default function MatchingWorkspace({
               </div>
 
               <div className="mw-section">
-                <h3>Original notice and extraction</h3>
+                <h3>Notice evidence</h3>
 
                 <div className="mw-comparison">
                   <div className="mw-notice-image">
+                    <h4>Original notice</h4>
                     {inspection.noticePages.results.length ? (
                       inspection.noticePages.results.map(row => (
                         <img
@@ -518,6 +560,7 @@ export default function MatchingWorkspace({
                   </div>
 
                   <div className="mw-notice-text">
+                    <h4>Extracted text</h4>
                     <strong>{detail.notice_title}</strong>
                     <p>{detail.notice.notice_text || 'No extracted text.'}</p>
                   </div>
@@ -525,7 +568,7 @@ export default function MatchingWorkspace({
               </div>
 
               <div className="mw-section">
-                <h3>Property comparison evidence</h3>
+                <h3>Field comparison</h3>
 
                 <div className="eg-table-scroll">
                   <table className="eg-table">
@@ -565,7 +608,7 @@ export default function MatchingWorkspace({
 
               {reviewable && (
                 <div className="mw-section">
-                  <h3>Manager verification</h3>
+                  <h3>Review decision</h3>
 
                   <label htmlFor="mw-remarks">Review remarks</label>
                   <textarea
@@ -632,11 +675,12 @@ export default function MatchingWorkspace({
                 {inspection.history.results.length ? (
                   inspection.history.results.map(row => (
                     <div className="mw-history" key={display(row.id)}>
-                      <Status value={display(row.new_status)} />
                       <strong>{display(row.administrator__username)}</strong>
-                      <p>
-                        {display(row.previous_status)} → {display(row.new_status)}
-                      </p>
+                      <div className="mw-transition">
+                        <Status value={display(row.previous_status)} />
+                        <span aria-hidden="true">→</span>
+                        <Status value={display(row.new_status)} />
+                      </div>
                       <p>{display(row.remarks)}</p>
                     </div>
                   ))

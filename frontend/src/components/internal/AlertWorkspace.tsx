@@ -70,10 +70,12 @@ function dateTime(value: unknown) {
 
 function Status({ value }: { value: unknown }) {
   const status = display(value)
+  if (status === '—') return <span className="mon-muted">—</span>
+  const readable = status.replaceAll('_', ' ').toLowerCase()
 
   return (
     <span className={`mon-status mon-${status.toLowerCase()}`}>
-      {status.replaceAll('_', ' ')}
+      {readable.charAt(0).toUpperCase() + readable.slice(1)}
     </span>
   )
 }
@@ -106,7 +108,7 @@ export default function AlertWorkspace({
     useState<Load<ReportPage> | null>(null)
 
   const companyKey =
-    `${query}:${companyPage}:${refreshKey}:${revision}`
+    `${role}:${query}:${companyPage}:${refreshKey}:${revision}`
 
   const companyResult =
     companies?.key === companyKey ? companies : null
@@ -120,7 +122,7 @@ export default function AlertWorkspace({
   const companyId = company?.id
 
   const reportKey =
-    `${companyId}:${mode}:${offset}:${refreshKey}:${revision}`
+    `${role}:${companyId}:${mode}:${offset}:${refreshKey}:${revision}`
 
   const reportResult =
     records?.key === reportKey ? records : null
@@ -185,121 +187,124 @@ export default function AlertWorkspace({
   }
 
   return (
-    <div className="mon-workspace">
+    <div className="mon-workspace aw-workspace">
+      <section className="mon-card aw-company-panel" aria-label="Select company">
+        <h3>Company</h3>
 
-      <div className="mon-heading">
-        <h2>Company alerts</h2>
+        <div className="aw-company-controls">
+          <form
+            className="aw-search"
+            onSubmit={event => {
+              event.preventDefault()
+              setQuery(search.trim())
+              setCompanyPage(1)
+              setSelectedId(null)
+              setOffset(0)
+            }}
+          >
+            <input
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+              placeholder="Search company name or code"
+              aria-label="Search company"
+            />
 
-        <button
-          type="button"
-          className="mon-button"
-          onClick={() => setRevision(value => value + 1)}
-        >
-          <RefreshCw size={17} />
-          Refresh
-        </button>
-      </div>
+            <button className="mon-button" type="submit">
+              <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+              Search
+            </button>
+          </form>
 
-      <section className="mon-card">
-
-        <h3>Select company</h3>
-
-        <form
-          className="aw-search"
-          onSubmit={event => {
-            event.preventDefault()
-            setQuery(search)
-            setCompanyPage(1)
-            setSelectedId(null)
-            setOffset(0)
-          }}
-        >
-          <input
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            placeholder="Search company name or code"
-            aria-label="Search company"
-          />
-
-          <button className="mon-button" type="submit">
-            <Search size={17} />
-            Search
-          </button>
-        </form>
-
-        {companyResult?.error ? (
-          <div className="mon-error">
-            {companyResult.error}
-          </div>
-        ) : !companyResult ? (
-          <p className="mon-muted">Loading companies...</p>
-        ) : companyList.length === 0 ? (
-          <p className="mon-muted">No companies found.</p>
-        ) : (
-          <>
-            <select
-              className="aw-select"
-              aria-label="Select company"
-              value={companyId ?? ''}
-              onChange={event => {
-                setSelectedId(Number(event.target.value))
-                setOffset(0)
-              }}
-            >
-              {companyList.map(item => (
-                <option key={item.id} value={item.id}>
-                  {item.company_code} — {item.name}
-                </option>
-              ))}
-            </select>
-
-            <div className="mon-pagination">
-              <button
-                type="button"
-                className="mon-button"
-                disabled={!companyResult.data?.previous}
-                onClick={() => {
-                  setCompanyPage(value => value - 1)
-                  setSelectedId(null)
-                  setOffset(0)
-                }}
-              >
-                <ChevronLeft size={16} />
-                Previous
-              </button>
-
-              <span>Company page {companyPage}</span>
-
-              <button
-                type="button"
-                className="mon-button"
-                disabled={!companyResult.data?.next}
-                onClick={() => {
-                  setCompanyPage(value => value + 1)
-                  setSelectedId(null)
-                  setOffset(0)
-                }}
-              >
-                Next
-                <ChevronRight size={16} />
+          {companyResult?.error ? (
+            <div className="mon-error" role="alert">
+              <span>{companyResult.error}</span>
+              <button type="button" className="mon-button"
+                onClick={() => setRevision(value => value + 1)}>
+                <RefreshCw size={16} aria-hidden="true" /> Try again
               </button>
             </div>
-          </>
-        )}
+          ) : !companyResult ? (
+            <p className="mon-muted" role="status">Loading companies…</p>
+          ) : companyList.length === 0 ? (
+            <div className="aw-empty-companies" role="status">
+              <p>No companies found.</p>
+              {(query || companyPage > 1) && <button type="button" className="mon-button"
+                onClick={() => {
+                  setSearch('')
+                  setQuery('')
+                  setCompanyPage(1)
+                  setSelectedId(null)
+                  setOffset(0)
+                }}>Clear search and return to first page</button>}
+            </div>
+          ) : (
+            <>
+              <select
+                className="aw-select"
+                aria-label="Select company"
+                value={companyId ?? ''}
+                onChange={event => {
+                  setSelectedId(Number(event.target.value))
+                  setOffset(0)
+                }}
+              >
+                {companyList.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.company_code} — {item.name}
+                  </option>
+                ))}
+              </select>
 
+              <div className="mon-pagination aw-company-pagination"
+                hidden={!companyResult.data?.previous && !companyResult.data?.next}>
+                <button
+                  type="button"
+                  className="mon-button"
+                  disabled={!companyResult.data?.previous}
+                  onClick={() => {
+                    setCompanyPage(value => value - 1)
+                    setSelectedId(null)
+                    setOffset(0)
+                  }}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                  Previous
+                </button>
+
+                <span>Company page {companyPage}</span>
+
+                <button
+                  type="button"
+                  className="mon-button"
+                  disabled={!companyResult.data?.next}
+                  onClick={() => {
+                    setCompanyPage(value => value + 1)
+                    setSelectedId(null)
+                    setOffset(0)
+                  }}
+                >
+                  Next
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </>
+          )}
+
+        </div>
       </section>
 
       {company && (
-        <section className="mon-card">
+        <section className="mon-card mon-reports" aria-label="Company reports">
 
-          <div className="mon-tabs">
+          <div className="mon-tabs" role="group" aria-label="Report type">
             <button
               type="button"
               className={mode === 'alerts' ? 'active' : ''}
               aria-pressed={mode === 'alerts'}
               onClick={() => selectTab('alerts')}
             >
-              <Bell size={18} />
+              <Bell size={16} strokeWidth={1.5} aria-hidden="true" />
               Company alerts
             </button>
 
@@ -310,58 +315,58 @@ export default function AlertWorkspace({
                 aria-pressed={mode === 'deliveries'}
                 onClick={() => selectTab('deliveries')}
               >
-                <Send size={18} />
+                <Send size={16} strokeWidth={1.5} aria-hidden="true" />
                 Notification delivery
               </button>
             )}
           </div>
 
-          <div className="mon-heading">
-            <h3>{company.name}</h3>
+          <div className="aw-report-heading">
+            <div>
+              <h3>{company.name}</h3>
+              <small>{company.company_code}</small>
+            </div>
 
             {page && (
               <span className="mon-muted">
-                {page.count} records
+                {page.count.toLocaleString()} {page.count === 1 ? 'record' : 'records'}
               </span>
             )}
           </div>
 
           {mode === 'deliveries' && (
             <p className="mon-info">
-              Mock delivery records do not establish actual
-              external WhatsApp or email delivery.
+              Mock sent and mock delivered are simulated statuses.
+              Recorded timestamps alone do not verify external WhatsApp or email delivery.
             </p>
           )}
 
           {!reportResult ? (
-            <p className="mon-empty">Loading records...</p>
+            <p className="mon-empty" role="status">Loading {mode === 'alerts' ? 'alerts' : 'deliveries'}…</p>
           ) : reportResult.error ? (
-            <p className="mon-error">{reportResult.error}</p>
+            <div className="mon-error" role="alert">
+              <span>{reportResult.error}</span>
+              <button type="button" className="mon-button"
+                onClick={() => setRevision(value => value + 1)}>
+                <RefreshCw size={16} aria-hidden="true" /> Try again
+              </button>
+            </div>
           ) : page?.results.length === 0 ? (
-            <div className="mon-empty">
-              <Bell size={32} />
-              <h3>
-                {mode === 'alerts'
-                  ? 'No company alerts'
-                  : 'No notification deliveries'}
-              </h3>
-
-              <p>
-                {mode === 'alerts'
-                  ? 'No alerts have been recorded for this company.'
-                  : 'No delivery records have been created for this company.'}
-              </p>
+            <div className="mon-empty" role="status">
+              <p>{mode === 'alerts' ? 'No alerts in this report.' : 'No deliveries in this report.'}</p>
+              {offset > 0 && <button type="button" className="mon-button"
+                onClick={() => setOffset(0)}>Return to first page</button>}
             </div>
           ) : page && mode === 'alerts' ? (
             <div className="mon-table-scroll aw-table">
-              <table className="mon-table">
+              <table className="mon-table" aria-label={mode === 'alerts' ? 'Company alerts' : 'Notification delivery records'}>
                 <thead>
                   <tr>
-                    <th>Alert</th>
-                    <th>Property</th>
-                    <th>Match ID</th>
-                    <th>Status</th>
-                    <th>Created</th>
+                    <th scope="col">Alert</th>
+                    <th scope="col">Property</th>
+                    <th scope="col">Match ID</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Created</th>
                   </tr>
                 </thead>
 
@@ -391,23 +396,28 @@ export default function AlertWorkspace({
             </div>
           ) : page ? (
             <div className="mon-table-scroll aw-table">
-              <table className="mon-table">
+              <table className="mon-table" aria-label={mode === 'alerts' ? 'Company alerts' : 'Notification delivery records'}>
                 <thead>
                   <tr>
-                    <th>Alert ID</th>
-                    <th>Channel</th>
-                    <th>Status</th>
-                    <th>Attempts</th>
-                    <th>Next retry</th>
-                    <th>Recorded sent time</th>
+                    <th scope="col">Delivery / Alert ID</th>
+                    <th scope="col">Channel</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Attempts</th>
+                    <th scope="col">Next retry</th>
+                    <th scope="col">Recorded sent time</th>
+                    <th scope="col">Recorded delivered time</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {page.results.map(row => (
                     <tr key={display(row.id)}>
-                      <td>{display(row.alert_id)}</td>
-                      <td>{display(row.channel)}</td>
+                      <td>
+                        <strong>#{display(row.id)}</strong>
+                        <small className="aw-secondary">Alert #{display(row.alert_id)}</small>
+                      </td>
+                      <td>{row.channel === 'WHATSAPP' ? 'WhatsApp'
+                        : row.channel === 'EMAIL' ? 'Email' : display(row.channel)}</td>
                       <td><Status value={row.status} /></td>
 
                       <td>
@@ -418,6 +428,7 @@ export default function AlertWorkspace({
 
                       <td>{dateTime(row.next_retry_at)}</td>
                       <td>{dateTime(row.sent_at)}</td>
+                      <td>{dateTime(row.delivered_at)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -425,8 +436,8 @@ export default function AlertWorkspace({
             </div>
           ) : null}
 
-          {page && (
-            <div className="mon-pagination">
+          {page && page.results.length > 0 && (
+            <div className="mon-pagination" hidden={page.count <= LIMIT && offset === 0}>
               <button
                 type="button"
                 className="mon-button"
@@ -435,11 +446,11 @@ export default function AlertWorkspace({
                   setOffset(value => Math.max(0, value - LIMIT))
                 }
               >
-                <ChevronLeft size={16} />
+                <ChevronLeft size={16} aria-hidden="true" />
                 Previous
               </button>
 
-              <span>Page {Math.floor(offset / LIMIT) + 1}</span>
+              <span>{offset + 1}–{Math.min(offset + page.results.length, page.count)} of {page.count}</span>
 
               <button
                 type="button"
@@ -448,7 +459,7 @@ export default function AlertWorkspace({
                 onClick={() => setOffset(value => value + LIMIT)}
               >
                 Next
-                <ChevronRight size={16} />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -456,9 +467,9 @@ export default function AlertWorkspace({
         </section>
       )}
 
-      <div className="mon-info">
+      <p className="mon-disclaimer">
         Absence of alerts does not establish legal clearance.
-      </div>
+      </p>
 
     </div>
   )

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 150" fill="none">
+  <defs>
+    <pattern id="windows" width="10" height="8" patternUnits="userSpaceOnUse">
+      <rect width="10" height="8" fill="#efebe2"/>
+      <path d="M0 0H10V8" stroke="#dcd5c5"/>
+    </pattern>
+    <pattern id="glass" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="skewY(-14)">
+      <rect width="7" height="7" fill="#faf8f2"/>
+      <path d="M0 0H7V7" stroke="#bfaa80" stroke-width="1.2"/>
+    </pattern>
+    <pattern id="shade" width="35" height="7" patternUnits="userSpaceOnUse" patternTransform="skewY(18)">
+      <rect width="35" height="7" fill="#f7f3e9"/>
+      <path d="M0 0H35" stroke="#bfaa80" stroke-width="1.3"/>
+    </pattern>
+    <g id="tower" stroke="#bfaa80" stroke-width=".85">
+      <path d="M0 0V-106L52-119V0Z" fill="url(#glass)"/>
+      <path d="M52 0V-119L86-108V0Z" fill="url(#shade)"/>
+    </g>
+    <g id="tree" stroke="#bfaa80">
+      <ellipse cy="-14" rx="8" ry="14" fill="#ede9df"/>
+      <path d="M0 0V-18"/>
+    </g>
+  </defs>
+  <circle cx="415" cy="75" r="62" fill="#efe3c8"/>
+  <path d="M66 144V106H108V86H163V69H194V110H257V58H297V91H380V107H481V71H513V95H546V144Z" fill="url(#windows)"/>
+  <g transform="translate(0 144)">
+    <use href="#tower" transform="translate(130) scale(.84 .4)"/>
+    <use href="#tower" transform="translate(214) scale(.94 .8)"/>
+    <use href="#tower" transform="translate(287) scale(.63 .53)"/>
+    <use href="#tower" x="343"/>
+    <use href="#tower" transform="translate(419) scale(.7 .5)"/>
+    <use href="#tree" x="75"/><use href="#tree" transform="translate(94) scale(.85)"/>
+    <use href="#tree" x="115"/><use href="#tree" x="202"/><use href="#tree" x="304"/>
+    <use href="#tree" x="324"/><use href="#tree" x="460"/><use href="#tree" x="482"/>
+    <use href="#tree" transform="translate(500) scale(.7)"/><use href="#tree" x="535"/>
+    <path d="M30 0H570" stroke="#bfaa80"/>
+  </g>
+</svg>

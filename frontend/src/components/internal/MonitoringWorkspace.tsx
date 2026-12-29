@@ -105,6 +105,7 @@ type Section = keyof typeof sections
 
 type Result = {
   key: string
+  summaryKey?: string
   summary?: Summary
   page?: Page
   error?: string
@@ -136,11 +137,14 @@ function format(key: string, value: unknown): string {
 }
 
 function Status({ value }: { value: unknown }) {
+  if (value === null || value === undefined || value === '') return <span className="mon-muted">—</span>
+
   const label = String(value)
+  const readable = label.replaceAll('_', ' ').toLowerCase()
 
   return (
     <span className={`mon-status mon-${label.toLowerCase()}`}>
-      {label.replaceAll('_', ' ')}
+      {readable.charAt(0).toUpperCase() + readable.slice(1)}
     </span>
   )
 }
@@ -190,7 +194,8 @@ export default function MonitoringWorkspace({
     `${role}:${section}:${offset}:${revision}:${refreshKey}`
 
   const current = result?.key === requestKey ? result : null
-  const summary = current?.summary
+  const summaryKey = `${role}:${revision}:${refreshKey}`
+  const summary = result?.summaryKey === summaryKey ? result?.summary : undefined
   const page = current?.page
   const counts = summary?.monitoring
 
@@ -215,6 +220,7 @@ export default function MonitoringWorkspace({
         if (!controller.signal.aborted) {
           setResult({
             key: requestKey,
+            summaryKey,
             summary: summaryData,
             page: pageData,
           })
@@ -232,32 +238,32 @@ export default function MonitoringWorkspace({
       })
 
     return () => controller.abort()
-  }, [requestKey, section, offset, canViewSummary])
+  }, [requestKey, summaryKey, section, offset, canViewSummary])
 
   const metrics = [
     {
       label: 'Monitoring runs',
       value: counts?.total_runs,
       icon: Activity,
-      detail: `${number(counts?.completed_runs)} completed`,
+      detail: counts?.completed_runs === undefined ? null : `${number(counts.completed_runs)} completed`,
     },
     {
       label: 'Documents processed',
       value: counts?.completed_documents,
       icon: FileCheck,
-      detail: `${number(counts?.failed_documents)} failed`,
+      detail: counts?.failed_documents === undefined ? null : `${number(counts.failed_documents)} failed`,
     },
     {
       label: 'Property checks',
       value: counts?.properties,
       icon: MapPin,
-      detail: 'Processed across monitoring runs',
+      detail: null,
     },
     {
       label: 'Matching candidates',
       value: counts?.candidates,
       icon: GitCompareArrows,
-      detail: 'Candidates generated across runs',
+      detail: null,
     },
   ]
 
@@ -269,43 +275,22 @@ export default function MonitoringWorkspace({
   return (
     <div className="mon-workspace">
 
-      <div className="mon-heading">
-        <h2>Monitoring overview</h2>
-
-        <button
-          type="button"
-          className="mon-button"
-          onClick={() => setRevision(value => value + 1)}
-        >
-          <RefreshCw size={17} />
-          Refresh
-        </button>
-      </div>
-
-      {current?.error && (
-        <div className="mon-error" role="alert">
-          {current.error}
-        </div>
-      )}
-
-      <div className="mon-metrics">
+      <div className="mon-metrics" aria-label="Monitoring totals">
         {metrics.map(metric => (
           <div className="mon-card mon-metric" key={metric.label}>
-            <div className="mon-icon">
-              <metric.icon size={24} />
+            <div className="mon-metric-label">
+              <metric.icon size={18} strokeWidth={1.5} aria-hidden="true" />
+              <span>{metric.label}</span>
             </div>
-
-            <span>{metric.label}</span>
             <strong>{number(metric.value)}</strong>
-
-            <small>{metric.detail}</small>
+            {metric.detail && <small>{metric.detail}</small>}
           </div>
         ))}
       </div>
 
       {summary && (
         <>
-          <div className="mon-card mon-run-status">
+          <div className="mon-card mon-run-status" aria-label="Monitoring runs by status">
             {[
               ['Running', counts?.running_runs],
               ['Pending', counts?.pending_runs],
@@ -314,25 +299,17 @@ export default function MonitoringWorkspace({
               ['Failed', counts?.failed_runs],
             ].map(([label, value]) => (
               <div key={label}>
-                <small>{label}</small>
+                <small><Status value={label} /></small>
                 <strong>{number(value as number | undefined)}</strong>
               </div>
             ))}
           </div>
 
-          {canViewSummary && (
-            <div className="mon-breakdowns">
-              <Breakdown title="Monitoring coverage" values={summary.coverage ?? {}} />
-              <Breakdown title="Property results" values={summary.results ?? {}} />
-              <Breakdown title="Match review status" values={summary.match_reviews ?? {}} />
-            </div>
-          )}
         </>
       )}
 
-      <section className="mon-card">
-
-        <div className="mon-tabs" aria-label="Monitoring reports">
+      <section className="mon-card mon-reports" aria-label="Monitoring reports">
+        <div className="mon-tabs" role="group" aria-label="Report type">
           {(Object.keys(sections) as Section[]).map(key => (
             <button
               type="button"
@@ -359,16 +336,28 @@ export default function MonitoringWorkspace({
           </p>
         )}
 
-        {!current ? (
+        {current?.error ? (
+          <div className="mon-error" role="alert">
+            <span>{current.error}</span>
+            <button type="button" className="mon-button"
+              onClick={() => setRevision(value => value + 1)}>
+              <RefreshCw size={16} aria-hidden="true" /> Try again
+            </button>
+          </div>
+        ) : !current ? (
           <p className="mon-empty" role="status">
-            Loading monitoring data...
+            Loading {config.label.toLowerCase()}…
           </p>
         ) : page && page.results.length === 0 ? (
-          <p className="mon-empty">No records found.</p>
+          <div className="mon-empty" role="status">
+            <p>No {config.label.toLowerCase()} records.</p>
+            {offset > 0 && <button type="button" className="mon-button"
+              onClick={() => setOffset(0)}>Return to first page</button>}
+          </div>
         ) : page ? (
           <>
             <div className="mon-table-scroll">
-              <table className="mon-table">
+              <table className="mon-table" aria-label={config.label}>
                 <thead>
                   <tr>
                     {config.columns.map(([key, label]) => (
@@ -383,6 +372,7 @@ export default function MonitoringWorkspace({
                       {config.columns.map(([key]) => (
                         <td key={key}>
                           {key === 'status' ||
+                          key === 'coverage_status' ||
                           key === 'review_status' ||
                           key === 'match_level' ? (
                             <Status value={row[key]} />
@@ -397,7 +387,7 @@ export default function MonitoringWorkspace({
               </table>
             </div>
 
-            <div className="mon-pagination">
+            <div className="mon-pagination" hidden={page.count <= LIMIT && offset === 0}>
               <button
                 type="button"
                 className="mon-button"
@@ -411,7 +401,7 @@ export default function MonitoringWorkspace({
               </button>
 
               <span>
-                {offset + 1}–{Math.min(offset + LIMIT, page.count)}
+                {offset + 1}–{Math.min(offset + page.results.length, page.count)}
                 {' '}of {page.count}
               </span>
 
@@ -430,11 +420,17 @@ export default function MonitoringWorkspace({
 
       </section>
 
-      {summary && (
-        <div className="mon-info">
-          {summary.disclaimer}
+      {canViewSummary && summary && (
+        <div className="mon-breakdowns" aria-label="Detailed monitoring summary">
+          <Breakdown title="Monitoring coverage" values={summary.coverage ?? {}} />
+          <Breakdown title="Property results" values={summary.results ?? {}} />
+          <Breakdown title="Match review status" values={summary.match_reviews ?? {}} />
         </div>
       )}
+
+      <p className="mon-disclaimer">
+        {summary?.disclaimer ?? 'Absence of alerts does not establish legal clearance.'}
+      </p>
 
     </div>
   )

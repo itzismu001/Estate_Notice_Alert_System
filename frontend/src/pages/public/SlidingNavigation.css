@@ -1,0 +1,196 @@
+.eglp .eglp-drawer,
+.eglp .eglp-drawer-overlay {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+
+  .eglp .eglp-drawer-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 7, 20, .62);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .4s, visibility .4s;
+    z-index: 100;
+  }
+
+  .eglp .eglp-drawer-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .eglp .eglp-drawer {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    top: 0;
+    left: 0;
+    width: min(390px, 88vw);
+    height: 100dvh;
+    padding: 30px;
+    overflow-y: auto;
+    z-index: 101;
+
+    background:
+      radial-gradient(
+        ellipse at top left,
+        rgba(139, 92, 246, .24),
+        transparent 55%
+      ),
+      rgba(11, 16, 32, .96);
+
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+
+    border-right: 1px solid rgba(196, 181, 253, .25);
+
+    box-shadow: 25px 0 80px rgba(0, 0, 0, .35);
+
+    transform: translateX(-110%);
+    visibility: hidden;
+
+    transition:
+      transform .65s cubic-bezier(.785,.135,.15,.86),
+      visibility .65s;
+  }
+
+  .eglp .eglp-drawer.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .eglp-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 28px;
+    border-bottom: 1px solid #ffffff20;
+  }
+
+  .eglp-drawer-header > span {
+    font-weight: 750;
+    font-size: 25px;
+    letter-spacing: -.8px;
+    color: #e7e4ff;
+  }
+
+  .eglp-drawer-header button {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    background: #ffffff0b;
+    color: white;
+    border: 1px solid #ffffff25;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform .3s, background .3s;
+  }
+
+  .eglp-drawer-header button:hover {
+    background: #c4b5fd25;
+    transform: rotate(90deg);
+  }
+
+  .eglp .eglp-drawer ul {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    padding: 0;
+    margin: 48px 0;
+    gap: 12px;
+  }
+
+  .eglp .eglp-drawer li {
+    overflow: hidden;
+    border-bottom: 1px solid #ffffff0e;
+  }
+
+  .eglp .eglp-drawer li a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 17px 0;
+    color: #f2f1ff;
+    font-size: 25px;
+    font-weight: 500;
+    letter-spacing: -.5px;
+    text-decoration: none;
+    transform: translateY(110%);
+    opacity: 0;
+
+    transition:
+      transform .55s cubic-bezier(.785,.135,.15,.86),
+      opacity .45s,
+      color .25s;
+  }
+
+  .eglp .eglp-drawer.is-open li a {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .eglp-drawer.is-open li:nth-child(1) a {
+    transition-delay: .15s;
+  }
+
+  .eglp-drawer.is-open li:nth-child(2) a {
+    transition-delay: .22s;
+  }
+
+  .eglp-drawer.is-open li:nth-child(3) a {
+    transition-delay: .29s;
+  }
+
+  .eglp-drawer.is-open li:nth-child(4) a {
+    transition-delay: .36s;
+  }
+
+  .eglp-drawer.is-open li:nth-child(5) a {
+    transition-delay: .43s;
+  }
+
+  .eglp .eglp-drawer li a svg {
+    color: #a5d8ff;
+    transition: transform .3s;
+  }
+
+  .eglp .eglp-drawer li a:hover {
+    color: #c4b5fd;
+  }
+
+  .eglp .eglp-drawer li a:hover svg {
+    transform: translateX(4px);
+  }
+
+  .eglp .eglp-drawer > .eglp-button {
+    margin-top: auto;
+    min-height: 54px;
+    flex-shrink: 0;
+  }
+
+  .eglp .eglp-menu-button {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    border: 1px solid #ffffff25;
+    background: #ffffff0c;
+    color: #e2d8ff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eglp .eglp-drawer,
+  .eglp .eglp-drawer *,
+  .eglp .eglp-drawer-overlay {
+    transition: none !important;
+  }
+}

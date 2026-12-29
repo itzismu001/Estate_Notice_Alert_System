@@ -1,162 +1,460 @@
+/* Contact workspace — UI refinement using Unslop by Damir Sokolovsky
+   https://github.com/heydamir/unslop (CC BY 4.0). */
+.eg-workspace .ct-management,
+.ct-management {
+  --ct-ink: #242321;
+  --ct-muted: #62615d;
+  --ct-surface: #fff;
+  --ct-raised: #f6f5f2;
+  --ct-border: #e1dfd9;
+  --ct-control-border: #aaa8a2;
+  --ct-accent: var(--desk-bronze, #816234);
+  --ct-primary-ink: #fff;
+  --ct-positive: #286144;
+  --ct-danger: #a13b38;
+  --ct-warning: #835a24;
+  --ct-positive-bg: #eef5ef;
+  --ct-danger-bg: #fbefed;
+  --ct-warning-bg: #faf3e6;
+  color: var(--ct-ink);
+  min-width: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: 12px;
+  background: var(--ct-surface);
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.eg-workspace[data-theme="dark"] .ct-management {
+  --ct-ink: #ededed;
+  --ct-muted: #b4b5b7;
+  --ct-surface: #202429;
+  --ct-raised: #292e34;
+  --ct-border: #41464c;
+  --ct-control-border: #777d84;
+  --ct-accent: var(--desk-gold, #ebcd91);
+  --ct-primary-ink: #171717;
+  --ct-positive: #8bd8b1;
+  --ct-danger: #ffb6ad;
+  --ct-warning: #efd0a0;
+  --ct-positive-bg: #253b31;
+  --ct-danger-bg: #402b2b;
+  --ct-warning-bg: #393124;
+}
 .ct-management fieldset {
   padding: 0;
   margin: 0;
   border: 0;
   min-width: 0;
 }
-
-.ct-filters {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 14px;
-  margin-bottom: 22px;
+.ct-management .cw-body {
+  padding: 24px;
+  border: 0;
 }
-
-.ct-filters form {
-  display: flex;
-  gap: 10px;
+.ct-management .cw-heading {
+  gap: 16px;
+  align-items: center;
+}
+.ct-management .cw-heading h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--ct-ink);
+  overflow-wrap: anywhere;
+}
+.ct-management .ct-toolbar,
+.ct-management .ct-detail-heading {
+  margin-bottom: 24px;
+}
+.ct-management .ct-detail-heading > div {
+  flex: 1 1 220px;
   min-width: 0;
 }
-
-.ct-grid {
+.ct-management .ct-contact-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 0;
+  color: var(--ct-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ct-management .ct-count {
+  color: var(--ct-muted);
+  font-size: 14px;
+}
+.ct-management .ct-back {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--ct-border);
+}
+.ct-management .ct-feedback {
+  padding: 16px 24px 0;
+}
+.ct-management .ct-feedback :is(.eg-error, .cw-success) {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--ct-border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.eg-workspace .ct-management .ct-feedback .eg-error {
+  background: var(--ct-danger-bg);
+  color: var(--ct-danger);
+}
+.ct-management .ct-feedback .cw-success {
+  background: var(--ct-positive-bg);
+  color: var(--ct-positive);
+}
+.ct-management .ct-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.ct-management .ct-filters form {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.ct-management .ct-filters form input { flex: 1; }
+.ct-management .ct-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 16px;
 }
-
-.ct-grid label {
+.ct-management .ct-grid label,
+.ct-management .cw-reason {
   display: grid;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #304858;
+  min-width: 0;
+  color: var(--ct-ink);
+  font-size: 14px;
+  font-weight: 500;
 }
-
-.ct-management input:not([type="checkbox"]),
-.ct-management select,
-.ct-management textarea {
+.ct-management .ct-notes { grid-column: 1 / -1; }
+.ct-management :is(input:not([type="checkbox"]), select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: 12px 14px;
-  border: 1px solid #d7e2eb;
-  border-radius: 9px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--ct-control-border);
+  border-radius: 8px;
+  background: var(--ct-surface);
+  color: var(--ct-ink);
   font: inherit;
-  background: #fff;
-  color: #203748;
+  font-size: 14px;
+  font-weight: 400;
 }
-
-.ct-management input:focus,
-.ct-management select:focus,
-.ct-management textarea:focus {
-  outline: 2px solid #b4dfe3;
-}
-
-.ct-management input:disabled,
-.ct-management select:disabled,
-.ct-management textarea:disabled {
-  background: #f3f7fa;
-  color: #304858;
-  opacity: 1;
-}
-
-.ct-management button:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-}
-
-.ct-muted {
-  display: block;
-  margin-top: 6px;
-  color: #687e90;
-  overflow-wrap: anywhere;
-}
-
-.ct-section {
-  border-top: 1px solid #e2e8ef;
-  padding-top: 22px;
-  margin-top: 24px;
-}
-
-.ct-section h3 {
-  color: #203748;
-  font-size: 16px;
-  margin: 0 0 14px;
-}
-
-.ct-help {
-  color: #687e90;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.ct-consent-card {
-  border: 1px solid #d7e2eb;
-  border-radius: 12px;
-  padding: 20px;
-  overflow-wrap: anywhere;
-}
-
-.ct-consent-card h3 {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: #246f78;
-}
-
-.ct-consent-card .cw-status {
-  margin: 4px 6px 4px 0;
-}
-
-.ct-consent-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
-
-.ct-history {
-  display: grid;
-  gap: 6px;
-  border-left: 3px solid #8dbcc1;
-  border-radius: 0 9px 9px 0;
-  background: #f5f8fc;
-  padding: 15px;
-  margin-bottom: 12px;
-  overflow-wrap: anywhere;
-  color: #304858;
-}
-
-.ct-history small {
-  color: #687e90;
-}
-
-.ct-history p {
-  margin: 4px 0 0;
-}
-
-.ct-confirm {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 18px 0;
-  color: #304858;
-  font-size: 13px;
+.ct-management textarea {
+  min-height: 80px;
+  resize: vertical;
   line-height: 1.5;
 }
-
-.ct-confirm input {
-  accent-color: #246f78;
-  margin-top: 3px;
+.ct-management .cw-reason { margin-top: 16px; }
+.ct-management select option {
+  color: var(--ct-ink);
+  background: var(--ct-surface);
 }
+.ct-management input::placeholder,
+.ct-management textarea::placeholder {
+  color: var(--ct-muted);
+  opacity: 1;
+}
+.ct-management :is(input, select, textarea):disabled {
+  background: var(--ct-raised);
+  color: var(--ct-muted);
+  opacity: 1;
+}
+.ct-management :is(.eg-primary-action, .ct-secondary, .cw-reject, .cw-return, .eg-pagination button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--ct-border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--ct-ink);
+  background: var(--ct-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.ct-management .eg-primary-action {
+  background: var(--ct-accent);
+  color: var(--ct-primary-ink);
+  border-color: var(--ct-accent);
+}
+.ct-management .eg-primary-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ct-accent) 90%, var(--ct-ink));
+  color: var(--ct-primary-ink);
+}
+.ct-management .cw-link {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  color: var(--ct-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ct-management .cw-link:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ct-management .cw-reject { color: var(--ct-danger); }
+.ct-management .cw-return { color: var(--ct-ink); }
+.ct-management :is(.ct-secondary, .cw-return, .cw-reject, .eg-pagination button):hover:not(:disabled) {
+  background: var(--ct-raised);
+  border-color: var(--ct-control-border);
+}
+.ct-management .cw-actions {
+  gap: 12px;
+  margin-top: 24px;
+}
+.ct-management button:disabled { opacity: .55; cursor: not-allowed; }
+.eg-workspace .ct-management :is(input, select, textarea, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--ct-accent);
+  outline-offset: 2px;
+}
+.ct-management .ct-muted {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ct-muted);
+  overflow-wrap: anywhere;
+}
+.ct-management .eg-table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--ct-border);
+  border-radius: 8px;
+}
+.eg-workspace .ct-management .eg-table {
+  font-size: 14px;
+  border-collapse: collapse;
+  width: 100%;
+}
+.eg-workspace .ct-management .eg-table :is(th, td) {
+  padding: 12px 16px;
+  border-color: var(--ct-border);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: 400;
+}
+.eg-workspace .ct-management .eg-table th {
+  background: var(--ct-raised);
+  color: var(--ct-muted);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.eg-workspace .ct-management .eg-table td {
+  color: var(--ct-ink);
+}
+.ct-management .eg-table td:first-child { min-width: 144px; }
+.ct-management .eg-table td:nth-child(2) { min-width: 144px; }
+.ct-management .eg-table td:nth-child(-n+3) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ct-management .eg-table td strong { font-weight: 500; }
+.eg-workspace .ct-management .eg-table :is(td, th):last-child { text-align: right; }
+.eg-workspace .ct-management .eg-table tbody tr:hover {
+  background: var(--ct-raised);
+}
+.ct-management .eg-pagination {
+  padding: 16px 0 0;
+  border: 0;
+  gap: 8px;
+  color: var(--ct-muted);
+  font-size: 14px;
+}
+.ct-management .ct-clear { display: block; margin: 8px auto 0; }
+.ct-management .ct-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: normal;
+  line-height: 1.5;
+  color: var(--ct-muted);
+}
+.ct-management .ct-state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ct-management .ct-state[data-state="positive"] { color: var(--ct-positive); }
+.ct-management .ct-section {
+  border-top: 1px solid var(--ct-border);
+  padding-top: 24px;
+  margin-top: 32px;
+}
+.ct-management .ct-section h3 {
+  color: var(--ct-ink);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  margin: 0 0 8px;
+}
+.ct-management .ct-help {
+  color: var(--ct-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin: 8px 0 12px;
+}
+.ct-management .ct-channel-grid { margin-top: 16px; }
+.ct-management .ct-consent-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--ct-border);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.ct-management .ct-channel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ct-management .ct-channel-heading h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+.ct-management .ct-revision {
+  color: var(--ct-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ct-management .ct-destination {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  color: var(--ct-ink);
+  overflow-wrap: anywhere;
+}
+.ct-management .ct-channel-states {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-block: 12px;
+  border-block: 1px solid var(--ct-border);
+}
+.ct-management .ct-channel-states > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ct-management .ct-channel-states dt {
+  color: var(--ct-muted);
+  font-size: 13px;
+}
+.ct-management .ct-channel-states dd { margin: 0; text-align: right; }
+.ct-management .ct-eligibility { margin: 12px 0 16px; }
+.ct-management .ct-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.ct-management .ct-consent-actions button { font-size: 13px; }
+.ct-management .cw-returned {
+  background: var(--ct-warning-bg);
+  color: var(--ct-warning);
+  border-radius: 8px;
+  margin: 12px 0;
+  padding: 12px;
+}
+.ct-management .ct-action-form {
+  border: 1px solid var(--ct-border);
+  border-radius: 12px;
+  padding: 20px;
+  background: var(--ct-raised);
+}
+.ct-management .ct-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0;
+  color: var(--ct-ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.ct-management .ct-confirm input {
+  flex: 0 0 auto;
+  accent-color: var(--ct-accent);
+  margin: 4px 0 0;
+  width: 16px;
+  height: 16px;
+}
+.ct-management .ct-history-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--ct-border);
+}
+.ct-management .ct-history {
+  display: grid;
+  gap: 4px;
+  padding: 16px 0;
+  color: var(--ct-ink);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.ct-management .ct-history + .ct-history { border-top: 1px solid var(--ct-border); }
+.ct-management .ct-history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.ct-management .ct-history-heading strong { font-weight: 500; }
+.ct-management .ct-history :is(small,time) { color: var(--ct-muted); font-size: 12px; }
+.ct-management .ct-history p { margin: 4px 0 0; }
+.eg-workspace[data-large="true"] .ct-management :is(.ct-help, .ct-grid label, .ct-state, .ct-revision, .ct-muted, input, select, textarea, .eg-table, .eg-table th, button) { font-size: 16px; }
+.eg-workspace[data-density="compact"] .ct-management .eg-table :is(td,th) { padding-block: 8px; }
 
-@media (max-width: 700px) {
-  .ct-grid,
-  .ct-filters {
-    grid-template-columns: 1fr;
-  }
-
-  .ct-filters form {
-    flex-wrap: wrap;
+@media (max-width: 760px) {
+  .ct-management .cw-body { padding: 16px; }
+  .ct-management .ct-back { padding-inline: 16px; }
+  .ct-management .ct-feedback { padding-inline: 16px; }
+  .ct-management .ct-grid,
+  .ct-management .ct-filters { grid-template-columns: minmax(0, 1fr); }
+  .ct-management .ct-filters form { flex-wrap: wrap; }
+  .ct-management .ct-filters form input { flex: 1 1 180px; }
+  .ct-management .ct-filters form button { flex: 0 0 auto; }
+  .ct-management .ct-action-form { padding: 16px; }
+  .ct-management .ct-consent-actions button { flex: 0 1 auto; }
+}
+@media (max-width: 440px) {
+  .ct-management .ct-toolbar .eg-primary-action,
+  .ct-management .cw-actions button,
+  .ct-management .ct-consent-actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-management :is(.eg-primary-action, .ct-secondary, .cw-reject, .cw-return, .eg-pagination button) {
+    transition: none;
   }
 }

@@ -1,0 +1,116 @@
+@font-face {
+  font-family: 'EstateLora';
+  src: url('/estateguard-hd/Lora_400Regular.ttf')
+       format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'EstateLora';
+  src: url('/estateguard-hd/Lora_400Regular_Italic.ttf')
+       format('truetype');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'EstateSans';
+  src: url('/estateguard-hd/DMSans_400Regular.ttf')
+       format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+
+.eglp {
+  --landing-serif: 'EstateLora', Georgia, serif;
+  --landing-sans: 'EstateSans', Arial, sans-serif;
+  --landing-gold: #f8ce91;
+
+  font-family: var(--landing-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Headings */
+
+.eglp :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--landing-serif) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.eglp .eglp-section h2 {
+  font-size: clamp(36px, 4.5vw, 76px);
+  letter-spacing: -0.055em;
+  line-height: 1.12;
+}
+
+.eglp .eglp-section h3 {
+  font-size: clamp(22px, 2vw, 32px);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+
+/* Golden italic emphasis */
+
+.eglp :is(h1, h2, h3) :is(em, i) {
+  font-family: var(--landing-serif) !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  color: var(--landing-gold);
+}
+
+/* Body typography */
+
+.eglp :is(
+  p, a, button, input, select,
+  textarea, label, small, li,
+  summary, footer, nav
+) {
+  font-family: var(--landing-sans) !important;
+}
+
+.eglp .eglp-section p {
+  font-size: clamp(16px, 1.15vw, 20px);
+  line-height: 1.8;
+  letter-spacing: 0.005em;
+}
+
+.eglp :is(button, nav a) {
+  letter-spacing: 0.015em;
+}
+
+/* Preserve heading typography inside nested elements */
+
+.eglp :is(h1, h2, h3, h4) span {
+  font-family: var(--landing-serif) !important;
+  font-weight: 400;
+}
+
+/* FAQ */
+
+.eglp summary {
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.5;
+}
+
+/* Mobile */
+
+@media (max-width: 768px) {
+  .eglp .eglp-section h2 {
+    font-size: clamp(32px, 8vw, 48px);
+  }
+
+  .eglp .eglp-section h3 {
+    font-size: 23px;
+  }
+
+  .eglp .eglp-section p {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+}
