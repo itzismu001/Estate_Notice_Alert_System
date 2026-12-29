@@ -42,6 +42,14 @@ def execute_monitoring_result(result_id):
 
     coverage = calculate_run_coverage(run)
 
+    if coverage != "COMPLETE":
+        return {
+            "result_id": result.pk,
+            "status": "WAITING_FOR_DOCUMENTS",
+            "coverage": coverage,
+            "automatic_alert_allowed": False,
+        }
+
     result.status = "RUNNING"
     result.coverage_status = coverage
     result.save()
@@ -103,6 +111,18 @@ def _execute_monitoring_run(run_id):
     if run.status != "RUNNING":
         return {"status": "BLOCKED", "run_id": run_id}
 
+    coverage = calculate_run_coverage(run)
+
+    if coverage != "COMPLETE":
+        return {
+            "run_id": run_id,
+            "status": "WAITING_FOR_DOCUMENTS",
+            "coverage": coverage,
+            "processed": 0,
+            "errors": [],
+            "automatic_alert_allowed": False,
+        }
+
     result_ids = list(
         run.results.filter(
             status__in=["PENDING", "MATCHING_PENDING"]
@@ -125,7 +145,7 @@ def _execute_monitoring_run(run_id):
         except Exception as exc:
             errors.append({
                 "result_id": result_id,
-                "error": str(exc),
+                "error": type(exc).__name__,
             })
 
     finalization = finalize_monitoring_run(run_id)

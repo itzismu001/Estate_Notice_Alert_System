@@ -36,12 +36,15 @@ def prepare_monitoring_run_task(run_id):
 
 
 from celery import shared_task
-from monitoring.services.execution import execute_monitoring_run
 
 
 @shared_task(name="monitoring.execute_monitoring_run")
 def execute_monitoring_run_task(run_id):
-    return execute_monitoring_run(run_id)
+    from monitoring.services.pipeline import (
+        run_monitoring_pipeline,
+    )
+
+    return run_monitoring_pipeline(run_id)
 
 
 from monitoring.services.pipeline import run_monitoring_pipeline

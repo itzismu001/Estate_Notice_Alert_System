@@ -1,3 +1,4 @@
+from unittest.mock import patch as coverage_patch
 from datetime import timedelta
 
 from django.test import TestCase
@@ -187,7 +188,11 @@ class FunctionalStaleRecoveryTests(TestCase):
             other.close()
 
 
-    def test_execution_respects_batch_limit(self):
+    @coverage_patch(
+        "monitoring.services.execution.calculate_run_coverage",
+        return_value="COMPLETE",
+    )
+    def test_execution_respects_batch_limit(self, coverage):
         from unittest.mock import patch
         from django.test import override_settings
         from monitoring.services.execution import (
