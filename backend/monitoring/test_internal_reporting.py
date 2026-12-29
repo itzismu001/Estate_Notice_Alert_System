@@ -240,3 +240,62 @@ class InternalReportingTests(APITestCase):
         )
 
         self.assertIn(response.status_code, (403, 405))
+
+
+    def test_company_alert_status_filters(self):
+        self.client.force_login(self.admin)
+
+        url = reverse(
+            "monitoring:internal-company-alerts",
+            kwargs={"company_id": 1},
+        )
+
+        for status in ("ACTIVE", "WITHDRAWN"):
+            response = self.client.get(
+                url, {"status": status}
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.data["count"], 0)
+
+        response = self.client.get(
+            url, {"status": "INVALID"}
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_alert_validation_health_summary(self):
+        from monitoring.models import AlertValidationState
+        from django.utils import timezone
+
+        AlertValidationState.objects.create(
+            key="company-alerts",
+            completed_cycles=3,
+            last_checked_at=timezone.now(),
+            last_report={
+                "status": "PARTIAL",
+                "checked": 10,
+                "failed": 1,
+                "errors": [
+                    {"alert_id": 1, "error": "RuntimeError"}
+                ],
+            },
+        )
+
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse("monitoring:internal-monitoring-summary")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        health = response.data["alert_validation"]
+
+        self.assertTrue(health["initialized"])
+        self.assertEqual(health["completed_cycles"], 3)
+        self.assertEqual(health["last_batch_checked"], 10)
+        self.assertEqual(health["last_batch_failed"], 1)
+        self.assertEqual(health["last_batch_status"], "PARTIAL")
+        self.assertNotIn("errors", health)
+        self.assertNotIn("cursor", health)

@@ -68,3 +68,23 @@ class DashboardReportTests(TestCase):
             safe_csv_value("=1+1"),
             "'=1+1",
         )
+
+
+    def test_admin_dashboard_query_count(self):
+        from monitoring.services.dashboard import (
+            get_admin_monitoring_dashboard,
+        )
+
+        with self.assertNumQueries(1):
+            report = get_admin_monitoring_dashboard()
+
+        self.assertEqual(
+            report["total_runs"],
+            report["running_runs"]
+            + report["completed_runs"]
+            + report["partial_runs"]
+            + report["failed_runs"]
+            + report["pending_runs"],
+        )
+
+        self.assertIn("expected_property_checks", report)

@@ -1,4 +1,4 @@
-from django.db.models import Sum
+from django.db.models import Sum, Count, Q
 
 from companies.models import CompanyMembership
 from properties.models import Property
@@ -77,41 +77,32 @@ def get_company_dashboard(user):
 
 
 def get_admin_monitoring_dashboard():
-    runs = MonitoringRun.objects.all()
-
-    totals = runs.aggregate(
+    totals = MonitoringRun.objects.aggregate(
+        total_runs=Count("pk"),
+        running_runs=Count(
+            "pk", filter=Q(status="RUNNING")
+        ),
+        completed_runs=Count(
+            "pk", filter=Q(status="COMPLETED")
+        ),
+        partial_runs=Count(
+            "pk", filter=Q(status="PARTIAL")
+        ),
+        failed_runs=Count(
+            "pk", filter=Q(status="FAILED")
+        ),
+        pending_runs=Count(
+            "pk", filter=Q(status="PENDING")
+        ),
         documents=Sum("total_documents"),
         completed_documents=Sum("completed_documents"),
         failed_documents=Sum("failed_documents"),
         properties=Sum("processed_properties"),
+        expected_property_checks=Sum("total_properties"),
         candidates=Sum("total_candidates"),
     )
 
     return {
-        "total_runs": runs.count(),
-
-        "running_runs": runs.filter(
-            status="RUNNING"
-        ).count(),
-
-        "completed_runs": runs.filter(
-            status="COMPLETED"
-        ).count(),
-
-        "partial_runs": runs.filter(
-            status="PARTIAL"
-        ).count(),
-
-        "failed_runs": runs.filter(
-            status="FAILED"
-        ).count(),
-
-        "pending_runs": runs.filter(
-            status="PENDING"
-        ).count(),
-
-        **{
-            key: value or 0
-            for key, value in totals.items()
-        },
+        key: value or 0
+        for key, value in totals.items()
     }

@@ -72,6 +72,35 @@ def paginated_response(request, queryset, fields):
     })
 
 
+def alert_validation_summary():
+    from django.conf import settings
+    from monitoring.models import AlertValidationState
+
+    state = AlertValidationState.objects.filter(
+        key="company-alerts"
+    ).first()
+
+    report = state.last_report if state else {}
+
+    return {
+        "configured_enabled": getattr(
+            settings,
+            "MONITORING_ALERT_VALIDATION_ENABLED",
+            False,
+        ),
+        "initialized": state is not None,
+        "completed_cycles": (
+            state.completed_cycles if state else 0
+        ),
+        "last_checked_at": (
+            state.last_checked_at if state else None
+        ),
+        "last_batch_status": report.get("status"),
+        "last_batch_checked": report.get("checked", 0),
+        "last_batch_failed": report.get("failed", 0),
+    }
+
+
 def internal_monitoring_summary(request):
     require_permissions(
         request.user,
@@ -84,6 +113,7 @@ def internal_monitoring_summary(request):
 
     return private_response({
         "monitoring": get_admin_monitoring_dashboard(),
+        "alert_validation": alert_validation_summary(),
         "results": status_counts(
             MonitoringResult.objects.all()
         ),
@@ -149,6 +179,17 @@ def internal_company_alerts(request, company_id):
     alerts = CompanyAlert.objects.filter(
         company_id=company_id
     ).order_by("-created_at", "-pk")
+
+    status = request.query_params.get("status")
+
+    if status is not None:
+        if status not in ("ACTIVE", "WITHDRAWN"):
+            return Response(
+                {"error": "Invalid alert status."},
+                status=400,
+            )
+
+        alerts = alerts.filter(status=status)
 
     return paginated_response(
         request,

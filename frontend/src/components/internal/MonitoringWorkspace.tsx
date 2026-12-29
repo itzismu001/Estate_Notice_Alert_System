@@ -27,6 +27,16 @@ type Summary = {
   results?: Counts
   coverage?: Counts
   match_reviews?: Counts
+  alerts?: Counts
+  alert_validation?: {
+    configured_enabled: boolean
+    initialized: boolean
+    completed_cycles: number
+    last_checked_at: string | null
+    last_batch_status: string | null
+    last_batch_checked: number
+    last_batch_failed: number
+  }
   disclaimer: string
 }
 
@@ -425,6 +435,41 @@ export default function MonitoringWorkspace({
           <Breakdown title="Monitoring coverage" values={summary.coverage ?? {}} />
           <Breakdown title="Property results" values={summary.results ?? {}} />
           <Breakdown title="Match review status" values={summary.match_reviews ?? {}} />
+          <Breakdown title="Company alerts" values={summary.alerts ?? {}} />
+        </div>
+      )}
+
+      {canViewSummary && summary?.alert_validation && (
+        <div className="mon-card mon-breakdown">
+          <h3>Alert validation health</h3>
+
+          {[
+            ['Automatic validation',
+              summary.alert_validation.configured_enabled
+                ? 'Configured enabled' : 'Disabled'],
+            ['Completed scan cycles',
+              summary.alert_validation.completed_cycles],
+            ['Last validation',
+              summary.alert_validation.last_checked_at
+                ? format('checked_at', summary.alert_validation.last_checked_at)
+                : 'Not yet executed'],
+            ['Last batch status',
+              summary.alert_validation.last_batch_status ?? 'Not available'],
+            ['Alerts checked',
+              summary.alert_validation.last_batch_checked],
+            ['Validation failures',
+              summary.alert_validation.last_batch_failed],
+          ].map(([label, value]) => (
+            <div className="mon-count-row" key={String(label)}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+            </div>
+          ))}
+
+          <p className="mon-muted">
+            Configuration does not confirm that the background
+            scheduler is running.
+          </p>
         </div>
       )}
 
