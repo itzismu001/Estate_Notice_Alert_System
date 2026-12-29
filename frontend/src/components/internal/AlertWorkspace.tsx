@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import {
   Bell,
   Send,
+  Mail,
   Search,
   RefreshCw,
   ChevronLeft,
@@ -14,6 +15,7 @@ import type { StaffUser } from '../../api/staffAuth'
 
 import './MonitoringWorkspace.css'
 import './AlertWorkspace.css'
+import EmailDeliveryDetails from './EmailDeliveryDetails'
 
 const BASE = '/api/monitoring/internal/'
 const LIMIT = 20
@@ -90,9 +92,11 @@ export default function AlertWorkspace({
   const canViewDeliveries =
     role === 'OWNER' || role === 'MANAGER'
 
-  const [tab, setTab] = useState<'alerts' | 'deliveries'>('alerts')
+  const [tab, setTab] = useState<'alerts' | 'deliveries' | 'email'>('alerts')
 
   const mode = canViewDeliveries ? tab : 'alerts'
+  const endpoint = mode === 'email' ? 'deliveries' : mode
+  const channelFilter = mode === 'email' ? '&channel=EMAIL' : ''
 
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -100,6 +104,10 @@ export default function AlertWorkspace({
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [offset, setOffset] = useState(0)
   const [revision, setRevision] = useState(0)
+  const [emailDetails, setEmailDetails] = useState<{
+    companyId: number
+    deliveryId?: number
+  } | null>(null)
 
   const [companies, setCompanies] =
     useState<Load<CompanyPage> | null>(null)
@@ -159,7 +167,7 @@ export default function AlertWorkspace({
     const controller = new AbortController()
 
     apiRequest<ReportPage>(
-      `${BASE}companies/${companyId}/${mode}/?limit=${LIMIT}&offset=${offset}`,
+      `${BASE}companies/${companyId}/${endpoint}/?limit=${LIMIT}&offset=${offset}${channelFilter}`,
       { signal: controller.signal },
     )
       .then(data => {
@@ -177,11 +185,12 @@ export default function AlertWorkspace({
       })
 
     return () => controller.abort()
-  }, [companyId, mode, offset, reportKey])
+  }, [companyId, endpoint, channelFilter, offset, reportKey])
 
-  function selectTab(next: 'alerts' | 'deliveries') {
-    if (next === 'deliveries' && !canViewDeliveries) return
+  function selectTab(next: 'alerts' | 'deliveries' | 'email') {
+    if (next !== 'alerts' && !canViewDeliveries) return
 
+    setEmailDetails(null)
     setTab(next)
     setOffset(0)
   }
@@ -319,6 +328,18 @@ export default function AlertWorkspace({
                 Notification delivery
               </button>
             )}
+
+            {canViewDeliveries && (
+              <button
+                type="button"
+                className={mode === 'email' ? 'active' : ''}
+                aria-pressed={mode === 'email'}
+                onClick={() => selectTab('email')}
+              >
+                <Mail size={16} strokeWidth={1.5} aria-hidden="true" />
+                Email notifications
+              </button>
+            )}
           </div>
 
           <div className="aw-report-heading">
@@ -339,6 +360,65 @@ export default function AlertWorkspace({
               Mock sent and mock delivered are simulated statuses.
               Recorded timestamps alone do not verify external WhatsApp or email delivery.
             </p>
+          )}
+
+          {mode === 'email' && (
+            <div className="aw-email-panel">
+              <div className="aw-email-heading">
+                <Mail size={20} aria-hidden="true" />
+                <strong>Email notifications</strong>
+              </div>
+
+              <button
+                type="button"
+                className="mon-button aw-preview-button"
+                onClick={() => setEmailDetails({
+                  companyId: company.id,
+                })}
+              >
+                <Mail size={16} />
+                Preview email template
+              </button>
+
+              <div className="aw-email-grid">
+                <div>
+                  <small>Email provider</small>
+                  <strong>Resend</strong>
+                </div>
+                <div>
+                  <small>Environment</small>
+                  <strong>Controlled testing</strong>
+                </div>
+                <div>
+                  <small>External sending</small>
+                  <strong>Unavailable in this workspace</strong>
+                </div>
+                <div>
+                  <small>WhatsApp</small>
+                  <strong>Phase 2</strong>
+                </div>
+              </div>
+
+              <p>
+                Register and verify recipient email consent in Company
+                Contacts before notification delivery.
+              </p>
+              <p>
+                Sent means provider acceptance for real email submissions.
+                Delivered requires separate provider confirmation.
+                Mock statuses are simulated.
+              </p>
+            </div>
+          )}
+
+          {mode === 'email' &&
+            emailDetails?.companyId === company.id && (
+              <EmailDeliveryDetails
+                key={`${company.id}:${emailDetails.deliveryId ?? 'preview'}`}
+                companyId={company.id}
+                deliveryId={emailDetails.deliveryId}
+                onClose={() => setEmailDetails(null)}
+              />
           )}
 
           {!reportResult ? (
@@ -415,6 +495,19 @@ export default function AlertWorkspace({
                       <td>
                         <strong>#{display(row.id)}</strong>
                         <small className="aw-secondary">Alert #{display(row.alert_id)}</small>
+
+                        {mode === 'email' && (
+                          <button
+                            type="button"
+                            className="mon-button aw-view-details"
+                            onClick={() => setEmailDetails({
+                              companyId: company.id,
+                              deliveryId: Number(row.id),
+                            })}
+                          >
+                            View details
+                          </button>
+                        )}
                       </td>
                       <td>{row.channel === 'WHATSAPP' ? 'WhatsApp'
                         : row.channel === 'EMAIL' ? 'Email' : display(row.channel)}</td>
