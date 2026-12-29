@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from monitoring.services.finalization import finalize_monitoring_run
 from django.utils import timezone
@@ -96,7 +97,7 @@ def execute_monitoring_result(result_id):
     }
 
 
-def execute_monitoring_run(run_id):
+def _execute_monitoring_run(run_id):
     run = MonitoringRun.objects.get(pk=run_id)
 
     if run.status != "RUNNING":
@@ -105,7 +106,11 @@ def execute_monitoring_run(run_id):
     result_ids = list(
         run.results.filter(
             status__in=["PENDING", "MATCHING_PENDING"]
-        ).values_list("pk", flat=True)
+        ).order_by("pk").values_list("pk", flat=True)[
+            :max(1, min(500, getattr(
+                settings, "MONITORING_RESULT_BATCH_SIZE", 50
+            )))
+        ]
     )
 
     outcomes = []
@@ -133,3 +138,37 @@ def execute_monitoring_run(run_id):
         "results": outcomes,
         "automatic_alert_allowed": False,
     }
+
+
+
+def execute_monitoring_run(run_id):
+    from django.db import connection
+
+    if connection.vendor != "postgresql":
+        raise RuntimeError("PostgreSQL required.")
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_try_advisory_lock(%s, %s)",
+            [817241, run_id],
+        )
+        acquired = cursor.fetchone()[0]
+
+    if not acquired:
+        return {
+            "run_id": run_id,
+            "status": "SKIPPED",
+            "reason": "Monitoring already running",
+            "processed": 0,
+            "errors": [],
+            "automatic_alert_allowed": False,
+        }
+
+    try:
+        return _execute_monitoring_run(run_id)
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT pg_advisory_unlock(%s, %s)",
+                [817241, run_id],
+            )

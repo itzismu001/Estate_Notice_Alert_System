@@ -106,3 +106,29 @@ def execute_periodic_reevaluation_task():
         }
 
     return execute_periodic_reevaluation(limit=100)
+
+
+@shared_task(
+    name="monitoring.recover_stale_results",
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def recover_stale_results_task():
+    from django.conf import settings
+    from monitoring.services.stale_recovery import (
+        recover_stale_monitoring_runs,
+    )
+
+    return recover_stale_monitoring_runs(
+        apply=getattr(
+            settings,
+            "MONITORING_STALE_RECOVERY_ENABLED",
+            False,
+        ),
+        limit=50,
+        stale_minutes=getattr(
+            settings,
+            "MONITORING_STALE_RESULT_MINUTES",
+            30,
+        ),
+    )

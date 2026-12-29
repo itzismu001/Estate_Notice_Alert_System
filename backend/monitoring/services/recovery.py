@@ -1,36 +1,35 @@
-from django.db import transaction
+from datetime import timedelta
+
+from django.utils import timezone
 
 from monitoring.models import MonitoringRun
+from monitoring.services.stale_recovery import recover_stale_run
 
 
-@transaction.atomic
 def recover_monitoring_run(run_id):
-    run = MonitoringRun.objects.select_for_update().get(
-        pk=run_id
-    )
+    run = MonitoringRun.objects.filter(pk=run_id).first()
 
-    if run.status != "RUNNING":
+    if run is None or run.status != "RUNNING":
         return {
             "status": "BLOCKED",
             "reason": "Only active runs can be recovered",
         }
 
-    recovered = run.results.filter(
-        status="RUNNING"
-    ).update(
-        status="MATCHING_PENDING",
-        error_message="Interrupted execution recovered",
-        processed_at=None,
+    outcome = recover_stale_run(
+        run_id,
+        cutoff=timezone.now() - timedelta(minutes=30),
+        apply=True,
     )
 
-    pending = run.results.filter(
-        status__in=["PENDING", "MATCHING_PENDING"]
-    ).count()
+    if outcome["status"] in ("BUSY", "SKIPPED"):
+        return outcome
 
     return {
-        "run_id": run.pk,
+        "run_id": run_id,
         "status": "READY",
-        "recovered_results": recovered,
-        "pending_results": pending,
+        "recovered_results": outcome["recovered"],
+        "pending_results": run.results.filter(
+            status__in=["PENDING", "MATCHING_PENDING"]
+        ).count(),
         "automatic_alert_allowed": False,
     }

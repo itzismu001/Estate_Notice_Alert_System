@@ -1,3 +1,4 @@
+from django.conf import settings
 from monitoring.models import MonitoringRun
 from monitoring.services.scheduler import create_due_monitoring_runs
 from monitoring.services.pipeline import run_monitoring_pipeline
@@ -11,7 +12,11 @@ def _execute_scheduled_monitoring():
             status__in=["PENDING", "RUNNING"]
         ).order_by(
             "monitoring_date", "pk"
-        ).values_list("pk", flat=True)
+        ).values_list("pk", flat=True)[
+            :max(1, min(100, getattr(
+                settings, "MONITORING_RUN_BATCH_SIZE", 10
+            )))
+        ]
     )
 
     outcomes = []
