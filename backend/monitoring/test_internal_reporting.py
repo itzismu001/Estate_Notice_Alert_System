@@ -299,3 +299,49 @@ class InternalReportingTests(APITestCase):
         self.assertEqual(health["last_batch_status"], "PARTIAL")
         self.assertNotIn("errors", health)
         self.assertNotIn("cursor", health)
+
+
+    def test_excessive_reporting_offset_denied(self):
+        self.client.force_login(self.admin)
+
+        response = self.client.get(
+            reverse("monitoring:internal-monitoring-runs"),
+            {"offset": 100001},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "no-store",
+            response["Cache-Control"],
+        )
+
+    def test_inactive_staff_reporting_denied(self):
+        self.admin.is_active = False
+        self.admin.save(update_fields=["is_active"])
+
+        self.client.force_login(self.admin)
+
+        for url in self.urls:
+            response = self.client.get(url)
+
+            self.assertIn(
+                response.status_code,
+                (401, 403),
+            )
+
+    def test_reporting_write_methods_denied(self):
+        self.client.force_login(self.admin)
+
+        for url in self.urls:
+            for method in ("post", "put", "patch", "delete"):
+                response = getattr(self.client, method)(
+                    url,
+                    {},
+                    format="json",
+                )
+
+                self.assertIn(
+                    response.status_code,
+                    (403, 405),
+                    (method, url),
+                )
