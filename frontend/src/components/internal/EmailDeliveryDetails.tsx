@@ -15,6 +15,7 @@ type DeliveryDetails = {
   alert_id: number
   status: string
   recipient_registered: boolean
+  recipient_email: string
   provider_reference_present: boolean
   attempt_count: number
   max_attempts: number
@@ -148,7 +149,7 @@ export default function EmailDeliveryDetails({
             {[
               ['Delivery status', readable(details.status)],
               ['Alert reference', `#${details.alert_id}`],
-              ['Recipient recorded', details.recipient_registered ? 'Yes' : 'No'],
+              ['Recipient email', details.recipient_email || 'Not assigned'],
               ['Provider reference', details.provider_reference_present ? 'Recorded' : 'Not recorded'],
               ['Attempts', `${details.attempt_count} / ${details.max_attempts}`],
               ['Next retry', formatDate(details.next_retry_at)],

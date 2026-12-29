@@ -233,6 +233,7 @@ def internal_company_deliveries(request, company_id):
             "channel": delivery.channel,
             "status": delivery.status,
             "recipient_registered": bool(delivery.recipient_address),
+            "recipient_email": delivery.recipient_address,
             "provider_reference_present": bool(delivery.provider_message_id),
             "attempt_count": delivery.attempt_count,
             "max_attempts": delivery.max_attempts,
