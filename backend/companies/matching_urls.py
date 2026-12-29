@@ -1,8 +1,11 @@
 from django.urls import path
 
 from companies import matching_api as api
+from companies.manual_matching_api import ManualMatchingView
 
 urlpatterns = [
+    path("property-matches/run/", ManualMatchingView.as_view(),
+         name="internal-property-match-run"),
     path(
         "property-matches/",
         api.PropertyMatchListView.as_view(),

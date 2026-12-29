@@ -17,6 +17,8 @@ from matching.services.property_comparison import (
     compare_property_to_candidates,
 )
 
+from matching.services.reviewed_address_context import reviewed_address_support
+
 from matching.services.match_scoring import (
     calculate_match_score,
 )
@@ -97,7 +99,29 @@ def evaluate_property_schedules(
             aliases=schedule_aliases,
         )
 
+        address_context = reviewed_address_support(
+            notice=notice,
+            registered_property=registered_property,
+            entities=schedule_entities,
+            verified_associations=verified_associations,
+            candidates=candidates,
+            comparison=comparison,
+        )
+        if address_context:
+            candidates["unmapped_entities"] = []
+            comparison["reviewed_address_context"] = address_context
+            # Address-name correspondence is contextual, not an independently
+            # verified locality. Do not add location points or create STRONG.
+            if comparison["decision"] == "INSUFFICIENT":
+                comparison["decision"] = "POTENTIAL"
+                comparison["requires_review"] = True
+
         scoring = calculate_match_score(comparison)
+        if address_context:
+            scoring["priority"] = "STANDARD_REVIEW"
+            scoring["review_reasons"].append(
+                "Reviewed address-name correspondence; verify actual property identity"
+            )
 
         results.append({
             "schedule_key": schedule_key,

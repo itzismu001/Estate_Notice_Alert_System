@@ -36,6 +36,7 @@ SECURED_VIEWS = frozenset({
     ("monitoring.internal_reporting", "MonitoringReevaluationsView"),
     ("companies.association_api", "ScheduleAssociationView"),
     ("companies.matching_api", "PropertyMatchListView"),
+    ("companies.manual_matching_api", "ManualMatchingView"),
     ("companies.matching_api", "PropertyMatchDetailView"),
     ("companies.matching_api", "PropertyMatchEvidenceView"),
     ("companies.matching_api", "PropertyMatchHistoryView"),

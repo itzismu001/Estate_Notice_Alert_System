@@ -56,6 +56,25 @@ def _evidence(schedule, identifiers, entities):
                     yield row(item["field"], "CONFLICT", raw, entity.value,
                               left, converted["normalized_value"], entity, identifier)
 
+    address = comparison.get("reviewed_address_context")
+    if address:
+        entity = selected[address["entity_id"]]
+        yield PropertyMatchEvidence(
+            field_name="PROPERTY_ADDRESS",
+            comparison_status="PARTIAL",
+            registered_value=address["registered"],
+            extracted_value=entity.value,
+            normalized_registered_value=address["normalized_registered"],
+            normalized_extracted_value=address["normalized_extracted"],
+            notice_entity=entity,
+            source_text=entity.source_text,
+            explanation=(
+                f"Schedule {section} | Reviewed address-name correspondence "
+                f"({address['registered_field']}) | Confidence {entity.confidence} "
+                "| Context only; manager verification required"
+            ),
+        )
+
     locations = {}
     for entity in selected.values():
         location = convert_location(entity)

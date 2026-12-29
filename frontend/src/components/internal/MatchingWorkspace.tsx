@@ -9,6 +9,7 @@ import {
 import { apiRequest, ApiError } from '../../api/client'
 import type { StaffUser } from '../../api/staffAuth'
 
+import RunMatching from './RunMatching'
 import './MatchingWorkspace.css'
 
 const BASE = '/internal/property-matches/'
@@ -116,6 +117,7 @@ export default function MatchingWorkspace({
 
   const canManage = role === 'OWNER' || role === 'MANAGER'
 
+  const [showRun, setShowRun] = useState(false)
   const [records, setRecords] = useState<Page<Match> | null>(null)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -326,10 +328,22 @@ export default function MatchingWorkspace({
       <div className="mw-card" hidden={selectedId !== null}>
         <div className="mw-heading">
           <h2>Match records</h2>
+          {canManage && (
+            <button type="button" className="mw-primary" aria-expanded={showRun} disabled={showRun} onClick={() => setShowRun(true)}>
+              <GitCompareArrows size={17} /> Run matching
+            </button>
+          )}
           {!loading && !listError && records && (
             <span className="mw-count">{records.count} {records.count === 1 ? 'match' : 'matches'}</span>
           )}
         </div>
+
+        {canManage && showRun && <RunMatching
+          onComplete={() => {
+            setSearch(''); setQuery(''); setLevel(''); setStatus(''); setPage(1); reload()
+          }}
+          onInspect={openMatch}
+        />}
 
         <form
           className="mw-filters"
