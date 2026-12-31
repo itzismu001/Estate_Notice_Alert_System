@@ -52,6 +52,23 @@ IDENTIFIER = (
 
 VALID_IDENTIFIER = r"[0-9][0-9A-Za-z]*(?:[/\-][0-9A-Za-z]+)*"
 
+# Letter-prefixed site numbers are a distinct identifier format. Capture
+# unknown Kannada prefixes too, but only accept explicit known letter names.
+SITE_IDENTIFIER = (
+    r"(?:(?:[A-Za-z]+|[\u0C80-\u0CFF]+)-)?" + IDENTIFIER
+)
+VALID_SITE_IDENTIFIER = (
+    r"(?:[A-Za-z]{1,5}-)?" + VALID_IDENTIFIER
+)
+SITE_LETTER_NAMES = {"ಸಿ": "C", "ಡಿ": "D"}
+
+
+def normalize_site_prefix(value):
+    prefix, separator, suffix = value.partition("-")
+    if separator and prefix in SITE_LETTER_NAMES:
+        return SITE_LETTER_NAMES[prefix] + separator + suffix
+    return value
+
 PATTERNS = {
 
     "survey_numbers": (
@@ -165,7 +182,7 @@ def split_property_sections(text):
 # IDENTIFIER VALIDATION
 # ==================================================
 
-def validate_identifier(value, remaining_text=""):
+def validate_identifier(value, remaining_text="", *, field=None):
 
     if not value:
 
@@ -183,8 +200,11 @@ def validate_identifier(value, remaining_text=""):
 
         return False, "POSSIBLE_TRUNCATION"
 
+    format_pattern = (
+        VALID_SITE_IDENTIFIER if field == "site_numbers" else VALID_IDENTIFIER
+    )
     if not re.fullmatch(
-        VALID_IDENTIFIER,
+        format_pattern,
         value
     ):
 
@@ -243,9 +263,12 @@ def extract_identifier_groups(
     # A slash directly before a Khata value is ambiguous OCR evidence,
     # not an authorized delimiter. Retain it so another otherwise plausible
     # reading cannot hide the malformed occurrence.
-    identifier_pattern = (
-        r"/?" + IDENTIFIER if field == "khata_numbers" else IDENTIFIER
-    )
+    if field == "khata_numbers":
+        identifier_pattern = r"/?" + IDENTIFIER
+    elif field == "site_numbers":
+        identifier_pattern = SITE_IDENTIFIER
+    else:
+        identifier_pattern = IDENTIFIER
     pattern = prefix + r"(?P<identifier>" + identifier_pattern + r")"
 
     for match in re.finditer(
@@ -344,11 +367,17 @@ def extract_identifier_groups(
 
             remaining_text = text[end_position:]
 
+            # Only translate explicit Kannada letter names in a site prefix.
+            # Never repair ambiguous OCR digits (e.g. 0-98 -> D-98).
+            candidate = (
+                normalize_site_prefix(value)
+                if field == "site_numbers" else value
+            )
+
             valid, reason = validate_identifier(
-
-                value,
-
-                remaining_text
+                candidate,
+                remaining_text,
+                field=field
             )
 
             context = text[
@@ -373,6 +402,9 @@ def extract_identifier_groups(
                 "verified": False
             }
 
+            if valid and candidate != value:
+                record["normalized_value"] = candidate
+
             if survey_group:
                 record["survey_group"] = survey_group
 
@@ -380,9 +412,9 @@ def extract_identifier_groups(
 
             if valid:
 
-                if value not in values:
+                if candidate not in values:
 
-                    values.append(value)
+                    values.append(candidate)
 
             else:
 

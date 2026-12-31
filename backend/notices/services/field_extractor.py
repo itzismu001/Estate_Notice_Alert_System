@@ -81,7 +81,7 @@ IDENTIFIER_LABELS = {
     ),
 
     "khata_numbers": (
-        r"(?:khata|katha)\s*"
+        r"(?:khata|khatha|katha)\s*"
         r"(?:numbers?|nos?\.?)"
     ),
 
@@ -119,9 +119,9 @@ IDENTIFIER_LABELS = {
 
 # Identifiers must contain a numeric component.
 IDENTIFIER_VALUE = (
-    r"(?:[A-Za-z]{1,5}-)?[A-Za-z]?\d+"
+    r"(?:[A-Za-z]{1,5}-)?[A-Za-z]?\d[A-Za-z\d]*"
     r"(?:[/-][A-Za-z0-9]+)*"
-    r"[A-Za-z]?"
+    r"(?![A-Za-z\d/%@#*?_+=$~\-]|\.\d|[\u0C80-\u0CFF]+\d)"
 )
 
 
