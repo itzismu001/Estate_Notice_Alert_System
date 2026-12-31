@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import type { Map, FilterSpecification, StyleSpecification, MapMouseEvent, MapLayerMouseEvent } from 'maplibre-gl'
 import { Protocol } from 'pmtiles'
@@ -9,12 +9,29 @@ import {
 } from './cadastralData'
 import type { ParcelDetails } from './cadastralData'
 
+
+// Satellite raster tiles are optional.
+// Set VITE_SATELLITE_TILE_URL in .env.local.
+const SATELLITE_TILES =
+  import.meta.env.VITE_SATELLITE_TILE_URL as string | undefined
+
+const SATELLITE_SOURCE = 'estate-satellite'
+const SATELLITE_LAYER = 'estate-satellite-layer'
+
 const emptyFilter: FilterSpecification = ['==', ['get', 'OBJECTID'], -1]
 
 function styleFor(url: string): StyleSpecification {
   return {
     version: 8,
     sources: {
+      ...(SATELLITE_TILES ? {
+        [SATELLITE_SOURCE]: {
+          type: 'raster' as const,
+          tiles: [SATELLITE_TILES],
+          tileSize: 256,
+          attribution: 'Satellite imagery © imagery provider',
+        },
+      } : {}),
       [SOURCE_ID]: {
         type: 'vector',
         url: `pmtiles://${url}`,
@@ -23,6 +40,18 @@ function styleFor(url: string): StyleSpecification {
     },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#e8edf0' } },
+      ...(SATELLITE_TILES ? [{
+        id: SATELLITE_LAYER,
+        type: 'raster' as const,
+        source: SATELLITE_SOURCE,
+        layout: {
+          visibility: 'none' as const,
+        },
+        paint: {
+          'raster-opacity': 1,
+          'raster-fade-duration': 150,
+        },
+      }] : []),
       {
         id: PARCEL_FILL, type: 'fill', source: SOURCE_ID, 'source-layer': SOURCE_LAYER,
         paint: {
@@ -80,6 +109,7 @@ type Props = {
 // Register once for this module, with cleanup paired to the map instance.
 export default function CadastralMap(props: Props) {
   const { url, labels, fitRevision, location, selection, onSelect, onStatus, onMessage, onZoom } = props
+  const [satellite, setSatellite] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
   const actionsRef = useRef({ onSelect, onStatus, onMessage, onZoom })
@@ -141,9 +171,67 @@ export default function CadastralMap(props: Props) {
       })
       mapRef.current = instance
       const map = instance
+      // Native MapLibre satellite control.
+      // React state remains the single source of truth.
+      const satelliteControl: maplibregl.IControl = {
+        onAdd() {
+          const wrapper = document.createElement('div')
+          wrapper.className = 'maplibregl-ctrl maplibregl-ctrl-group'
+
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.title = 'Switch between map and satellite'
+          button.setAttribute('aria-label', 'Toggle satellite imagery')
+          button.textContent = 'SAT'
+
+          button.style.width = '44px'
+          button.style.height = '36px'
+          button.style.fontWeight = '700'
+          button.style.fontSize = '12px'
+
+          button.onclick = () => {
+            if (!SATELLITE_TILES) {
+              actionsRef.current.onMessage(
+                'Satellite imagery is not configured. Set VITE_SATELLITE_TILE_URL.'
+              )
+              return
+            }
+
+            setSatellite(current => {
+              const next = !current
+              button.textContent = next ? 'MAP' : 'SAT'
+              button.title = next
+                ? 'Switch to normal map'
+                : 'Switch to satellite'
+              return next
+            })
+          }
+
+          wrapper.appendChild(button)
+          return wrapper
+        },
+        onRemove() {},
+      }
+
+      map.addControl(satelliteControl, 'top-left')
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
       map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
-      map.on('error', () => {
+      map.on('error', (event) => {
+        // Satellite imagery is optional. Do not invalidate cadastral
+        // availability when the satellite provider fails.
+        const sourceId = (
+          event as typeof event & { sourceId?: string }
+        ).sourceId
+
+        if (sourceId === SATELLITE_SOURCE) {
+          if (!cancelled) {
+            actionsRef.current.onMessage(
+              'Satellite imagery failed to load. Cadastral data remains available.'
+            )
+          }
+          return
+        }
+
         // Do not convert a missing/failed tile into a "no property found" result.
         if (!cancelled) {
           hadError = true
@@ -186,6 +274,80 @@ export default function CadastralMap(props: Props) {
       if (registered) maplibregl.removeProtocol('pmtiles')
     }
   }, [url])
+
+  // Toggle satellite without replacing the map style.
+  // This preserves PMTiles, parcel selection and map position.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+
+    const apply = () => {
+      if (map.getLayer(SATELLITE_LAYER)) {
+        map.setLayoutProperty(
+          SATELLITE_LAYER,
+          'visibility',
+          satellite ? 'visible' : 'none'
+        )
+      }
+
+      if (map.getLayer(PARCEL_FILL)) {
+        map.setPaintProperty(
+          PARCEL_FILL,
+          'fill-opacity',
+          satellite
+            ? 0.08
+            : [
+                'interpolate', ['linear'], ['zoom'],
+                7, 0.4, 13, 0.52, 16, 0.64,
+              ]
+        )
+      }
+
+      if (map.getLayer(PARCEL_LINE)) {
+        map.setPaintProperty(
+          PARCEL_LINE,
+          'line-color',
+          satellite ? '#fff3a3' : '#456c70'
+        )
+        map.setPaintProperty(
+          PARCEL_LINE,
+          'line-width',
+          satellite
+            ? [
+                'interpolate', ['linear'], ['zoom'],
+                10, 0.8, 13, 1.2, 16, 2, 19, 2.8,
+              ]
+            : [
+                'interpolate', ['linear'], ['zoom'],
+                10, 0.35, 13, 0.65, 16, 1.1, 19, 2,
+              ]
+        )
+      }
+
+      if (map.getLayer(PARCEL_LABEL)) {
+        map.setPaintProperty(
+          PARCEL_LABEL,
+          'text-color',
+          satellite ? '#ffffff' : '#153339'
+        )
+        map.setPaintProperty(
+          PARCEL_LABEL,
+          'text-halo-color',
+          satellite ? '#111827' : '#f4fbf8'
+        )
+        map.setPaintProperty(
+          PARCEL_LABEL,
+          'text-halo-width',
+          satellite ? 2 : 1.4
+        )
+      }
+    }
+
+    if (map.isStyleLoaded()) apply()
+    else map.once('load', apply)
+
+    return () => { map.off('load', apply) }
+  }, [satellite, url])
 
   useEffect(() => {
     const map = mapRef.current
