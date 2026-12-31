@@ -9,6 +9,7 @@ import { apiRequest, ApiError } from '../../api/client'
 import './CompanyWorkflow.css'
 import ScheduleAssociations from './ScheduleAssociations'
 import CandidateReview from './CandidateReview'
+import SecondaryOCRPreview from './SecondaryOCRPreview'
 import CollectExtract from './CollectExtract'
 
 import './NewspaperWorkspace.css'
@@ -945,6 +946,24 @@ export default function NewspaperWorkspace({
               <pre>{notice.notice_text || 'No notice text available.'}</pre>
             </details>
           </div>
+
+          {(canManage || isOwner) && (
+            <SecondaryOCRPreview
+              key={`${notice.id}-${imageVersion}-secondary-ocr`}
+              noticeId={notice.id}
+              updatedAt={notice.updated_at}
+              pages={noticePages}
+              loadedCrops={loadedCrops}
+              disabled={busy}
+              onBusyChange={setBusy}
+              onPreviewStarted={() => setReviewConfirmed(false)}
+              canCorrect={(canManage || isOwner) && notice.status === 'NEEDS_REVIEW'}
+              onCorrected={async () => {
+                await loadNotice(notice.id)
+                setMessage('Identifier corrected. Review the original evidence again before approval.')
+              }}
+            />
+          )}
 
           {canManage && notice.status === 'NEEDS_REVIEW' && (
             <CandidateReview

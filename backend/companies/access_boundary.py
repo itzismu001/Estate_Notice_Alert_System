@@ -43,6 +43,8 @@ SECURED_VIEWS = frozenset({
     ("companies.matching_api", "PropertyMatchReviewView"),
     ("companies.newspaper_review_api", "InternalNoticeCropView"),
     ("companies.newspaper_review_api", "InternalNoticeReviewView"),
+    ("companies.secondary_ocr_api", "InternalSecondaryOCRPreviewView"),
+    ("companies.identifier_correction_api", "InternalIdentifierCorrectionView"),
     ("companies.newspaper_api", "InternalCollectionListView"),
     ("companies.newspaper_collection_api", "InternalCollectExtractView"),
     ("companies.newspaper_api", "InternalNewspaperListView"),

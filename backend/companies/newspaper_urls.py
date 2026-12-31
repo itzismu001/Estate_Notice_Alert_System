@@ -2,6 +2,8 @@ from django.urls import path
 
 from companies import newspaper_api as api
 from companies.newspaper_collection_api import InternalCollectExtractView
+from companies.secondary_ocr_api import InternalSecondaryOCRPreviewView
+from companies.identifier_correction_api import InternalIdentifierCorrectionView
 
 
 urlpatterns = [
@@ -105,6 +107,16 @@ urlpatterns += [
         "notices/<int:pk>/review/",
         InternalNoticeReviewView.as_view(),
         name="internal-notice-review",
+    ),
+    path(
+        "notices/<int:pk>/correct-identifier/",
+        InternalIdentifierCorrectionView.as_view(),
+        name="internal-notice-correct-identifier",
+    ),
+    path(
+        "notices/<int:pk>/pages/<int:page_id>/secondary-ocr/",
+        InternalSecondaryOCRPreviewView.as_view(),
+        name="internal-notice-secondary-ocr",
     ),
 ]
 

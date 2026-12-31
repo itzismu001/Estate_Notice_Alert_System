@@ -1,0 +1,86 @@
+.secondary-ocr {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.secondary-ocr-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.secondary-ocr-heading > div { flex: 1 1 240px; }
+.secondary-ocr-heading h3, .secondary-ocr-panel h4 { margin: 0 0 8px; }
+.secondary-ocr-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.secondary-ocr-page { display: grid; gap: 8px; max-width: 420px; }
+.secondary-ocr-page select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  color: inherit;
+  background: var(--desk-card, transparent);
+  border: 1px solid var(--desk-border, #9aa5ad80);
+  border-radius: 8px;
+  font: inherit;
+}
+.secondary-ocr-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.secondary-ocr-summary > span:nth-child(2) { font-size: 13px; opacity: .8; }
+.secondary-ocr-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 14px; }
+.secondary-ocr-panel {
+  border: 1px solid var(--desk-border, #9aa5ad66);
+  border-radius: 12px;
+  padding: 14px;
+  min-width: 0;
+  overflow: hidden;
+}
+.secondary-ocr-scroll { max-height: 360px; overflow: auto; }
+.secondary-ocr-scroll table { width: 100%; }
+.secondary-ocr-scroll th { position: sticky; top: 0; z-index: 1; }
+.secondary-ocr-scroll td { white-space: normal; overflow-wrap: anywhere; }
+.secondary-ocr-scroll small { display: block; margin-top: 4px; opacity: .7; }
+.secondary-ocr-text { white-space: pre-wrap !important; }
+.secondary-ocr-status { margin: 0; }
+@media (max-width: 780px) {
+  .secondary-ocr-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.secondary-ocr-search,
+.identifier-correction > label:not(.nw-confirm) {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.secondary-ocr-search input,
+.identifier-correction input:not([type="checkbox"]),
+.identifier-correction textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--desk-border, #9aa5ad80);
+  border-radius: 8px;
+  background: var(--desk-card, transparent);
+  color: inherit;
+  font: inherit;
+}
+.identifier-correction textarea { resize: vertical; }
+
+.ocr-recommendation {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.ocr-recommendation-neutral {
+  border: 1px solid var(--desk-border, #9aa5ad66);
+}
+.ocr-recommendation ul {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.ocr-recommendation p { margin: 0; font-size: 13px; }

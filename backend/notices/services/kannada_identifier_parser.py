@@ -39,11 +39,18 @@ NUMBER_LABEL = (
     r"(?:ನಂ\.?|ಸಂ\.?|ಸಂಖ್ಯೆ|ನಂಬರ್|No\.?)"
 )
 
+# Capture the complete digit-led OCR token before validating its format.
+# Letters can be legitimate suffixes (69ACC); suspicious punctuation such
+# as "%" must be retained as invalid evidence, not cut off to yield "69".
+# Keep commas, spaces and sentence punctuation as boundaries. Kannada prose
+# can follow a number directly (69ರ), but Kannada letters/marks sandwiched
+# between number components (69ಗ00) are suspicious OCR evidence.
 IDENTIFIER = (
-    r"[0-9]+"
-    r"(?:[/\-][0-9A-Za-z]+)*"
-    r"[/\-]?"
+    r"[0-9][0-9A-Za-z/%@#*?_+=$~\-]*"
+    r"(?:[\u0C80-\u0CFF]+[0-9][0-9A-Za-z/%@#*?_+=$~\-]*)*"
 )
+
+VALID_IDENTIFIER = r"[0-9][0-9A-Za-z]*(?:[/\-][0-9A-Za-z]+)*"
 
 PATTERNS = {
 
@@ -177,7 +184,7 @@ def validate_identifier(value, remaining_text=""):
         return False, "POSSIBLE_TRUNCATION"
 
     if not re.fullmatch(
-        r"[0-9]+(?:[/\-][0-9A-Za-z]+)*",
+        VALID_IDENTIFIER,
         value
     ):
 
@@ -233,7 +240,13 @@ def extract_identifier_groups(
             r"\s*:\s*)?)"
         )
 
-    pattern = prefix + r"(?P<identifier>" + IDENTIFIER + r")"
+    # A slash directly before a Khata value is ambiguous OCR evidence,
+    # not an authorized delimiter. Retain it so another otherwise plausible
+    # reading cannot hide the malformed occurrence.
+    identifier_pattern = (
+        r"/?" + IDENTIFIER if field == "khata_numbers" else IDENTIFIER
+    )
+    pattern = prefix + r"(?P<identifier>" + identifier_pattern + r")"
 
     for match in re.finditer(
         pattern,
