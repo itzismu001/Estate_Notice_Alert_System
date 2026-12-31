@@ -18,6 +18,85 @@ const SATELLITE_TILES =
 const SATELLITE_SOURCE = 'estate-satellite'
 const SATELLITE_LAYER = 'estate-satellite-layer'
 
+
+const GEOGRAPHIC_SOURCE = 'estate-geographic-labels'
+
+function addGeographicLabels(map: Map) {
+  if (map.getSource(GEOGRAPHIC_SOURCE)) return
+
+  map.addSource(GEOGRAPHIC_SOURCE, {
+    type: 'vector',
+    url: 'https://tiles.openfreemap.org/planet/latest',
+    attribution:
+      'OpenFreeMap © OpenMapTiles · © OpenStreetMap contributors',
+  })
+
+  // State, city and town names
+  map.addLayer({
+    id: 'estate-city-labels',
+    type: 'symbol',
+    source: GEOGRAPHIC_SOURCE,
+    'source-layer': 'place',
+    minzoom: 5,
+    filter: [
+      'in', ['get', 'class'],
+      ['literal', ['state', 'province', 'city', 'town']],
+    ],
+    layout: {
+      'text-field': [
+        'coalesce',
+        ['get', 'name:en'],
+        ['get', 'name_en'],
+        ['get', 'name'],
+      ],
+      'text-font': ['Arial', 'sans-serif'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        5, 12, 10, 16, 16, 19,
+      ],
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': '#172554',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 2,
+    },
+  }, PARCEL_LABEL)
+
+  // Village and locality names
+  map.addLayer({
+    id: 'estate-village-labels',
+    type: 'symbol',
+    source: GEOGRAPHIC_SOURCE,
+    'source-layer': 'place',
+    minzoom: 11,
+    filter: [
+      'in', ['get', 'class'],
+      ['literal', ['village']],
+    ],
+    layout: {
+      'text-field': [
+        'coalesce',
+        ['get', 'name:en'],
+        ['get', 'name_en'],
+        ['get', 'name'],
+      ],
+      'text-font': ['Arial', 'sans-serif'],
+      'text-size': [
+        'interpolate', ['linear'], ['zoom'],
+        11, 11, 15, 15, 19, 18,
+      ],
+      'text-allow-overlap': false,
+    },
+    paint: {
+      'text-color': '#064e3b',
+      'text-halo-color': '#ffffff',
+      'text-halo-width': 2,
+    },
+  }, PARCEL_LABEL)
+
+}
+
 const emptyFilter: FilterSpecification = ['==', ['get', 'OBJECTID'], -1]
 
 function styleFor(url: string): StyleSpecification {
@@ -148,7 +227,32 @@ export default function CadastralMap(props: Props) {
         actionsRef.current.onMessage('Overlapping or ambiguous source features. No unique selection was made.')
         return
       }
-      actionsRef.current.onSelect(first)
+      const nearby: Record<string, string> = {}
+      const distances: Record<string, number> = {}
+      const click = event.lngLat
+      try {
+        if (map.getSource(GEOGRAPHIC_SOURCE)) {
+          for (const feature of map.querySourceFeatures(GEOGRAPHIC_SOURCE, { sourceLayer: 'place' })) {
+            if (feature.geometry.type !== 'Point') continue
+            const props = feature.properties
+            const kind = props.class === 'village' ? 'Village' :
+              ['suburb', 'neighbourhood', 'quarter', 'borough'].includes(props.class) ? 'Locality' : ''
+            const name = props['name:en'] || props.name_en || props.name
+            if (!kind || typeof name !== 'string' || !name.trim()) continue
+            const [x, y] = feature.geometry.coordinates
+            if (x === undefined || y === undefined) continue
+            const meters = click.distanceTo(new maplibregl.LngLat(x, y))
+            if (meters > (kind === 'Village' ? 3000 : 1500) || meters >= (distances[kind] ?? Infinity)) continue
+            distances[kind] = meters
+            nearby[kind] = name + ' · ' + Math.round(meters) + ' m'
+          }
+        }
+      } catch {
+        console.warn('Nearby place labels unavailable')
+      }
+      actionsRef.current.onSelect({
+        ...first, nearby, point: click.lat.toFixed(6) + ', ' + click.lng.toFixed(6),
+      })
       actionsRef.current.onMessage(first.category === 'Parcel'
         ? 'Source record selected. This is not a verified property match.'
         : 'Non-parcel source feature selected.')
@@ -223,6 +327,13 @@ export default function CadastralMap(props: Props) {
           event as typeof event & { sourceId?: string }
         ).sourceId
 
+        if (sourceId === GEOGRAPHIC_SOURCE) {
+          if (!cancelled) {
+            console.warn('Geographic label source unavailable.')
+          }
+          return
+        }
+
         if (sourceId === SATELLITE_SOURCE) {
           if (!cancelled) {
             actionsRef.current.onMessage(
@@ -242,7 +353,16 @@ export default function CadastralMap(props: Props) {
       })
       map.on('load', () => {
         if (cancelled) return
-        if (!hadError) actionsRef.current.onStatus('ready')
+        if (!hadError) {
+          actionsRef.current.onStatus('ready')
+
+          try {
+            addGeographicLabels(map)
+          } catch {
+            console.warn('Geographic labels could not be loaded.')
+          }
+        }
+
         actionsRef.current.onZoom(map.getZoom())
       })
       map.on('zoomend', () => {

@@ -263,6 +263,25 @@ export default function StaffHomePage() {
   const localRefresh = section === 'newspapers' || section === 'notices'
   const currentSection = navigation.find(item => item.key === section)
 
+  const canOpenMap = snapshot && (snapshot.user.role === 'OWNER' ||
+    snapshot.user.role === 'MANAGER' || snapshot.user.role === 'EMPLOYEE')
+
+  if (section === 'gis' && !error && !snapshot && loading) {
+    return <div className="eg-loading" role="status">Opening EstateGuard…</div>
+  }
+
+  if (section === 'gis' && !error && canOpenMap) {
+    return (
+      <div className="eg-workspace eg-map-home"
+        data-theme={values.darkMode ? 'dark' : 'light'} data-accent={values.accent}>
+        <Suspense fallback={<div role="status">Loading GIS map…</div>}>
+          <GISWorkspace onOpenAlerts={() => navigate('overview')}
+            onLogout={logout} loggingOut={loggingOut} />
+        </Suspense>
+      </div>
+    )
+  }
+
   return (
     <div className="eg-workspace"
       data-theme={values.darkMode ? 'dark' : 'light'}
@@ -471,13 +490,6 @@ export default function StaffHomePage() {
               }
               refreshKey={revision}
             />
-          )}
-
-          {!error && snapshot && section === 'gis' &&
-            (snapshot.user.role === 'OWNER' || snapshot.user.role === 'MANAGER' || snapshot.user.role === 'EMPLOYEE') && (
-            <Suspense fallback={<div className="eg-loading" role="status">Loading GIS map…</div>}>
-              <GISWorkspace />
-            </Suspense>
           )}
 
           {!error && snapshot && section === 'alerts' && (

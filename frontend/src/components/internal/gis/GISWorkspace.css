@@ -137,6 +137,75 @@
   .gis-map-panel { grid-row: 1; }
   .gis-map-canvas { height: 440px; }
 }
+/* Map-first staff workspace */
+.gis-workspace {
+  gap: 0;
+  background: var(--gis-paper);
+  border-radius: 16px;
+  overflow: hidden;
+  grid-template-rows: auto minmax(0,1fr);
+  height: max(590px, calc(100dvh - 110px));
+}
+.eg-map-home .gis-workspace {
+  position: fixed; inset: 0; height: 100dvh; z-index: 10000; border-radius: 0;
+}
+.eg-workspace.eg-map-home { display: block; padding: 0; min-height: 0; }
+.gis-workspace [hidden] { display: none; }
+.gis-workspace .gis-toolbar { background: #103c35; color: white; padding: 14px 18px; }
+.gis-workspace .gis-toolbar h2 { color: white; font-size: 18px; }
+.gis-workspace .gis-toolbar p { color: #b1d9ca; font-size: 12px; margin: 2px 0 0 30px; }
+.gis-toolbar .gis-button { background: #ffffff12; border-color: #ffffff42; color: white; }
+.gis-toolbar .gis-button.gis-enter { background: #cdf4dc; color: #103c35; font-weight: 600; }
+.gis-toolbar .gis-button:focus-visible { outline-color: white; }
+.gis-workspace .gis-layout { display: block; position: relative; min-height: 0; }
+.gis-layout .gis-map-panel {
+  height: 100%; display: grid; grid-template-rows: minmax(0,1fr) auto auto;
+  position: relative; border: none; border-radius: 0;
+}
+.gis-workspace .gis-map-frame { grid-row: 1; min-height: 0; }
+.gis-workspace .gis-map-canvas { height: 100%; }
+.gis-workspace .gis-map-header { padding: 6px 14px; font-size: 12px; gap: 6px; }
+.gis-workspace .gis-map-header strong { font-size: 12px; }
+.gis-workspace .gis-sidebar-panel, .gis-workspace .gis-inspector {
+  position: absolute; top: 62px; left: 14px; width: min(340px, calc(100% - 28px));
+  max-height: max(110px, calc(100% - 200px)); overflow: auto; z-index: 3;
+  box-sizing: border-box; border-radius: 14px; background: var(--gis-paper);
+  box-shadow: 0 8px 30px #102c3629; border: 1px solid var(--gis-line);
+}
+.gis-workspace .gis-inspector { left: auto; right: 56px; top: 14px; width: min(365px, calc(100% - 72px)); }
+.gis-workspace .gis-disclaimer { padding: 7px 14px; font-size: 11px; max-height: 60px; overflow: auto; }
+.gis-workspace .gis-map-notice { left: 50%; top: 45%; transform: translate(-50%,-50%); width: 300px; }
+@media (max-width: 700px) {
+  .gis-workspace .gis-toolbar { padding: 10px; gap: 8px; }
+  .gis-workspace .gis-toolbar p { display: none; }
+  .gis-toolbar .gis-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 4px; }
+  .gis-toolbar .gis-button { padding: 8px 3px; font-size: 12px; }
+  .gis-workspace .gis-inspector, .gis-workspace .gis-sidebar-panel { max-height: 52%; }
+}
+.eg-map-home .gis-toolbar .gis-actions { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .eg-map-home .gis-toolbar .gis-enter { grid-column: span 2; grid-row: 1; }
+  .eg-map-home .gis-toolbar .gis-actions { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .eg-map-home .gis-toolbar .gis-button { font-size: 11px; gap: 3px; }
+}
+
 @media (max-width: 460px) {
   .gis-map-canvas { height: 350px; }
+}
+
+.gis-workspace .gis-inspector { overscroll-behavior: contain; max-height: calc(100% - 130px); }
+.gis-inspector .gis-inspector-heading { border-bottom: 1px solid var(--gis-line); padding-bottom: 12px; }
+.gis-inspector-heading small { letter-spacing: .12em; font-size: 10px; color: var(--gis-muted); }
+.gis-inspector .gis-inspector-heading h3 { font-size: 22px; margin-top: 4px; }
+.gis-inspector h4 { font-size: 14px; margin: 16px 0 8px; }
+.eg-location { margin: 0; font-size: 13px; }
+.eg-location div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.eg-location dt, .eg-point span { color: var(--gis-muted); }
+.eg-location dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.eg-nearby, .eg-point { margin-top: 12px; padding: 12px; background: var(--gis-soft); border-radius: 10px; font-size: 13px; }
+.eg-point { display: grid; gap: 10px; }
+.eg-point code { user-select: all; overflow-wrap: anywhere; }
+.eg-point a { text-decoration: none; }
+@media(max-width:700px) {
+ .gis-workspace .gis-inspector { inset: auto 8px 105px; width: auto; max-height: 52%; }
 }
