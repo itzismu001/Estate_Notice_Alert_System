@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
 import {
   LayoutDashboard,
   Building2,
   MapPinned,
+  Map,
   UsersRound,
   Newspaper,
   FileCheck2,
@@ -38,6 +39,8 @@ import './NoticeReview.css'
 import WorkspaceSettings from './WorkspaceSettings'
 import { useWorkspacePreferences } from './workspacePreferences'
 
+const GISWorkspace = lazy(() => import('../../components/internal/gis/GISWorkspace'))
+
 type RecordRow = Record<string, unknown>
 
 type PageData = {
@@ -47,7 +50,7 @@ type PageData = {
   results: RecordRow[]
 }
 
-type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices' | 'matches' | 'monitoring' | 'alerts'
+type Section = 'overview' | 'companies' | 'properties' | 'contacts' | 'newspapers' | 'notices' | 'matches' | 'monitoring' | 'alerts' | 'gis'
 
 type Snapshot = {
   user: StaffUser
@@ -60,6 +63,7 @@ const navigation = [
   { key: 'overview', group: 'Workspace', label: 'Overview', icon: LayoutDashboard },
   { key: 'companies', group: 'Portfolio Management', label: 'Companies', icon: Building2 },
   { key: 'properties', group: 'Portfolio Management', label: 'Properties', icon: MapPinned },
+  { key: 'gis', group: 'Portfolio Management', label: 'GIS Map', icon: Map },
   { key: 'contacts', group: 'Portfolio Management', label: 'Company Contacts', icon: UsersRound },
   { key: 'newspapers', group: 'Notice Processing', label: 'Newspapers', icon: Newspaper },
   { key: 'notices', group: 'Notice Processing', label: 'Notices', icon: FileCheck2 },
@@ -467,6 +471,13 @@ export default function StaffHomePage() {
               }
               refreshKey={revision}
             />
+          )}
+
+          {!error && snapshot && section === 'gis' &&
+            (snapshot.user.role === 'OWNER' || snapshot.user.role === 'MANAGER' || snapshot.user.role === 'EMPLOYEE') && (
+            <Suspense fallback={<div className="eg-loading" role="status">Loading GIS map…</div>}>
+              <GISWorkspace />
+            </Suspense>
           )}
 
           {!error && snapshot && section === 'alerts' && (
